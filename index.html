@@ -95,10 +95,22 @@ input,select,textarea{background:light-dark(#fbfbf8,#0f171a);border-color:light-
 .roles b,.tri b,.big{color:light-dark(#2a1d08,#f2d79a)}
 .cat h3{color:var(--brass);border-color:light-dark(#cdbf9c,#3b3424)}
 .ck:hover{color:var(--glow)}
+button.ck,button.ck:hover:not(:disabled){background:none;box-shadow:none;border:0;text-shadow:none;color:inherit;min-height:0;padding:0}button.ck:hover{color:var(--glow)}
 .chips button.on{background:linear-gradient(180deg,#1e5d6a,#123f49);color:#e9fbff}.chips button:not(.on){color:var(--brass);border-color:var(--brass)}
 #msg{background:#141c20;border:1px solid var(--brass);color:#f1e7d2}
 #modal .box{border:1px solid var(--brass)}
 a{color:var(--glow)}input[type=range],input[type=checkbox]{accent-color:var(--brass)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:6px 0 12px}.tabs button{border-radius:10px 10px 0 0;border-bottom:0}
+.filt{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px}@media(max-width:700px){.filt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filt input{grid-column:1/-1}}
+.crow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) 44px 70px 70px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.crow.h{font-size:13px;color:var(--mute);font-weight:600}.crow .r{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.crow .t{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.crow{grid-template-columns:minmax(0,1fr) 60px 64px}.crow .t,.crow .mv{display:none}}
+.pips{display:flex;gap:4px;margin:8px 0;height:12px;border-radius:6px;overflow:hidden}.pips i{display:block;height:100%}
+.sup{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.sc{border:1px solid light-dark(#cdbf9c,#3b3424);border-radius:12px;padding:12px;background:light-dark(#fff,#121b1f)}
+.sc .hd{display:flex;justify-content:space-between;gap:8px;align-items:start}.sc .score{font:800 26px Cinzel,serif;color:light-dark(#2a1d08,#f2d79a)}
+.mini{display:grid;grid-template-columns:70px minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin:3px 0}.mini .bar{height:7px}.mini .r{text-align:end;color:var(--ink);font-variant-numeric:tabular-nums}
+.mini.low .r{color:var(--warn)}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes spinr{to{transform:rotate(-360deg)}}
 .g1{animation:spin 26s linear infinite;transform-box:fill-box;transform-origin:center}.g2{animation:spinr 18s linear infinite;transform-box:fill-box;transform-origin:center}.vx{animation:spin 40s linear infinite;transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){.g1,.g2,.vx{animation:none}}
@@ -173,6 +185,20 @@ a{color:var(--glow)}input[type=range],input[type=checkbox]{accent-color:var(--br
   <div id="listOut"></div></div>
 </section>
 <section style="grid-column:1/-1">
+ <div class="panel" id="colPanel"><h2>Collection</h2>
+  <div class="tabs" role="tablist"><button id="tabCards" class="" role="tab">Cards</button><button id="tabSup" class="ghost" role="tab">Commander support</button></div>
+  <div id="vCards">
+   <div class="filt"><input id="fq" placeholder="Search name, type or text…" aria-label="Search collection">
+    <select id="ft" aria-label="Type"><option value="">All types</option><option>Creature</option><option>Instant</option><option>Sorcery</option><option>Artifact</option><option>Enchantment</option><option>Planeswalker</option><option>Land</option><option value="legendary">Legendary</option></select>
+    <select id="fs" aria-label="Status"><option value="">All cards</option><option value="free">Free to use</option><option value="held">In a deck</option><option value="nodata">No card data</option></select>
+    <select id="fo" aria-label="Sort"><option value="n">Sort: name</option><option value="p">Sort: price</option><option value="mv">Sort: mana value</option><option value="q">Sort: quantity</option></select></div>
+   <div class="chips" id="fc"></div>
+   <p class="stat" id="cSum"></p><div class="pips" id="cPips"></div>
+   <div id="cList"></div></div>
+  <div id="vSup" hidden>
+   <p class="hint">Every commander you own, scored on how well your <b>free</b> cards support it: enough playables, the core roles (ramp, draw, removal, wipes) and cards that share its themes or creature types. Load EDHREC to add how much of its most-played list you own.</p>
+   <div class="row"><select id="supSort" aria-label="Sort commanders" style="width:auto"><option value="s">Sort: readiness</option><option value="e">Sort: EDHREC coverage</option><option value="n">Sort: name</option></select><button class="ghost" id="supEdh">Add EDHREC coverage</button></div>
+   <div class="sup" id="supList"></div></div></div>
  <div class="panel"><h2>Wishlist</h2>
   <p class="hint">Cards you need to buy. Prices from Scryfall (Cardmarket trend in €) when connected.</p>
   <div id="wish"></div></div>
@@ -318,7 +344,7 @@ Reply with only JSON: {"cards":[{"name":"...","qty":1}],"notes":"3-6 short lines
 function renderMeta(){const names=Object.keys(S.col).filter(k=>!BASICS.has(k));const have=names.filter(k=>S.meta[k]).length,unk=names.filter(k=>S.meta[k]&&!S.meta[k].ok).length;
  $('metaBar').style.width=(names.length?have/names.length*100:0)+'%';
  $('metaStat').textContent=names.length?`${have} of ${names.length} cards looked up`+(unk?` · ${unk} not recognised (skipped)`:''):'Import a collection first.'}
-function renderAll(){const n=Object.values(S.col).reduce((a,c)=>a+c.q,0),f=freeMap();
+function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSup()}catch(e){}});const n=Object.values(S.col).reduce((a,c)=>a+c.q,0),f=freeMap();
  $('colStat').innerHTML=n?`<b>${n}</b> cards · <b>${Object.keys(S.col).length}</b> unique · <b>${Object.values(f).reduce((a,b)=>a+b,0)}</b> free`:'No collection loaded.';
  $('decks').innerHTML=S.decks.map((d,i)=>`<li><span>${esc(d.name)} <span class="stat">${Object.values(d.cards).reduce((a,b)=>a+b,0)} cards${d.mb?' · ManaBox':''}</span></span><button class="ghost" data-del="${i}" aria-label="Release ${esc(d.name)}">Release</button></li>`).join('')||'<li class="stat">None held yet.</li>';
  renderMeta();renderCmds()}
@@ -419,6 +445,52 @@ $('edhRank').addEventListener('click',async()=>{const f=freeMap();const cmds=Obj
  btn.disabled=false;res.sort((a,b)=>b[1]-a[1]);
  $('edh').innerHTML=`<h3>Your commanders, by how much of EDHREC's core list you already own</h3><div class="lst">${res.map(([m,c,d])=>`<div><button class="ck" data-pick="${esc(norm(m.n))}">${esc(m.n)}</button><span class="pct">${Math.round(c*100)}% · ${d.toLocaleString()} decks</span></div>`).join('')}</div><p class="hint">Tap one to select it and load its EDHREC data.</p>`});
 $('edh').addEventListener('click',e=>{const k=e.target.dataset.pick;if(k){$('cmd').value=k;edhLoad('')}});
+
+/* ---------- collection view ---------- */
+const COLS={W:['White','#f3ecd2'],U:['Blue','#3d8fd6'],B:['Black','#4b4350'],R:['Red','#d8513b'],G:['Green','#3f9a55'],C:['Colourless','#a8a6a0'],M:['Multi','#d2a24c']};
+let fCol=new Set(),showN=150;
+function renderCards(){const f=freeMap(),h=held(),q=norm($('fq').value),ft=$('ft').value,fs=$('fs').value,fo=$('fo').value;
+ const all=Object.entries(S.col);let val=0;const pc={W:0,U:0,B:0,R:0,G:0,C:0,M:0};
+ for(const [k,c] of all){val+=eur(k)*c.q;const ci=S.meta[k]?.ci;if(ci==null)continue;pc[ci.length>1?'M':ci||'C']+=c.q}
+ const rows=all.filter(([k,c])=>{const m=S.meta[k];
+  if(q&&!(k.includes(q)||(m?.t||'').toLowerCase().includes(q)||(m?.o||'').toLowerCase().includes(q)))return false;
+  if(ft&&!new RegExp(ft,'i').test(m?.t||''))return false;
+  if(fs=='free'&&!f[k])return false;if(fs=='held'&&!h[k])return false;if(fs=='nodata'&&m)return false;
+  if(fCol.size){const ci=m?.ci;if(ci==null)return false;const key=ci.length>1?'M':ci||'C';if(!fCol.has(key)&&![...ci].some(x=>fCol.has(x)))return false}
+  return true});
+ rows.sort((a,b)=>fo=='p'?eur(b[0])-eur(a[0]):fo=='mv'?(S.meta[a[0]]?.cmc||0)-(S.meta[b[0]]?.cmc||0):fo=='q'?b[1].q-a[1].q:a[1].n.localeCompare(b[1].n));
+ const tot=Object.values(pc).reduce((x,y)=>x+y,0)||1;
+ $('cPips').innerHTML=Object.entries(pc).filter(([,v])=>v).map(([x,v])=>`<i title="${COLS[x][0]} ${v}" style="width:${v/tot*100}%;background:${COLS[x][1]}"></i>`).join('');
+ $('cSum').innerHTML=all.length?`Showing <b>${rows.length}</b> of ${all.length} unique cards${val?` · collection value ≈ <b class="price">€${val.toFixed(2)}</b>`:''}`:'Import a collection to browse it.';
+ $('fc').innerHTML=Object.entries(COLS).map(([x,[n]])=>`<button class="${fCol.has(x)?'on':''}" data-fc="${x}">${n}${pc[x]?' · '+pc[x]:''}</button>`).join('');
+ $('cList').innerHTML=rows.length?`<div class="crow h"><span>Card</span><span class="t">Type</span><span class="r mv">MV</span><span class="r">Free/own</span><span class="r">Price</span></div>`+
+  rows.slice(0,showN).map(([k,c])=>{const m=S.meta[k];return`<div class="crow"><span>${ck(k,c.n)}${h[k]?` <span class="pct">· ${esc(S.decks.filter(d=>d.cards[k]).map(d=>d.name).join(', '))}</span>`:''}</span><span class="t">${esc(m?.t||'—')}</span><span class="r mv">${m&&!/land/i.test(m.t||'')?esc(m.cmc):''}</span><span class="r">${f[k]||0}/${c.q}</span><span class="r">${eur(k)?'€'+eur(k).toFixed(2):''}</span></div>`}).join('')+
+  (rows.length>showN?`<div class="row"><button class="ghost" id="more">Show ${Math.min(150,rows.length-showN)} more</button></div>`:''):''}
+function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=subtypes(m.t||'').filter(x=>x.length>2);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
+ for(const k in f){if(k==norm(m.n)||BASICS.has(k))continue;const c=S.meta[k];if(!c||!c.ok||c.legal===false||!sub(c.ci||'',ci))continue;
+  if(/land/i.test(c.t||'')&&!/creature/i.test(c.t||'')){r.l++;continue}r.n++;const ro=c.roles||'';for(const x of 'RDXW')if(ro.includes(x))r[x]++;
+  if((c.tags||[]).some(t=>ct.has(t))||ty.some(x=>subtypes(c.t||'').includes(x)))r.syn++}
+ r.score=Math.round(Math.min(1,r.n/63)*35+(Math.min(1,r.R/10)+Math.min(1,r.D/10)+Math.min(1,r.X/8)+Math.min(1,r.W/2))/4*35+Math.min(1,r.syn/30)*30);return r}
+function renderSup(){const f=freeMap(),h={};for(const d of S.decks)for(const k in d.cards)(h[k]=h[k]||[]).push(d.name);
+ const cmds=Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([,m])=>m&&m.ok&&m.cmd&&m.legal!==false);
+ if(!cmds.length){$('supList').innerHTML='<p class="empty">No commanders found yet. Import a collection and look up card data.</p>';return}
+ const rows=cmds.map(([k,m])=>{const E=EDH[slugOf(m.n)];return{k,m,r:cmdSupport(m,f),e:E?coverage(m,E):null,free:!!f[k],where:h[k]||[]}});
+ const so=$('supSort').value;rows.sort((a,b)=>so=='n'?a.m.n.localeCompare(b.m.n):so=='e'?(b.e??-1)-(a.e??-1):b.r.score-a.r.score);
+ const mini=(l,v,t)=>`<div class="mini ${v<t*.6?'low':''}"><span>${l}</span><div class="bar"><i style="width:${Math.min(1,v/t)*100}%"></i></div><span class="r">${v}</span></div>`;
+ $('supList').innerHTML=rows.map(({k,m,r,e,free,where})=>`<div class="sc"><div class="hd"><div>${ck(k,m.n)}<div class="pct">${esc(m.ci||'C')} · ${r.n} playables · ${r.l} nonbasic lands</div></div><div class="score" title="Readiness">${r.score}<span class="pct">%</span></div></div>
+  ${mini('Ramp',r.R,10)}${mini('Draw',r.D,10)}${mini('Removal',r.X,8)}${mini('Wipes',r.W,2)}${mini('Synergy',r.syn,30)}
+  ${e!=null?`<div class="mini"><span>EDHREC</span><div class="bar"><i style="width:${e*100}%"></i></div><span class="r">${Math.round(e*100)}%</span></div>`:''}
+  <div class="row">${free?`<button data-sb="${esc(k)}">Build this</button>`:`<span class="pct">Commander copy is in ${esc(where.join(', '))}</span>`}</div></div>`).join('')}
+$('tabCards').onclick=()=>{$('vCards').hidden=false;$('vSup').hidden=true;$('tabCards').className='';$('tabSup').className='ghost';renderCards()};
+$('tabSup').onclick=()=>{$('vCards').hidden=true;$('vSup').hidden=false;$('tabSup').className='';$('tabCards').className='ghost';renderSup()};
+for(const id of ['fq','ft','fs','fo'])$(id).addEventListener('input',()=>{showN=150;renderCards()});
+$('fc').addEventListener('click',e=>{const x=e.target.dataset.fc;if(!x)return;fCol.has(x)?fCol.delete(x):fCol.add(x);renderCards()});
+$('cList').addEventListener('click',e=>{if(e.target.id=='more'){showN+=150;renderCards()}});
+$('supSort').addEventListener('input',renderSup);
+$('supList').addEventListener('click',e=>{const k=e.target.dataset.sb;if(!k)return;$('cq').value='';renderCmds();$('cmd').value=k;build();$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('supEdh').addEventListener('click',async()=>{const cmds=Object.keys(S.col).map(k=>S.meta[k]).filter(m=>m&&m.ok&&m.cmd&&m.legal!==false&&!EDH[slugOf(m.n)]).slice(0,60);const b=$('supEdh');b.disabled=true;
+ for(const [i,m] of cmds.entries()){b.textContent=`EDHREC ${i+1}/${cmds.length}…`;try{await edhFetch(m.n)}catch(e){if(/fetch|Load failed|NetworkError/i.test(e.message)){toast('EDHREC can’t be reached from this view — use the hosted version');break}}await new Promise(r=>setTimeout(r,250))}
+ b.disabled=false;b.textContent='Add EDHREC coverage';renderSup()});
 
 /* ---------- pull a list ---------- */
 async function checkList(){const p=parseList($('ilist').value);const ks=Object.keys(p);if(!ks.length){toast('Paste a decklist first');return}
