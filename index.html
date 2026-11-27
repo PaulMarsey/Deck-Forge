@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deckforge</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a deckbuilder's workbench — direct, practical, a little arcane.
-   IDEA: a deck box being filled from the binder; only free copies go in.
-   PICTURE: the working tool itself: steps on the left, the built deck as a card list with curve on the right.
-   COLOUR and TYPE: deep plum deck-box band, bone card stock, teal mana accent; Cinzel titles, Inter body.
-   LAYOUT: plum band with title, then two columns (steps | deck) that stack below 900px. */
+/* VOICE: an arcane artificer's workshop — practical, a little mythic.
+   IDEA: the forge: cards are fed through brass machinery into a glowing vortex and a deck comes out.
+   PICTURE: a hand-drawn vortex in a brass ring with turning gears and pipes in the header; the tool below.
+   COLOUR and TYPE: smoky steel ground, brass and copper fittings, verdigris, one glowing arcane cyan; Cinzel engraved titles, Inter body.
+   LAYOUT: forge band across the top, then riveted brass panels in two columns that stack below 900px. */
 :root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#140c19);--card:light-dark(#fff,#1f1427);--ink:light-dark(#1d1222,#efe8f2);--mute:light-dark(#6c5f72,#a99bb0);--line:light-dark(#e3dbe6,#33253c);--plum:#2b1838;--acc:light-dark(#0f8a80,#3cc7bb);--warn:light-dark(#b2461c,#f08a5d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -69,8 +69,62 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #msg.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
+
+/* ---------- forge theme ---------- */
+:root{--bg:light-dark(#dfe6e6,#0f1518);--card:light-dark(#f4f6f3,#172024);--ink:light-dark(#1b2224,#e9eef0);--mute:light-dark(#56656a,#93a6ab);--line:light-dark(#c6ccc4,#2d3a3e);
+ --brass:light-dark(#9a6c22,#d2a24c);--copper:#b8693a;--verd:light-dark(#2f7d72,#5fb8aa);--glow:light-dark(#0c8fb0,#6fe6ff);--acc:var(--glow);--plum:#141c20;--warn:light-dark(#a8481c,#f2955f)}
+body{background:radial-gradient(ellipse at 50% -10%,light-dark(#eef4f4,#1d2b31) 0,transparent 60%),var(--bg)}
+.top{position:relative;overflow:hidden;background:radial-gradient(ellipse at 72% 60%,#1d4a57 0,#14262d 38%,#0c1316 75%);color:#f1e7d2;min-height:300px;display:flex;flex-direction:column;justify-content:center;border-bottom:3px solid #8a5a24;box-shadow:inset 0 -12px 30px #0008}
+.top>*:not(svg){position:relative;z-index:1;max-width:560px}
+.top svg.scene{position:absolute;right:0;top:0;height:100%;width:min(760px,100%);z-index:0}
+.top h1{font-weight:800;letter-spacing:.02em;background:linear-gradient(180deg,#f7dc9c,#c8903c 55%,#8a5622);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #0007)}
+.top p{color:#d9cdb4;text-shadow:0 1px 2px #000}
+.badge{background:#0c1316cc;border:1px solid #8a5a24;color:#e7d9bb}
+@media(max-width:700px){.top{min-height:340px;justify-content:flex-end}.top svg.scene{opacity:.28;width:100%}.top>*:not(svg){max-width:100%}}
+.panel{position:relative;background:radial-gradient(circle,var(--brass) 2.5px,#0000 3px) 8px 8px/6px 6px no-repeat,radial-gradient(circle,var(--brass) 2.5px,#0000 3px) calc(100% - 8px) 8px/6px 6px no-repeat,radial-gradient(circle,var(--brass) 2.5px,#0000 3px) 8px calc(100% - 8px)/6px 6px no-repeat,radial-gradient(circle,var(--brass) 2.5px,#0000 3px) calc(100% - 8px) calc(100% - 8px)/6px 6px no-repeat,linear-gradient(180deg,light-dark(#f7f8f5,#1b262b),var(--card));border:1px solid light-dark(#b89452,#6e4f24);border-radius:12px;
+ box-shadow:inset 0 1px 0 light-dark(#fff,#ffffff10),0 0 0 3px light-dark(#e2d6bb,#121a1d),0 0 0 4px light-dark(#c3a46b,#5b4120),0 10px 24px #0003}
+.panel h2{color:light-dark(#3a2a10,#efd59a);letter-spacing:.02em}
+.n{background:radial-gradient(circle at 35% 30%,#f3d389,#b07a2c 60%,#6b4417);color:#2a1a06;box-shadow:0 0 0 2px #6b4417,0 0 0 4px light-dark(#d8c08a,#2a2014)}
+button,.file{background:linear-gradient(180deg,#1e5d6a,#123f49);border:1px solid var(--glow);color:#e9fbff;box-shadow:0 0 10px light-dark(#0c8fb033,#6fe6ff44),inset 0 1px 0 #ffffff26;text-shadow:0 1px 1px #0008}
+button:hover:not(:disabled),.file:hover{box-shadow:0 0 16px light-dark(#0c8fb066,#6fe6ff88),inset 0 1px 0 #ffffff33}
+button.ghost,.file.ghost{background:linear-gradient(180deg,light-dark(#f7efdc,#2a2418),light-dark(#e9dcbc,#1d1810));border-color:var(--brass);color:light-dark(#6b4a14,#e8c47a);box-shadow:inset 0 1px 0 #ffffff1a;text-shadow:none}
+input,select,textarea{background:light-dark(#fbfbf8,#0f171a);border-color:light-dark(#b9b29c,#3a4a4e)}
+.bar{background:light-dark(#cfd6d2,#0b1113);box-shadow:inset 0 1px 2px #0006}.bar i{background:linear-gradient(90deg,var(--verd),var(--glow));box-shadow:0 0 8px var(--glow)}
+.curve i{background:linear-gradient(0deg,var(--copper),var(--brass) 70%,var(--glow));box-shadow:0 -2px 8px light-dark(#0c8fb055,#6fe6ff66)}
+.roles div,.tri div{background:light-dark(#fff,#121b1f);border-color:light-dark(#cdbf9c,#3b3424)}
+.roles b,.tri b,.big{color:light-dark(#2a1d08,#f2d79a)}
+.cat h3{color:var(--brass);border-color:light-dark(#cdbf9c,#3b3424)}
+.ck:hover{color:var(--glow)}
+.chips button.on{background:linear-gradient(180deg,#1e5d6a,#123f49);color:#e9fbff}.chips button:not(.on){color:var(--brass);border-color:var(--brass)}
+#msg{background:#141c20;border:1px solid var(--brass);color:#f1e7d2}
+#modal .box{border:1px solid var(--brass)}
+a{color:var(--glow)}input[type=range],input[type=checkbox]{accent-color:var(--brass)}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinr{to{transform:rotate(-360deg)}}
+.g1{animation:spin 26s linear infinite;transform-box:fill-box;transform-origin:center}.g2{animation:spinr 18s linear infinite;transform-box:fill-box;transform-origin:center}.vx{animation:spin 40s linear infinite;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.g1,.g2,.vx{animation:none}}
 </style></head><body>
-<header class="top"><h1>Deckforge</h1><p>Builds a Commander deck from your ManaBox collection using only copies that aren't already sleeved in another deck, so there's nothing to proxy or swap out. Paste any Moxfield or Archidekt list to see what you can pull and what to buy.</p><span class="badge" id="sbadge"><i></i><span>Checking Scryfall…</span></span></header>
+<header class="top"><svg class="scene" viewBox="0 0 760 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<defs><radialGradient id="vg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e9fdff"/><stop offset=".25" stop-color="#7fe9ff"/><stop offset=".6" stop-color="#2b9fc0"/><stop offset="1" stop-color="#0d3a48"/></radialGradient>
+<linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0cf86"/><stop offset=".5" stop-color="#b07a2c"/><stop offset="1" stop-color="#5e3b14"/></linearGradient>
+<linearGradient id="cu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e3216"/><stop offset=".45" stop-color="#d08a52"/><stop offset="1" stop-color="#6a3a1a"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#9cc9cf" stop-opacity=".35"/><stop offset="1" stop-color="#9cc9cf" stop-opacity="0"/></radialGradient>
+<filter id="bl"><feGaussianBlur stdDeviation="8"/></filter></defs>
+<g opacity=".55"><circle class="g2" cx="660" cy="70" r="46" fill="none" stroke="url(#br)" stroke-width="16" stroke-dasharray="9 7"/><circle cx="660" cy="70" r="34" fill="none" stroke="#7a5420" stroke-width="6"/><circle cx="660" cy="70" r="8" fill="#b07a2c"/>
+<circle class="g1" cx="724" cy="132" r="30" fill="none" stroke="url(#br)" stroke-width="12" stroke-dasharray="7 6"/><circle cx="724" cy="132" r="6" fill="#b07a2c"/></g>
+<rect x="470" y="0" width="34" height="96" fill="url(#cu)"/><rect x="462" y="86" width="50" height="16" rx="3" fill="url(#br)"/>
+<path d="M420 0v40q0 18 18 18h32" fill="none" stroke="url(#cu)" stroke-width="14"/><path d="M556 0v40q0 18-18 18h-34" fill="none" stroke="url(#cu)" stroke-width="14"/>
+<ellipse cx="487" cy="214" rx="230" ry="70" fill="#000" opacity=".35" filter="url(#bl)"/>
+<ellipse cx="487" cy="214" rx="200" ry="62" fill="url(#br)"/><ellipse cx="487" cy="206" rx="182" ry="54" fill="#3a2610"/>
+<g class="vx"><ellipse cx="487" cy="204" rx="168" ry="48" fill="url(#vg)"/>
+<g fill="none" stroke="#f3fdff" stroke-linecap="round" opacity=".75"><path d="M330 204c40-40 140-42 170-6s-40 44-60 14 30-28 52-10" stroke-width="3"/><path d="M644 204c-40 40-140 42-170 6s40-44 60-14-30 28-52 10" stroke-width="3"/><path d="M380 180c60-24 160-20 200 6" stroke-width="2" opacity=".6"/><path d="M594 228c-60 24-160 20-200-6" stroke-width="2" opacity=".6"/></g></g>
+<ellipse cx="487" cy="200" rx="60" ry="16" fill="#fff" opacity=".55" filter="url(#bl)"/>
+<path d="M487 102v66" stroke="#a8f2ff" stroke-width="10" opacity=".35" filter="url(#bl)"/>
+<g fill="none" stroke="url(#br)" stroke-width="9" stroke-linecap="round"><path d="M300 300l40-120 60-30 30 40"/><path d="M674 300l-40-120-60-30-30 40"/></g>
+<g fill="#d8a85a"><circle cx="340" cy="180" r="9"/><circle cx="400" cy="150" r="8"/><circle cx="634" cy="180" r="9"/><circle cx="574" cy="150" r="8"/></g>
+<g stroke="#6fe6ff" stroke-width="3"><path d="M430 190l8 12"/><path d="M544 190l-8 12"/></g>
+<g fill="#6fe6ff"><rect x="420" y="250" width="10" height="16" rx="2"/><rect x="544" y="250" width="10" height="16" rx="2"/><rect x="482" y="258" width="10" height="14" rx="2"/></g>
+<ellipse cx="300" cy="260" rx="120" ry="50" fill="url(#mist)"/><ellipse cx="700" cy="250" rx="110" ry="60" fill="url(#mist)"/><ellipse cx="487" cy="120" rx="160" ry="40" fill="url(#mist)"/>
+</svg><h1>Deckforge</h1><p>Builds a Commander deck from your ManaBox collection using only copies that aren't already sleeved in another deck, so there's nothing to proxy or swap out. Paste any Moxfield or Archidekt list to see what you can pull and what to buy.</p><span class="badge" id="sbadge"><i></i><span>Checking Scryfall…</span></span></header>
 <main class="wrap">
 <section>
  <div class="panel"><h2><span class="n">1</span>Your collection</h2>
