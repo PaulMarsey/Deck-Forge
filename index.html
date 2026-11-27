@@ -62,6 +62,10 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 @media(max-width:600px){#modal .box{grid-template-columns:minmax(0,1fr)}#modal img{max-width:240px;margin:auto}}
 #modal img{width:100%;border-radius:12px;display:block}
 .ora{white-space:pre-wrap;font-size:15px;margin:8px 0}.rul{font-size:14px;border-top:1px solid var(--line);padding:6px 0}.rul small{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{min-height:34px;padding:0 12px;font-size:13px;font-weight:500;border-radius:99px}
+.chips button.on{background:var(--acc);color:#fff}.chips button:not(.on){background:transparent;color:var(--acc)}
+.edh h3{font:600 14px Inter;margin:14px 0 2px}.pct{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
+.cov{display:flex;align-items:center;gap:10px;margin:8px 0}.cov .bar{flex:1;height:10px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #msg.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
@@ -96,6 +100,8 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
  <div class="panel"><h2><span class="n">4</span>Build</h2>
   <label for="cq">Commander (from your free cards)</label><input id="cq" placeholder="Search…">
   <select id="cmd" size="5" aria-label="Commander"></select>
+  <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
+  <div id="edh" class="edh"></div>
   <div class="grid2">
    <div><label for="bracket">Bracket</label><select id="bracket"><option value="1">1 – Exhibition</option><option value="2">2 – Core</option><option value="3" selected>3 – Upgraded</option><option value="4">4 – Optimised</option><option value="5">5 – cEDH</option></select></div>
    <div><label for="lands">Lands: <span id="lv">36</span></label><input type="range" id="lands" min="30" max="42" value="36"></div>
@@ -206,7 +212,7 @@ function candidates(cm,br){const f=freeMap(),out=[];const ci=cm.ci||'',ctags=new
   if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue;
   const syn=(m.tags||[]).filter(x=>ctags.has(x)).length+(ctypes.some(x=>x.length>2&&subtypes(m.t||'').includes(x))?2:0);
   const ro=m.roles||'';const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5);
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k);
   out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||'')})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
 function build(){const ck=$('cmd').value;const cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
@@ -237,7 +243,7 @@ async function refine(){if(!built)return;const sample=await claudeP;if(!sample){
  const cur=[...built.cards,...built.nb].map(c=>c.m.n).join('; ')+'; basics: '+JSON.stringify(built.basics);
  const p=`Build the best Commander deck you can for ${built.cm.n} at Bracket ${built.br} (respect the bracket: ${built.br<=2?'no Game Changers, no tutors-heavy or combo-heavy builds':built.br==3?'at most 3 Game Changers (GC), no early 2-card infinite combos':'high power allowed'}).
 Rules: you may ONLY use cards from the POOL below (singleton, 1 copy each) plus any number of basic lands (${Object.values(BASIC).join(', ')} in the commander's colours). Total must be exactly 99 cards (commander excluded), around ${+$('lands').value} lands. Keep roughly 10 ramp, 10 draw, 8 removal, 2-3 wipes, and lean into the commander's strategy and synergies.
-Current draft: ${cur}
+Current draft: ${cur}${edhHint(built.cm)}
 POOL (name | type | mv | roles R ramp D draw X removal W wipe T tutor | tags):
 ${lines}
 Reply with only JSON: {"cards":[{"name":"...","qty":1}],"notes":"3-6 short lines: game plan, key synergies, what you'd add from outside the collection"}`;
@@ -309,6 +315,56 @@ const closeCard=()=>$('modal').classList.remove('on');
 $('modal').addEventListener('click',e=>{if(e.target.id=='modal')closeCard()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeCard()});
 document.addEventListener('click',e=>{const b=e.target.closest('.ck[data-k]');if(b)openCard(b.dataset.k,b.dataset.n)});
+
+/* ---------- EDHREC ---------- */
+const EDH={};let edhTheme='';
+const slugOf=n=>String(n).split(' // ')[0].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-');
+async function edhFetch(name,theme){const slug=slugOf(name),id=slug+(theme?'/'+theme:'');if(EDH[id])return EDH[id];
+ const r=await fetch(`https://json.edhrec.com/pages/commanders/${id}.json`,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error(r.status==404?'EDHREC has no page for this commander':'EDHREC error '+r.status);
+ const j=await r.json();const d=j.container?.json_dict||{};const cards={};
+ for(const L of d.cardlists||[])for(const v of L.cardviews||[]){if(!v?.name)continue;const k=norm(v.name);const pot=v.potential_decks||j.num_decks_avg||1;const inc=Math.min(1,(v.num_decks??v.inclusion??0)/pot);
+  if(!cards[k]||cards[k].inc<inc)cards[k]={n:v.name.split(' // ')[0],inc,syn:+v.synergy||0,cat:L.header||''}}
+ const themes=(j.panels?.taglinks||[]).filter(t=>t?.slug).slice(0,14).map(t=>({v:t.value,slug:t.slug,c:t.count}));
+ const out={slug,theme,cards,themes,decks:j.num_decks_avg||d.card?.num_decks||0};EDH[id]=out;if(!theme)EDH[slug]=out;return out}
+const curEdh=cm=>cm&&(EDH[slugOf(cm.n)+(edhTheme?'/'+edhTheme:'')]||EDH[slugOf(cm.n)]);
+function edhBoost(cm,k){const E=curEdh(cm);if(!E)return 0;const e=E.cards[k];return e?e.inc*7+Math.max(0,e.syn)*5:-.6}
+function edhHint(cm){const E=curEdh(cm);if(!E)return'';const top=Object.values(E.cards).sort((a,b)=>b.inc-a.inc).slice(0,40);
+ return`\nEDHREC data${E.theme?' (theme '+E.theme+')':''} — most-played cards for this commander with inclusion % and synergy (only use them if they are in the POOL): ${top.map(c=>`${c.n} ${Math.round(c.inc*100)}%/${c.syn.toFixed(2)}`).join('; ')}`}
+function coverage(cm,E){const f=freeMap(),ci=cm.ci||'';let have=0,all=0;
+ for(const [k,c] of Object.entries(E.cards).sort((a,b)=>b[1].inc-a[1].inc).slice(0,80)){all+=c.inc;if(f[k])have+=c.inc}return all?have/all:0}
+async function edhLoad(theme){const cm=S.meta[$('cmd').value];if(!cm){toast('Pick a commander first');return}
+ $('edh').innerHTML='<p class="stat">Loading EDHREC…</p>';
+ try{await edhFetch(cm.n,theme);edhTheme=theme||'';renderEdh();
+  const miss=Object.values(curEdh(cm).cards).filter(c=>!S.meta[norm(c.n)]).map(c=>c.n);if(LIVE&&miss.length){await enrich(miss,true);renderEdh()}}
+ catch(e){$('edh').innerHTML=`<p class="warn">${esc(/fetch|Load failed|NetworkError/i.test(e.message)?'EDHREC can’t be reached from this view — use the hosted version (GitHub Pages).':e.message)}</p>`}}
+function renderEdh(){const cm=S.meta[$('cmd').value];const E=curEdh(cm);if(!E)return;const f=freeMap(),h={};
+ for(const d of S.decks)for(const k in d.cards)(h[k]=h[k]||[]).push(d.name);
+ const ci=cm.ci||'';const list=Object.entries(E.cards).filter(([k])=>k!=norm(cm.n)&&!BASICS.has(k));
+ const own=list.filter(([k])=>f[k]).sort((a,b)=>b[1].inc-a[1].inc);
+ const locked=list.filter(([k])=>!f[k]&&S.col[k]).sort((a,b)=>b[1].inc-a[1].inc);
+ const buy=list.filter(([k])=>!S.col[k]).sort((a,b)=>(b[1].inc+b[1].syn)-(a[1].inc+a[1].syn));
+ const cov=coverage(cm,E);const pc=x=>Math.round(x*100)+'%';
+ const row=([k,c],extra)=>`<div><span>${ck(k,c.n)}</span><span class="pct">${pc(c.inc)} · syn ${c.syn>=0?'+':''}${Math.round(c.syn*100)}%${extra?' · '+extra:''}</span></div>`;
+ $('edh').innerHTML=`<p class="stat">EDHREC: <b>${E.decks.toLocaleString()}</b> decks${E.theme?' · theme <b>'+esc(E.theme)+'</b>':''} · <a href="https://edhrec.com/commanders/${esc(E.slug)}${E.theme?'/'+esc(E.theme):''}">Open on EDHREC</a></p>
+ ${E.themes.length||edhTheme?`<div class="chips"><button class="${edhTheme?'':'on'}" data-th="">All decks</button>${(EDH[E.slug]?.themes||E.themes).map(t=>`<button class="${edhTheme==t.slug?'on':''}" data-th="${esc(t.slug)}">${esc(t.v)}</button>`).join('')}</div>`:''}
+ <div class="cov"><span class="stat">You own</span><div class="bar"><i style="width:${cov*100}%"></i></div><b>${pc(cov)}</b></div>
+ <p class="hint">of EDHREC's most-played cards for this commander, free to use. Build now favours these.</p>
+ <details open><summary><h3 style="display:inline">You own and can use (${own.length})</h3></summary><div class="lst">${own.slice(0,40).map(x=>row(x)).join('')||'<div class="stat">None</div>'}</div></details>
+ <details><summary><h3 style="display:inline">Owned but in another deck (${locked.length})</h3></summary><div class="lst">${locked.slice(0,40).map(x=>row(x,esc((h[x[0]]||[]).join(', ')))).join('')||'<div class="stat">None</div>'}</div></details>
+ <details><summary><h3 style="display:inline">Top cards you don't own (${buy.length})</h3></summary>
+  <div class="row"><button class="ghost" id="edhWish10">Wishlist top 10</button></div>
+  <div class="lst">${buy.slice(0,40).map(([k,c])=>`<div><span>${ck(k,c.n)} <span class="pct">${pc(c.inc)} · syn ${Math.round(c.syn*100)}%${eur(k)?' · €'+eur(k).toFixed(2):''}</span></span><button class="ghost" data-ew="${esc(k)}" data-en="${esc(c.n)}">+ Wishlist</button></div>`).join('')||'<div class="stat">You own everything EDHREC lists!</div>'}</div></details>`;
+ const b=$('edhWish10');if(b)b.onclick=()=>addWish(buy.slice(0,10).map(([k,c])=>[k,c.n,1]))}
+$('edh').addEventListener('click',e=>{const t=e.target;if(t.dataset.th!=null){edhLoad(t.dataset.th)}if(t.dataset.ew){addWish([[t.dataset.ew,t.dataset.en,1]]);t.disabled=true;t.textContent='Added'}});
+$('edhLoad').addEventListener('click',()=>edhLoad(''));
+$('edhRank').addEventListener('click',async()=>{const f=freeMap();const cmds=Object.keys(f).map(k=>S.meta[k]).filter(m=>m&&m.ok&&m.cmd&&m.legal!==false).slice(0,40);
+ if(!cmds.length){toast('No free commanders yet');return}const res=[];const btn=$('edhRank');btn.disabled=true;
+ for(const [i,m] of cmds.entries()){$('edh').innerHTML=`<p class="stat">Checking ${i+1} of ${cmds.length}: ${esc(m.n)}…</p>`;
+  try{const E=await edhFetch(m.n);res.push([m,coverage(m,E),E.decks])}catch(e){if(/fetch|Load failed|NetworkError/i.test(e.message)){$('edh').innerHTML='<p class="warn">EDHREC can’t be reached from this view — use the hosted version (GitHub Pages).</p>';btn.disabled=false;return}}
+  await new Promise(r=>setTimeout(r,250))}
+ btn.disabled=false;res.sort((a,b)=>b[1]-a[1]);
+ $('edh').innerHTML=`<h3>Your commanders, by how much of EDHREC's core list you already own</h3><div class="lst">${res.map(([m,c,d])=>`<div><button class="ck" data-pick="${esc(norm(m.n))}">${esc(m.n)}</button><span class="pct">${Math.round(c*100)}% · ${d.toLocaleString()} decks</span></div>`).join('')}</div><p class="hint">Tap one to select it and load its EDHREC data.</p>`});
+$('edh').addEventListener('click',e=>{const k=e.target.dataset.pick;if(k){$('cmd').value=k;edhLoad('')}});
 
 /* ---------- pull a list ---------- */
 async function checkList(){const p=parseList($('ilist').value);const ks=Object.keys(p);if(!ks.length){toast('Paste a decklist first');return}
@@ -435,6 +491,7 @@ $('addDeck').addEventListener('click',()=>{const cards=qmap(parseList($('dlist')
 $('decks').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;const d=S.decks.splice(+i,1)[0];save();renderAll();toast(`Released ${d.name}`)});
 $('enrich').addEventListener('click',enrich);$('stopE').addEventListener('click',()=>{stopFlag=true});
 $('cq').addEventListener('input',renderCmds);
+$('cmd').addEventListener('change',()=>{const m=S.meta[$('cmd').value];if(m&&EDH[slugOf(m.n)])renderEdh();else $('edh').innerHTML=''});
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
 $('build').addEventListener('click',build);$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{

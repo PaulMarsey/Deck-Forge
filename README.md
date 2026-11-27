@@ -6,6 +6,7 @@ Builds a Magic: The Gathering Commander deck from your ManaBox collection using 
 - Paste existing decklists to hold their cards
 - Live card data, images, prices and rulings from the Scryfall API
 - Paste a Moxfield or Archidekt text export to see what to pull, what's locked in another deck, and what to buy
+- EDHREC integration: inclusion % and synergy steer the builder, theme filters, missing staples to buy, and a ranking of which of your commanders you are best set up for
 - Wishlist with Cardmarket links and a copy-to-Wants export
 
 Everything is stored in your browser. Use **Copy backup** to move it between devices.
