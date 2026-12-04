@@ -224,7 +224,7 @@ summary{cursor:pointer}
    <div class="row"><select id="supSort" aria-label="Sort commanders" style="width:auto"><option value="s">Sort: readiness</option><option value="e">Sort: EDHREC coverage</option><option value="n">Sort: name</option></select><button class="ghost" id="supEdh">Add EDHREC coverage</button></div>
    <div class="sup" id="supList"></div></div></div>
  <div class="panel"><h2>Wishlist</h2>
-  <p class="hint">Cards you need to buy. Prices from Scryfall (Cardmarket trend in €) when connected.</p>
+  <p class="hint">Cards you need to buy. Prices are Scryfall's Cardmarket trend, shown in pounds. <span id="fxNote"></span></p>
   <div id="wish"></div></div>
 </section>
 </main>
@@ -431,7 +431,14 @@ async function detect(){try{const r=await fetch('https://api.scryfall.com/cards/
 const sfLink=n=>'https://scryfall.com/search?q='+encodeURIComponent('!"'+n+'"');
 const cmLink=n=>'https://www.cardmarket.com/en/Magic/Products/Search?searchString='+encodeURIComponent(n);
 const ck=(k,n)=>`<button class="ck" data-k="${esc(k)}" data-n="${esc(n)}">${esc(n)}</button>`;
-const eur=k=>parseFloat(S.meta[k]?.eur)||0;
+/* Prices in pounds: Scryfall gives Cardmarket trend (€) and TCGplayer ($); convert at the ECB daily rate from Frankfurter. */
+let FX=Object.assign({gbp:0.83385,usd:1.0856,date:'2026-12-02',at:0},S.fx||{});   // per €1
+const toGBP=m=>{const e=parseFloat(m?.eur),u=parseFloat(m?.usd);return e?e*FX.gbp:u?u/FX.usd*FX.gbp:0};
+const gbp=k=>toGBP(S.meta[k]);
+async function loadFx(){if(Date.now()-(FX.at||0)<12*36e5)return;
+ try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=GBP,USD',{headers:{Accept:'application/json'}});if(!r.ok)return;const j=await r.json();
+  if(+j.rates?.GBP>0){FX={gbp:+j.rates.GBP,usd:+j.rates.USD||FX.usd,date:j.date||'',at:Date.now()};S.fx=FX;save();renderAll();renderWish();if(lastList)renderList();if(SH)renderSheet()}}catch(e){}}
+const fxNote=()=>`Converted at €1 = £${FX.gbp.toFixed(4)}${FX.date?' ('+new Date(FX.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' ECB rate)':''}`;
 async function openCard(k,n){let m=S.meta[k];
  if((!m||m.src!='scryfall')&&LIVE){try{const r=await fetch('https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n||m?.n||k),{headers:{Accept:'application/json'}});if(r.ok){m=S.meta[k]=fromScry(await r.json());save()}}catch(e){}}
  const name=m?.n||n||k;const own=S.col[k]?.q||0,f=freeMap()[k]||0;const inDecks=S.decks.filter(d=>d.cards[k]).map(d=>d.name);
@@ -440,7 +447,7 @@ async function openCard(k,n){let m=S.meta[k];
   <div class="stat">${esc(m?.mc||'')} ${m?.t?'· '+esc(m.t):''} ${m?.pt?'· '+esc(m.pt):''}</div>
   ${m?.o?`<div class="ora">${esc(m.o)}</div>`:'<p class="hint">No card text yet — run “Look up card data”.</p>'}
   <p class="stat">You own <b>${own}</b> · free <b>${f}</b>${inDecks.length?' · in '+esc(inDecks.join(', ')):''}${m?.gc?' · Game Changer':''}${m?.legal===false?' · <b>Banned in Commander</b>':''}</p>
-  ${m?.eur||m?.usd?`<p class="stat">Price: <b class="price">${m.eur?'€'+esc(m.eur):''}</b> ${m.usd?'· $'+esc(m.usd):''}</p>`:''}
+  ${toGBP(m)?`<p class="stat">Price: <b class="price">£${toGBP(m).toFixed(2)}</b> · ${m.eur?'Cardmarket trend':'TCGplayer'}, converted to pounds</p>`:''}
   <div class="row"><a href="${esc(m?.uri&&m.uri.startsWith('https://')?m.uri:sfLink(name))}">Open on Scryfall</a> · <a href="${esc(cmLink(name))}">Cardmarket</a>${S.wish[k]?'':` · <button class="ck" id="mwish">Add to wishlist</button>`}</div>
   <h2 style="font-size:16px;margin-top:10px">Rulings</h2><div id="mrul" class="stat">${LIVE&&m?.id?'Loading…':'Rulings load live from Scryfall when connected — use “Open on Scryfall” here.'}</div></div>`;
  $('modal').classList.add('on');$('mclose').focus();
@@ -492,7 +499,7 @@ function renderEdh(){const cm=S.meta[$('cmd').value];const E=curEdh(cm);if(!E)re
  <details><summary><h3 style="display:inline">Owned but in another deck (${locked.length})</h3></summary><div class="lst">${locked.slice(0,40).map(x=>row(x,esc((h[x[0]]||[]).join(', ')))).join('')||'<div class="stat">None</div>'}</div></details>
  <details><summary><h3 style="display:inline">Top cards you don't own (${buy.length})</h3></summary>
   <div class="row"><button class="ghost" id="edhWish10">Wishlist top 10</button></div>
-  <div class="lst">${buy.slice(0,40).map(([k,c])=>`<div><span>${ck(k,c.n)} <span class="pct">${pc(c.inc)} · syn ${Math.round(c.syn*100)}%${eur(k)?' · €'+eur(k).toFixed(2):''}</span></span><button class="ghost" data-ew="${esc(k)}" data-en="${esc(c.n)}">+ Wishlist</button></div>`).join('')||'<div class="stat">You own everything EDHREC lists!</div>'}</div></details>`;
+  <div class="lst">${buy.slice(0,40).map(([k,c])=>`<div><span>${ck(k,c.n)} <span class="pct">${pc(c.inc)} · syn ${Math.round(c.syn*100)}%${gbp(k)?' · £'+gbp(k).toFixed(2):''}</span></span><button class="ghost" data-ew="${esc(k)}" data-en="${esc(c.n)}">+ Wishlist</button></div>`).join('')||'<div class="stat">You own everything EDHREC lists!</div>'}</div></details>`;
  const b=$('edhWish10');if(b)b.onclick=()=>addWish(buy.slice(0,10).map(([k,c])=>[k,c.n,1]))}
 $('edh').addEventListener('click',e=>{const t=e.target;if(t.dataset.th!=null){edhLoad(t.dataset.th)}if(t.dataset.ew){addWish([[t.dataset.ew,t.dataset.en,1]]);t.disabled=true;t.textContent='Added'}});
 $('edhLoad').addEventListener('click',()=>edhLoad(''));
@@ -510,20 +517,20 @@ const COLS={W:['White','#f3ecd2'],U:['Blue','#3d8fd6'],B:['Black','#4b4350'],R:[
 let fCol=new Set(),showN=150;
 function renderCards(){const f=freeMap(),h=held(),q=norm($('fq').value),ft=$('ft').value,fs=$('fs').value,fo=$('fo').value;
  const all=Object.entries(S.col);let val=0;const pc={W:0,U:0,B:0,R:0,G:0,C:0,M:0};
- for(const [k,c] of all){val+=eur(k)*c.q;const ci=S.meta[k]?.ci;if(ci==null)continue;pc[ci.length>1?'M':ci||'C']+=c.q}
+ for(const [k,c] of all){val+=gbp(k)*c.q;const ci=S.meta[k]?.ci;if(ci==null)continue;pc[ci.length>1?'M':ci||'C']+=c.q}
  const rows=all.filter(([k,c])=>{const m=S.meta[k];
   if(q&&!(k.includes(q)||(m?.t||'').toLowerCase().includes(q)||(m?.o||'').toLowerCase().includes(q)))return false;
   if(ft&&!new RegExp(ft,'i').test(m?.t||''))return false;
   if(fs=='free'&&!f[k])return false;if(fs=='held'&&!h[k])return false;if(fs=='nodata'&&m)return false;
   if(fCol.size){const ci=m?.ci;if(ci==null)return false;const key=ci.length>1?'M':ci||'C';if(!fCol.has(key)&&![...ci].some(x=>fCol.has(x)))return false}
   return true});
- rows.sort((a,b)=>fo=='p'?eur(b[0])-eur(a[0]):fo=='mv'?(S.meta[a[0]]?.cmc||0)-(S.meta[b[0]]?.cmc||0):fo=='q'?b[1].q-a[1].q:a[1].n.localeCompare(b[1].n));
+ rows.sort((a,b)=>fo=='p'?gbp(b[0])-gbp(a[0]):fo=='mv'?(S.meta[a[0]]?.cmc||0)-(S.meta[b[0]]?.cmc||0):fo=='q'?b[1].q-a[1].q:a[1].n.localeCompare(b[1].n));
  const tot=Object.values(pc).reduce((x,y)=>x+y,0)||1;
  $('cPips').innerHTML=Object.entries(pc).filter(([,v])=>v).map(([x,v])=>`<i title="${COLS[x][0]} ${v}" style="width:${v/tot*100}%;background:${COLS[x][1]}"></i>`).join('');
- $('cSum').innerHTML=all.length?`Showing <b>${rows.length}</b> of ${all.length} unique cards${val?` · collection value ≈ <b class="price">€${val.toFixed(2)}</b>`:''}`:'Import a collection to browse it.';
+ $('cSum').innerHTML=all.length?`Showing <b>${rows.length}</b> of ${all.length} unique cards${val?` · collection value ≈ <b class="price">£${val.toFixed(2)}</b>`:''}`:'Import a collection to browse it.';
  $('fc').innerHTML=Object.entries(COLS).map(([x,[n]])=>`<button class="${fCol.has(x)?'on':''}" data-fc="${x}">${n}${pc[x]?' · '+pc[x]:''}</button>`).join('');
  $('cList').innerHTML=rows.length?`<div class="crow h"><span>Card</span><span class="t">Type</span><span class="r mv">MV</span><span class="r">Free/own</span><span class="r">Price</span></div>`+
-  rows.slice(0,showN).map(([k,c])=>{const m=S.meta[k];return`<div class="crow"><span>${ck(k,c.n)}${h[k]?` <span class="pct">· ${esc(S.decks.filter(d=>d.cards[k]).map(d=>d.name).join(', '))}</span>`:''}</span><span class="t">${esc(m?.t||'—')}</span><span class="r mv">${m&&!/land/i.test(m.t||'')?esc(m.cmc):''}</span><span class="r">${f[k]||0}/${c.q}</span><span class="r">${eur(k)?'€'+eur(k).toFixed(2):''}</span></div>`}).join('')+
+  rows.slice(0,showN).map(([k,c])=>{const m=S.meta[k];return`<div class="crow"><span>${ck(k,c.n)}${h[k]?` <span class="pct">· ${esc(S.decks.filter(d=>d.cards[k]).map(d=>d.name).join(', '))}</span>`:''}</span><span class="t">${esc(m?.t||'—')}</span><span class="r mv">${m&&!/land/i.test(m.t||'')?esc(m.cmc):''}</span><span class="r">${f[k]||0}/${c.q}</span><span class="r">${gbp(k)?'£'+gbp(k).toFixed(2):''}</span></div>`}).join('')+
   (rows.length>showN?`<div class="row"><button class="ghost" id="more">Show ${Math.min(150,rows.length-showN)} more</button></div>`:''):''}
 function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=subtypes(m.t||'').filter(x=>x.length>2);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
  for(const k in f){if(k==norm(m.n)||BASICS.has(k))continue;const c=S.meta[k];if(!c||!c.ok||c.legal===false||!sub(c.ci||'',ci))continue;
@@ -583,7 +590,7 @@ async function scan(){if(!Object.keys(S.col).length){toast('Import a collection 
   if(!blocked){try{E=await edhFetch(x.m.n)}catch(e){if(netErr(e))blocked=true}}
   if(!E&&x.pop&&!blocked)continue;
   const c=E?edhCounts(x.m,E,f):null,s=x.sup;
-  rows.push({k:x.k,n:x.m.n,ci:x.m.ci||'',own:lm[x.k]?'lead':f[x.k]?'free':S.col[x.k]?'held':'buy',where:lm[x.k]||w[x.k]||[],eur:x.m.eur||'',
+  rows.push({k:x.k,n:x.m.n,ci:x.m.ci||'',own:lm[x.k]?'lead':f[x.k]?'free':S.col[x.k]?'held':'buy',where:lm[x.k]||w[x.k]||[],eur:x.m.eur||'',usd:x.m.usd||'',
    sup:{score:s.score,R:s.R,D:s.D,X:s.X,W:s.W,syn:s.syn,n:s.n},score:c?Math.round(c.cov*60+s.score*.4):s.score,
    ...(c&&{cov:c.cov,have:c.have,lock:c.lock,buy:c.buy,tot:c.tot,decks:E.decks,themes:E.themes.slice(0,3).map(t=>t.v)})});
   if(!S.meta[x.k])S.meta[x.k]=x.m;
@@ -598,7 +605,7 @@ function renderFinder(){const sc=S.scan,el=$('fList');$('fScan').textContent=sc?
  const rows=sc.rows.filter(r=>who=='own'?r.own!='buy':who=='buy'?r.own=='buy':true).sort((a,b)=>so=='e'?(b.cov??-1)-(a.cov??-1):so=='b'?(a.buy??999)-(b.buy??999):so=='d'?(b.decks||0)-(a.decks||0):so=='n'?a.n.localeCompare(b.n):b.score-a.score);
  $('fInfo').textContent=`${sc.rows.length} commanders checked on ${new Date(sc.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${sc.blocked?' without EDHREC':''}. ${sc.stale?'Your collection or decks have changed since, so press Rescan to update.':'Rescan after importing or holding decks.'}`;
  el.innerHTML=rows.length?`<div class="sup">${rows.slice(0,fShow).map(r=>{const rf=roleFrac(r.sup);
-  const cl=r.own=='free'?'<span class="ok">Commander: in your collection</span>':r.own=='lead'?`<span class="ok">Commander: leads your ${esc(r.where.join(', '))} deck, free to move</span>`:r.own=='held'?`Commander: your copy is in ${esc(r.where.join(', '))}`:`Commander: to buy${+r.eur?' · <span class="price">€'+(+r.eur).toFixed(2)+'</span>':''} · <a href="${esc(cmLink(r.n))}">Cardmarket</a>`;
+  const cl=r.own=='free'?'<span class="ok">Commander: in your collection</span>':r.own=='lead'?`<span class="ok">Commander: leads your ${esc(r.where.join(', '))} deck, free to move</span>`:r.own=='held'?`Commander: your copy is in ${esc(r.where.join(', '))}`:`Commander: to buy${toGBP(r)?' · <span class="price">£'+toGBP(r).toFixed(2)+'</span>':''} · <a href="${esc(cmLink(r.n))}">Cardmarket</a>`;
   return`<div class="sc"><div class="hd"><div>${ck(r.k,r.n)}${cpips(r.ci)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':'No EDHREC data'}${r.themes?.length?' · '+esc(r.themes.join(', ')):''}</div></div><div class="score" title="Readiness">${r.score}<span class="pct">%</span></div></div>
   ${r.cov!=null?mbar('EDHREC',r.cov,perc(r.cov)):''}${mbar('Roles',rf,perc(rf))}${mbar('Synergy',r.sup.syn/30,r.sup.syn)}
   <p class="pct">${cl}</p>${r.cov!=null?`<p class="pct">EDHREC's top ${r.tot}: ${r.have} free · ${r.lock} in other decks · ${r.buy} to buy</p>`:''}
@@ -636,7 +643,7 @@ async function loadSheet(){const tok=SH,m=S.meta[SH.k],el=$('sheet');SH.err='';S
 function upgradesFor(cm,E,f,w,inDeck,br){if(!E)return[];const ci=cm.ci||'',me=norm(cm.n),out=[];
  for(const [k,c] of Object.entries(E.cards)){if(k==me||BASICS.has(k)||inDeck.has(k))continue;const m=S.meta[k];
   if(m){if(!m.ok||m.legal===false||!sub(m.ci||'',ci))continue;if(br<=2&&m.gc)continue;if(br<=3&&/[EM]/.test(m.roles||''))continue}
-  out.push({k,n:c.n,m:m&&m.ok?m:null,c,land:m?/land/i.test(m.t||'')&&!/creature/i.test(m.t||''):/land/i.test(c.cat),score:c.inc+Math.max(0,c.syn)*.8,price:eur(k),free:!!f[k],lead:SH?.lm?.[k]||null,locked:!f[k]&&S.col[k]?(w[k]||['another deck']):null})}
+  out.push({k,n:c.n,m:m&&m.ok?m:null,c,land:m?/land/i.test(m.t||'')&&!/creature/i.test(m.t||''):/land/i.test(c.cat),score:c.inc+Math.max(0,c.syn)*.8,price:gbp(k),free:!!f[k],lead:SH?.lm?.[k]||null,locked:!f[k]&&S.col[k]?(w[k]||['another deck']):null})}
  return out.sort((a,b)=>b.score-a.score)}
 // Pair each upgrade with the weakest card in the build it could replace (same role, unless that role is already short).
 function withCuts(list,D,cnt){const pools={};for(const c of [...D.cards,...D.nb]){const g=cat(c);(pools[g]=pools[g]||[]).push(c)}
@@ -652,23 +659,23 @@ const locOf=c=>c.from?`From your ${c.from.join(', ')} deck`:binderOf(c.k)||'Your
 const pullText=D=>{const g={};for(const c of [...D.cards,...D.nb]){const b=locOf(c);(g[b]=g[b]||[]).push(c.m.n)}
  const bas=Object.entries(D.basics).filter(([,q])=>q);
  return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n')+(bas.length?'\n\n// Basic lands\n'+bas.map(([n,q])=>q+' '+n).join('\n'):'')};
-const upRow=u=>`<div class="up"><div>${ck(u.k,u.n)}${u.m?.gc?' <span class="tag">Game Changer</span>':''}<div class="sub">${perc(u.c.inc)} of decks · synergy ${u.c.syn>=0?'+':''}${Math.round(u.c.syn*100)}%${u.m?' · '+esc(cat({m:u.m,land:u.land}).toLowerCase()):''}${u.locked?' · in '+esc(u.locked.join(', ')):''}${u.lead?' · leads '+esc(u.lead.join(', ')):''}${u.cut?' · swap out '+(u.cut.k?ck(u.cut.k,u.cut.n):esc(u.cut.n)):''}</div></div><div class="r">${u.price?`<span class="price">€${u.price.toFixed(2)}</span>`:''}${u.free?'<span class="pct">yours</span>':`<button class="ghost" data-sw="${esc(u.k)}" data-sn="${esc(u.n)}">+ Wishlist</button>`}</div></div>`;
+const upRow=u=>`<div class="up"><div>${ck(u.k,u.n)}${u.m?.gc?' <span class="tag">Game Changer</span>':''}<div class="sub">${perc(u.c.inc)} of decks · synergy ${u.c.syn>=0?'+':''}${Math.round(u.c.syn*100)}%${u.m?' · '+esc(cat({m:u.m,land:u.land}).toLowerCase()):''}${u.locked?' · in '+esc(u.locked.join(', ')):''}${u.lead?' · leads '+esc(u.lead.join(', ')):''}${u.cut?' · swap out '+(u.cut.k?ck(u.cut.k,u.cut.n):esc(u.cut.n)):''}</div></div><div class="r">${u.price?`<span class="price">£${u.price.toFixed(2)}</span>`:''}${u.free?'<span class="pct">yours</span>':`<button class="ghost" data-sw="${esc(u.k)}" data-sn="${esc(u.n)}">+ Wishlist</button>`}</div></div>`;
 function renderSheet(){if(!SH)return;const m=S.meta[SH.k],E=shE(),ci=m.ci||'',el=$('sheet');
  if(!SH.deck){const o=edhTheme;edhTheme=SH.theme;try{SH.deck=makeDeck(SH.k,SH.br,+$('lands').value,$('basics').checked)}finally{edhTheme=o}SH.f=freeMap();SH.w=whereMap();SH.lm=leadMap()}
  const D=SH.deck,f=SH.f,w=SH.w,lm=SH.lm,inDeck=new Set([...D.cards,...D.nb].map(c=>c.k));
- const own=lm[SH.k]?'lead':f[SH.k]?'free':S.col[SH.k]?'held':'buy',price=+m.eur?`about <span class="price">€${(+m.eur).toFixed(2)}</span>`:'';
+ const own=lm[SH.k]?'lead':f[SH.k]?'free':S.col[SH.k]?'held':'buy',price=toGBP(m)?`about <span class="price">£${toGBP(m).toFixed(2)}</span>`:'';
  const cmdLine=own=='free'?`You have ${esc(m.n)}${binderOf(SH.k)?' in '+esc(binderOf(SH.k)):''}.`:own=='lead'?`${esc(m.n)} leads your ${esc(lm[SH.k].join(', '))} deck. Move it over if this build wins out, and that deck will need a new commander.`:own=='held'?`Your copy of ${esc(m.n)} is in ${esc((w[SH.k]||[]).join(', '))}. Get a second copy${price?' ('+price+')':''} or release that deck.`:`You don't own ${esc(m.n)} yet${price?' — '+price:''} · <a href="${esc(cmLink(m.n))}">Cardmarket</a>`;
  const cnt=r=>D.cards.filter(c=>(c.m.roles||'').includes(r)).length,nBas=Object.values(D.basics).reduce((a,b)=>a+b,0);
  const ROLE=[['Ramp','R',10],['Draw','D',10],['Removal','X',8],['Wipes','W',2]];
  const ups=upgradesFor(m,E,f,w,inDeck,SH.br);
- const V={best:['Best upgrades',u=>!u.free],b2:['Under €2',u=>!u.free&&u.price>0&&u.price<=2],b10:['€2–10',u=>!u.free&&u.price>2&&u.price<=10],bx:['Over €10',u=>!u.free&&u.price>10],lock:['In other decks',u=>!!u.locked],free:['Already yours',u=>u.free]};
+ const V={best:['Best upgrades',u=>!u.free],b2:['Under £2',u=>!u.free&&u.price>0&&u.price<=2],b10:['£2–10',u=>!u.free&&u.price>2&&u.price<=10],bx:['Over £10',u=>!u.free&&u.price>10],lock:['In other decks',u=>!!u.locked],free:['Already yours',u=>u.free]};
  if(!V[SH.view])SH.view='best';const shown=withCuts(ups.filter(V[SH.view][1]).slice(0,25),D,cnt);SH.shown=shown;
  const gaps=ROLE.filter(([,r,t])=>cnt(r)<t-1).map(([l,r,t])=>{const p=ups.filter(u=>!u.free&&(u.m?.roles||'').includes(r)).slice(0,4);
-  return`<p class="gap"><b>${l}: ${cnt(r)} of ${t}.</b> ${p.length?'Best fixes: '+p.map(u=>ck(u.k,u.n)+(u.price?` <span class="pct">€${u.price.toFixed(2)}</span>`:'')).join(', '):E?'No EDHREC picks with card data for this role yet.':''}</p>`}).join('');
+  return`<p class="gap"><b>${l}: ${cnt(r)} of ${t}.</b> ${p.length?'Best fixes: '+p.map(u=>ck(u.k,u.n)+(u.price?` <span class="pct">£${u.price.toFixed(2)}</span>`:'')).join(', '):E?'No EDHREC picks with card data for this role yet.':''}</p>`}).join('');
  // Average deck: what's free, what's sleeved elsewhere, what to buy.
  const A=SH.avg,have=[],lock=[],buy=[];if(A)for(const [k,c] of Object.entries(A)){if(BASICS.has(k))continue;if(f[k])have.push([k,c.n]);else if(S.col[k])lock.push([k,c.n]);else buy.push([k,c.n])}
- buy.sort((a,b)=>eur(b[0])-eur(a[0])||a[1].localeCompare(b[1]));SH.avgBuy=buy;const cost=buy.reduce((x,[k])=>x+eur(k),0),priced=buy.filter(([k])=>eur(k)).length;
- let tri='';if(A)tri=`<div class="tri"><div><b>${have.length}</b>of EDHREC's average deck free now</div><div><b>${lock.length}</b>in other decks</div><div><b>${buy.length}</b>to buy${cost?` · <span class="price">€${cost.toFixed(0)}</span>`:''}</div></div>`;
+ buy.sort((a,b)=>gbp(b[0])-gbp(a[0])||a[1].localeCompare(b[1]));SH.avgBuy=buy;const cost=buy.reduce((x,[k])=>x+gbp(k),0),priced=buy.filter(([k])=>gbp(k)).length;
+ let tri='';if(A)tri=`<div class="tri"><div><b>${have.length}</b>of EDHREC's average deck free now</div><div><b>${lock.length}</b>in other decks</div><div><b>${buy.length}</b>to buy${cost?` · <span class="price">£${cost.toFixed(0)}</span>`:''}</div></div>`;
  else if(E){const c=edhCounts(m,E,f);tri=`<div class="tri"><div><b>${c.have}</b>of EDHREC's top ${c.tot} free now</div><div><b>${c.lock}</b>in other decks</div><div><b>${c.buy}</b>to buy</div></div>`}
  const groups={};for(const c of [...D.cards,...D.nb].sort((a,b)=>a.m.n.localeCompare(b.m.n))){const b=locOf(c);(groups[b]=groups[b]||[]).push(c)}
  const anyB=[...D.cards,...D.nb].some(c=>binderOf(c.k)),bas=Object.entries(D.basics).filter(([,q])=>q);
@@ -687,8 +694,8 @@ function renderSheet(){if(!SH)return;const m=S.meta[SH.k],E=shE(),ci=m.ci||'',el
  ${ups.length?`<div class="chips">${Object.entries(V).map(([id,[l,fn]])=>{const n=ups.filter(fn).length;return n||id=='best'?`<button class="${SH.view==id?'on':''}" data-sv="${id}" aria-pressed="${SH.view==id}">${l} · ${n}</button>`:''}).join('')}</div>
  <div class="ups">${shown.map(upRow).join('')||'<p class="stat">Nothing in this group.</p>'}</div>
  ${shown.some(u=>!u.free)?`<div class="row"><button class="ghost" id="shWish">Wishlist these ${shown.filter(u=>!u.free).length}</button><button class="ghost" id="shWants">Copy for Cardmarket Wants</button></div>`:''}`:''}
- ${A?`<h3 class="sh">Match EDHREC's average deck</h3><p class="hint">The typical ${esc(m.n)} list${SH.theme?' for this theme':''} has ${have.length+lock.length+buy.length} non-basic cards. You have ${have.length} free, ${lock.length} are in other decks and ${buy.length} are to buy${cost?` for about <b class="price">€${cost.toFixed(2)}</b>${priced<buy.length?` (${buy.length-priced} unpriced)`:''}`:''}.</p>
- <details><summary class="stat">To buy (${buy.length})</summary><div class="lst">${buy.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c price">${eur(k)?'€'+eur(k).toFixed(2):''}</span></div>`).join('')||'<div class="stat">Nothing, you own it all</div>'}</div></details>
+ ${A?`<h3 class="sh">Match EDHREC's average deck</h3><p class="hint">The typical ${esc(m.n)} list${SH.theme?' for this theme':''} has ${have.length+lock.length+buy.length} non-basic cards. You have ${have.length} free, ${lock.length} are in other decks and ${buy.length} are to buy${cost?` for about <b class="price">£${cost.toFixed(2)}</b>${priced<buy.length?` (${buy.length-priced} unpriced)`:''}`:''}.</p>
+ <details><summary class="stat">To buy (${buy.length})</summary><div class="lst">${buy.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c price">${gbp(k)?'£'+gbp(k).toFixed(2):''}</span></div>`).join('')||'<div class="stat">Nothing, you own it all</div>'}</div></details>
  <details><summary class="stat">In other decks (${lock.length})</summary><div class="lst">${lock.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c">${esc((w[k]||[]).join(', '))}</span></div>`).join('')||'<div class="stat">None</div>'}</div></details>
  <div class="row"><button class="ghost" id="shAvgW"${buy.length?'':' disabled'}>Wishlist ${buy.length} to buy</button><button class="ghost" id="shAvgC"${buy.length?'':' disabled'}>Copy buy list</button></div>`:''}`}
 $('sheet').addEventListener('click',e=>{const t=e.target;if(!SH)return;const D=SH.deck;
@@ -718,23 +725,23 @@ async function checkList(){const p=parseList($('ilist').value);const ks=Object.k
   if(a)pull.push([k,n,a]);if(b)locked.push([k,n,b,where[k]||[]]);if(q-a-b>0)buy.push([k,n,q-a-b])}
  lastList={pull,locked,buy};renderList();$('check').disabled=false}
 function renderList(){const L=lastList;if(!L)return;const sum=a=>a.reduce((x,i)=>x+i[2],0);
- const cost=L.buy.reduce((x,[k,,q])=>x+eur(k)*q,0);
+ const cost=L.buy.reduce((x,[k,,q])=>x+gbp(k)*q,0);
  const rows=(a,extra)=>a.map(i=>`<div><span>${i[2]}× ${ck(i[0],i[1])}</span><span class="c">${extra(i)}</span></div>`).join('')||'<div class="stat">None</div>';
- $('listOut').innerHTML=`<div class="tri"><div><b>${sum(L.pull)}</b>Pull now</div><div><b>${sum(L.locked)}</b>In other decks</div><div><b>${sum(L.buy)}</b>To buy${cost?` · <span class="price">€${cost.toFixed(2)}</span>`:''}</div></div>
+ $('listOut').innerHTML=`<div class="tri"><div><b>${sum(L.pull)}</b>Pull now</div><div><b>${sum(L.locked)}</b>In other decks</div><div><b>${sum(L.buy)}</b>To buy${cost?` · <span class="price">£${cost.toFixed(2)}</span>`:''}</div></div>
  <div class="row"><button class="ghost" id="lwish" ${L.buy.length?'':'disabled'}>Add ${sum(L.buy)} to wishlist</button><button class="ghost" id="lwish2" ${L.locked.length?'':'disabled'}>Wishlist locked cards too</button><button class="ghost" id="lcopy">Copy pull list</button></div>
  <h3 class="stat" style="margin:12px 0 0">Pull from your binder</h3><div class="lst">${rows(L.pull,i=>BASICS.has(i[0])?'basic':esc(S.meta[i[0]]?.t?.split('—')[0]||''))}</div>
  <h3 class="stat" style="margin:12px 0 0">Locked in another deck</h3><div class="lst">${rows(L.locked,i=>esc(i[3].join(', ')))}</div>
- <h3 class="stat" style="margin:12px 0 0">Need to buy</h3><div class="lst">${rows(L.buy,i=>eur(i[0])?'€'+(eur(i[0])*i[2]).toFixed(2):'')}</div>`;
+ <h3 class="stat" style="margin:12px 0 0">Need to buy</h3><div class="lst">${rows(L.buy,i=>gbp(i[0])?'£'+(gbp(i[0])*i[2]).toFixed(2):'')}</div>`;
  $('lwish').onclick=()=>addWish(L.buy);$('lwish2').onclick=()=>addWish(L.locked);
  $('lcopy').onclick=async()=>{try{await navigator.clipboard.writeText(L.pull.map(([,n,q])=>q+' '+n).join('\n'));toast('Pull list copied')}catch(e){toast('Copy blocked by this view')}}}
 
 /* ---------- wishlist ---------- */
 function addWish(items){let n=0;for(const [k,name,q] of items){S.wish[k]=S.wish[k]||{n:name,q:0};S.wish[k].q+=q;n+=q}save();renderWish();toast(`${n} card(s) added to wishlist`)}
-function renderWish(){const e=Object.entries(S.wish);if(!e.length){$('wish').innerHTML='<p class="empty" style="padding:16px">Nothing on the wishlist. Check a list above to add missing cards.</p>';return}
- const tot=e.reduce((x,[k,w])=>x+eur(k)*w.q,0),priced=e.filter(([k])=>eur(k)).length;
- $('wish').innerHTML=`<div class="deckhead"><div class="stat"><b>${e.reduce((x,[,w])=>x+w.q,0)}</b> cards · ${priced<e.length?`${priced} of ${e.length} priced · `:''}est. <b class="price">€${tot.toFixed(2)}</b></div>
+function renderWish(){$('fxNote').textContent=fxNote()+'.';const e=Object.entries(S.wish);if(!e.length){$('wish').innerHTML='<p class="empty" style="padding:16px">Nothing on the wishlist. Check a list above to add missing cards.</p>';return}
+ const tot=e.reduce((x,[k,w])=>x+gbp(k)*w.q,0),priced=e.filter(([k])=>gbp(k)).length;
+ $('wish').innerHTML=`<div class="deckhead"><div class="stat"><b>${e.reduce((x,[,w])=>x+w.q,0)}</b> cards · ${priced<e.length?`${priced} of ${e.length} priced · `:''}est. <b class="price">£${tot.toFixed(2)}</b></div>
  <div class="row"><button class="ghost" id="wcopy">Copy for Cardmarket Wants</button>${LIVE?'<button class="ghost" id="wprice">Refresh prices</button>':''}<button class="ghost" id="wclear">Clear</button></div></div>
- <div class="lst" style="max-height:none">${e.sort((a,b)=>eur(b[0])*b[1].q-eur(a[0])*a[1].q).map(([k,w])=>`<div><span>${w.q}× ${ck(k,w.n)}</span><span class="c"><span class="price">${eur(k)?'€'+(eur(k)*w.q).toFixed(2):''}</span> <a href="${esc(cmLink(w.n))}">Buy</a> <button class="ghost" data-got="${esc(k)}">Bought</button> <button class="ghost" data-rm="${esc(k)}" aria-label="Remove ${esc(w.n)}">✕</button></span></div>`).join('')}</div>`;
+ <div class="lst" style="max-height:none">${e.sort((a,b)=>gbp(b[0])*b[1].q-gbp(a[0])*a[1].q).map(([k,w])=>`<div><span>${w.q}× ${ck(k,w.n)}</span><span class="c"><span class="price">${gbp(k)?'£'+(gbp(k)*w.q).toFixed(2):''}</span> <a href="${esc(cmLink(w.n))}">Buy</a> <button class="ghost" data-got="${esc(k)}">Bought</button> <button class="ghost" data-rm="${esc(k)}" aria-label="Remove ${esc(w.n)}">✕</button></span></div>`).join('')}</div>`;
  $('wcopy').onclick=async()=>{try{await navigator.clipboard.writeText(e.map(([,w])=>w.q+' '+w.n).join('\n'));toast('Copied — paste into Cardmarket → Wants → Add Deck List')}catch(x){toast('Copy blocked by this view')}};
  if($('wprice'))$('wprice').onclick=async()=>{for(const [k] of e)if(S.meta[k])S.meta[k].src='stale';await enrich(e.map(([,w])=>w.n));renderWish()};
  let arm=0;$('wclear').onclick=ev=>{if(!arm){arm=1;ev.target.textContent='Tap again';return}S.wish={};save();renderWish()}}
@@ -838,6 +845,6 @@ let wipeArm=0;$('wipe').addEventListener('click',e=>{if(!wipeArm){wipeArm=1;e.ta
 claudeP.then(s=>{if(!s&&$('refine'))$('refine').remove()});
 const liveP=detect();
 if(S.decks.some(d=>!('cmds' in d))){detectCmds();save()}
-renderAll();renderWish();
+renderAll();renderWish();loadFx();
 }
 </script></body></html>
