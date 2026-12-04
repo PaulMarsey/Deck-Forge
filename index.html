@@ -199,10 +199,10 @@ summary{cursor:pointer}
 </section>
 <section style="grid-column:1/-1">
  <div class="panel" id="finder"><h2>Deck finder</h2>
-  <p class="hint">Finds the Commander decks your collection already supports. Each commander is scored on how much of EDHREC's core list for it you own as <b>free</b> cards (60%) and how well your free cards cover ramp, draw, removal, wipes and its themes (40%). Popular commanders you don't own are checked too, because a cheap commander can unlock a deck you've mostly got. Open a build sheet for the list, what to pull, what to buy and the best upgrades.</p>
+  <p class="hint">Checks <b>every</b> commander-legal card in your collection against EDHREC's average deck for it, and ranks them from the fewest cards to buy to the most. A card only counts as yours if you have a copy that isn't in one of your decks, so cards sleeved elsewhere count as ones to buy. Open a build sheet for the list, what to pull, what to buy and the best upgrades.</p>
   <div class="fctl">
-   <div><label for="fScope">Check</label><select id="fScope"><option value="own">Commanders I own</option><option value="40" selected>Mine + 40 popular commanders</option><option value="80">Mine + 80 popular commanders</option></select></div>
-   <div><label for="fSort">Sort</label><select id="fSort"><option value="s">Readiness</option><option value="e">EDHREC coverage</option><option value="b">Fewest to buy</option><option value="d">Most popular</option><option value="n">Name</option></select></div>
+   <div><label for="fScope">Check</label><select id="fScope"><option value="all" selected>Every commander in my collection</option><option value="40">Mine + 40 popular I don't own</option><option value="80">Mine + 80 popular I don't own</option></select></div>
+   <div><label for="fSort">Sort</label><select id="fSort"><option value="b">Fewest to buy</option><option value="p">Most of the deck owned</option><option value="r">Roles and synergy</option><option value="d">Most popular</option><option value="n">Name</option></select></div>
    <div><label for="fWho">Show</label><select id="fWho"><option value="">All</option><option value="own">Commander owned</option><option value="buy">Commander to buy</option></select></div>
    <div class="row" style="margin:0"><button id="fScan">Scan collection</button><button class="ghost" id="fStop" hidden>Stop</button></div></div>
   <div id="fProg" hidden><div class="bar" style="margin-top:12px"><i id="fBar" style="width:0"></i></div></div>
@@ -503,13 +503,8 @@ function renderEdh(){const cm=S.meta[$('cmd').value];const E=curEdh(cm);if(!E)re
  const b=$('edhWish10');if(b)b.onclick=()=>addWish(buy.slice(0,10).map(([k,c])=>[k,c.n,1]))}
 $('edh').addEventListener('click',e=>{const t=e.target;if(t.dataset.th!=null){edhLoad(t.dataset.th)}if(t.dataset.ew){addWish([[t.dataset.ew,t.dataset.en,1]]);t.disabled=true;t.textContent='Added'}});
 $('edhLoad').addEventListener('click',()=>edhLoad(''));
-$('edhRank').addEventListener('click',async()=>{const f=freeMap();const cmds=Object.keys(f).map(k=>S.meta[k]).filter(m=>m&&m.ok&&m.cmd&&m.legal!==false).slice(0,40);
- if(!cmds.length){toast('No free commanders yet');return}const res=[];const btn=$('edhRank');btn.disabled=true;
- for(const [i,m] of cmds.entries()){$('edh').innerHTML=`<p class="stat">Checking ${i+1} of ${cmds.length}: ${esc(m.n)}…</p>`;
-  try{const E=await edhFetch(m.n);res.push([m,coverage(m,E),E.decks])}catch(e){if(/fetch|Load failed|NetworkError/i.test(e.message)){$('edh').innerHTML='<p class="warn">EDHREC can’t be reached from this view — use the hosted version (GitHub Pages).</p>';btn.disabled=false;return}}
-  await new Promise(r=>setTimeout(r,250))}
- btn.disabled=false;res.sort((a,b)=>b[1]-a[1]);
- $('edh').innerHTML=`<h3>Your commanders, by how much of EDHREC's core list you already own</h3><div class="lst">${res.map(([m,c,d])=>`<div><button class="ck" data-pick="${esc(norm(m.n))}">${esc(m.n)}</button><span class="pct">${Math.round(c*100)}% · ${d.toLocaleString()} decks</span></div>`).join('')}</div><p class="hint">Tap one to select it and load its EDHREC data.</p>`});
+// Ranking lives in the Deck finder: rank every commander in the collection there.
+$('edhRank').addEventListener('click',()=>{$('finder').scrollIntoView({behavior:smooth()});if($('fScan').disabled)return;$('fScope').value='all';scan()});
 $('edh').addEventListener('click',e=>{const k=e.target.dataset.pick;if(k){$('cmd').value=k;edhLoad('')}});
 
 /* ---------- collection view ---------- */
@@ -576,52 +571,64 @@ async function popCommanders(){if(POP)return POP;const out=[];let url='https://a
  return POP=out}
 async function scan(){if(!Object.keys(S.col).length){toast('Import a collection first');return}
  const scope=$('fScope').value,f=freeMap(),w=whereMap(),lm=leadMap();
- const q=Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([,m])=>m&&m.ok&&m.cmd&&m.legal!==false).map(([k,m])=>({k,m,sup:cmdSupport(m,f)})).sort((a,b)=>b.sup.score-a.sup.score).slice(0,60);
- if(!q.length&&scope=='own'){toast('No commanders in your collection yet — run “Look up card data” first');return}
+ // Every commander-legal card in the collection, no cap.
+ const q=Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([,m])=>m&&m.ok&&m.cmd&&m.legal!==false).map(([k,m])=>({k,m,sup:cmdSupport(m,f)})).sort((a,b)=>b.sup.score-a.sup.score);
+ const nodata=Object.keys(S.col).filter(k=>!S.meta[k]&&!BASICS.has(k)).length;
+ if(!q.length&&scope=='all'){toast(nodata?'Card data is still being looked up — try again in a moment':'No commanders found in your collection');return}
+ if(nodata)toast(`${nodata} cards have no card data yet, so any commanders among them are skipped`);
  const btn=$('fScan');btn.disabled=true;$('fStop').hidden=false;$('fProg').hidden=false;$('fBar').style.width='0';scanStop=false;const stat=t=>{$('fStat').textContent=t};
- if(scope!='own'){stat('Getting popular commanders from Scryfall…');
+ if(scope!='all'){stat('Getting popular commanders from Scryfall…');
   // Pre-filter on local support so EDHREC is only asked about promising ones; max 3 per colour identity keeps 5-colour piles from crowding the list.
   try{const per={};const extra=(await popCommanders()).filter(m=>!S.col[norm(m.n)]).map(m=>({k:norm(m.n),m,sup:cmdSupport(m,f),pop:1}))
     .sort((a,b)=>b.sup.score-a.sup.score).filter(x=>{const c=x.m.ci||'C';per[c]=(per[c]||0)+1;return per[c]<=3}).slice(0,+scope);q.push(...extra)}
   catch(e){toast(netErr(e)?'Scryfall can’t be reached here — checking your own commanders only':'Couldn’t get popular commanders: '+e.message)}}
- const rows=[];let blocked=false;
- for(const [i,x] of q.entries()){if(scanStop)break;stat(`Checking ${i+1} of ${q.length}: ${x.m.n}`);$('fBar').style.width=(i/q.length*100)+'%';
-  const cached=!!EDH[slugOf(x.m.n)];let E=null;
-  if(!blocked){try{E=await edhFetch(x.m.n)}catch(e){if(netErr(e))blocked=true}}
-  if(!E&&x.pop&&!blocked)continue;
-  const c=E?edhCounts(x.m,E,f):null,s=x.sup;
-  rows.push({k:x.k,n:x.m.n,ci:x.m.ci||'',own:lm[x.k]?'lead':f[x.k]?'free':S.col[x.k]?'held':'buy',where:lm[x.k]||w[x.k]||[],eur:x.m.eur||'',usd:x.m.usd||'',
-   sup:{score:s.score,R:s.R,D:s.D,X:s.X,W:s.W,syn:s.syn,n:s.n},score:c?Math.round(c.cov*60+s.score*.4):s.score,
-   ...(c&&{cov:c.cov,have:c.have,lock:c.lock,buy:c.buy,tot:c.tot,decks:E.decks,themes:E.themes.slice(0,3).map(t=>t.v)})});
+ const rows=[],t0=Date.now();let blocked=false;
+ const keep=partial=>{S.scan={v:2,at:Date.now(),rows,blocked,partial};save()};
+ for(const [i,x] of q.entries()){if(scanStop)break;
+  const left=i>4?Math.round((Date.now()-t0)/i*(q.length-i)/1000):0;
+  stat(`Checking ${i+1} of ${q.length}: ${x.m.n}${left>20?` · about ${left>90?Math.round(left/60)+' min':left+' s'} left`:''}`);$('fBar').style.width=(i/q.length*100)+'%';
+  const slug=slugOf(x.m.n),cached=slug in AVG;let A=null;
+  if(!blocked){try{A=await avgFetch(x.m.n,'',true)}catch(e){blocked=true}}
+  if(!A&&x.pop&&!blocked)continue;
+  // Compare with EDHREC's average deck: a card is "had" only if a copy is free; anything else, including copies sleeved in another deck, is to buy.
+  let have=0,lock=0,buy=0;if(A)for(const k in A){if(BASICS.has(k))continue;if(f[k])have++;else{buy++;if(S.col[k])lock++}}
+  const own=lm[x.k]?'lead':f[x.k]?'free':S.col[x.k]?'held':'buy',s=x.sup;
+  rows.push({k:x.k,n:x.m.n,ci:x.m.ci||'',own,where:lm[x.k]||w[x.k]||[],eur:x.m.eur||'',usd:x.m.usd||'',
+   sup:{score:s.score,R:s.R,D:s.D,X:s.X,W:s.W,syn:s.syn,n:s.n},have,lock,buy,tot:have+buy,pct:have+buy?have/(have+buy):0,
+   need:buy+(own=='held'||own=='buy'?1:0),decks:AVGN[slug]||0,noData:!A});
   if(!S.meta[x.k])S.meta[x.k]=x.m;
-  if(E&&!cached)await sleep(250)}
- if(rows.length){S.scan={at:Date.now(),rows,blocked};save()}
+  if(rows.length%25==0)keep(1);
+  if(!cached&&!blocked)await sleep(200)}
+ if(rows.length)keep(scanStop?1:0);
  btn.disabled=false;$('fStop').hidden=true;$('fProg').hidden=true;
- stat(blocked?'EDHREC can’t be reached from this view, so scores use your roles and synergy only. Use the hosted version (GitHub Pages) for EDHREC coverage.':scanStop?`Stopped after ${rows.length} commanders.`:'');
- fShow=24;renderFinder();if(!$('vSup').hidden)renderSup()}
-function renderFinder(){const sc=S.scan,el=$('fList');$('fScan').textContent=sc?.rows?.length?'Rescan':'Scan collection';
- if(!sc?.rows?.length){el.innerHTML='<p class="empty">Press Scan to find the Commander decks your collection already supports.</p>';$('fInfo').textContent='';return}
- const so=$('fSort').value,who=$('fWho').value;
- const rows=sc.rows.filter(r=>who=='own'?r.own!='buy':who=='buy'?r.own=='buy':true).sort((a,b)=>so=='e'?(b.cov??-1)-(a.cov??-1):so=='b'?(a.buy??999)-(b.buy??999):so=='d'?(b.decks||0)-(a.decks||0):so=='n'?a.n.localeCompare(b.n):b.score-a.score);
- $('fInfo').textContent=`${sc.rows.length} commanders checked on ${new Date(sc.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${sc.blocked?' without EDHREC':''}. ${sc.stale?'Your collection or decks have changed since, so press Rescan to update.':'Rescan after importing or holding decks.'}`;
- el.innerHTML=rows.length?`<div class="sup">${rows.slice(0,fShow).map(r=>{const rf=roleFrac(r.sup);
-  const cl=r.own=='free'?'<span class="ok">Commander: in your collection</span>':r.own=='lead'?`<span class="ok">Commander: leads your ${esc(r.where.join(', '))} deck, free to move</span>`:r.own=='held'?`Commander: your copy is in ${esc(r.where.join(', '))}`:`Commander: to buy${toGBP(r)?' · <span class="price">£'+toGBP(r).toFixed(2)+'</span>':''} · <a href="${esc(cmLink(r.n))}">Cardmarket</a>`;
-  return`<div class="sc"><div class="hd"><div>${ck(r.k,r.n)}${cpips(r.ci)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':'No EDHREC data'}${r.themes?.length?' · '+esc(r.themes.join(', ')):''}</div></div><div class="score" title="Readiness">${r.score}<span class="pct">%</span></div></div>
-  ${r.cov!=null?mbar('EDHREC',r.cov,perc(r.cov)):''}${mbar('Roles',rf,perc(rf))}${mbar('Synergy',r.sup.syn/30,r.sup.syn)}
-  <p class="pct">${cl}</p>${r.cov!=null?`<p class="pct">EDHREC's top ${r.tot}: ${r.have} free · ${r.lock} in other decks · ${r.buy} to buy</p>`:''}
+ stat(blocked?'EDHREC can’t be reached from this view, so commanders are ranked on roles and synergy only. Use the hosted version (GitHub Pages) for the full ranking.':scanStop?`Stopped after ${rows.length} of ${q.length} commanders.`:'');
+ $('fSort').value=blocked?'r':'b';fShow=24;renderFinder();if(!$('vSup').hidden)renderSup()}
+const FSORT={b:(a,b)=>(a.noData-b.noData)||(a.need-b.need)||(b.have-a.have)||a.n.localeCompare(b.n),p:(a,b)=>(a.noData-b.noData)||(b.pct-a.pct)||(a.need-b.need),
+ r:(a,b)=>b.sup.score-a.sup.score,d:(a,b)=>(b.decks||0)-(a.decks||0),n:(a,b)=>a.n.localeCompare(b.n)};
+function renderFinder(){const sc=S.scan,el=$('fList'),ok=sc?.v==2&&sc.rows?.length;$('fScan').textContent=ok?'Rescan':'Scan collection';
+ if(!ok){el.innerHTML=`<p class="empty">${sc?.rows?.length?'The Deck finder now ranks every commander in your collection by cards to buy. Press Scan to update.':'Press Scan to rank every commander in your collection, from the fewest cards to buy to the most.'}</p>`;$('fInfo').textContent='';return}
+ const so=$('fSort').value,who=$('fWho').value,nd=sc.rows.filter(r=>r.noData).length;
+ const rows=sc.rows.filter(r=>who=='own'?r.own!='buy':who=='buy'?r.own=='buy':true).sort(FSORT[so]||FSORT.b);
+ $('fInfo').textContent=`${sc.rows.length} commanders checked on ${new Date(sc.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${sc.partial?' (stopped part-way)':''}${sc.blocked?' without EDHREC':''}${nd&&!sc.blocked?` · ${nd} with no EDHREC average deck are listed last`:''}. ${sc.stale?'Your collection or decks have changed since, so press Rescan to update.':'Rescan after importing a new export.'}`;
+ el.innerHTML=rows.length?`<div class="sup">${rows.slice(0,fShow).map((r,i)=>{const rf=roleFrac(r.sup);
+  const cl=r.own=='free'?'<span class="ok">Commander: free in your collection</span>':r.own=='lead'?`<span class="ok">Commander: leads your ${esc(r.where.join(', '))} deck, free to move</span>`:r.own=='held'?`Commander: your copy is in ${esc(r.where.join(', '))}, so it's counted as one to buy`:`Commander: to buy${toGBP(r)?' · <span class="price">£'+toGBP(r).toFixed(2)+'</span>':''} · <a href="${esc(cmLink(r.n))}">Cardmarket</a>`;
+  return`<div class="sc"><div class="hd"><div><span class="pct">#${i+1}</span> ${ck(r.k,r.n)}${cpips(r.ci)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':r.noData?'No EDHREC average deck':''}</div></div><div class="score" title="Cards to buy">${r.noData?'–':r.need}<span class="pct"> to buy</span></div></div>
+  ${r.noData?'':mbar('Owned',r.pct,`${r.have}/${r.tot}`)}${mbar('Roles',rf,perc(rf))}${mbar('Synergy',r.sup.syn/30,r.sup.syn)}
+  <p class="pct">${cl}</p>${r.noData?'':`<p class="pct">You have ${r.have} of the ${r.tot} cards in EDHREC's average deck free. ${r.buy} to buy${r.lock?`, of which ${r.lock} ${r.lock==1?'is':'are'} in your other decks`:''}${r.need>r.buy?', plus the commander':''}.</p>`}
   <div class="row"><button data-sheet="${esc(r.k)}">Build sheet</button></div></div>`}).join('')}</div>${rows.length>fShow?`<div class="row"><button class="ghost" id="fMore">Show all ${rows.length}</button></div>`:''}`:'<p class="empty">No commanders match that filter.</p>'}
 $('fScan').addEventListener('click',scan);$('fStop').addEventListener('click',()=>{scanStop=true});
 for(const id of ['fSort','fWho'])$(id).addEventListener('input',()=>{fShow=24;renderFinder()});
 $('fList').addEventListener('click',e=>{if(e.target.id=='fMore'){fShow=1e9;renderFinder()}});
 
 /* ---------- build sheet ---------- */
-let SH=null;const AVG={};
+let SH=null;const AVG={},AVGN={};
 const binderOf=k=>{const b=S.col[k]?.b;return b?Object.entries(b).sort((x,y)=>y[1]-x[1])[0][0]:''};
 const shE=()=>EDH[slugOf(S.meta[SH.k].n)+(SH.theme?'/'+SH.theme:'')]||null;
-// EDHREC's average deck for a commander (and theme), as {key:{n,q}} without the commander.
-async function avgFetch(name,theme){const id=slugOf(name)+(theme?'/'+theme:'');if(id in AVG)return AVG[id];let out=null;
- try{const r=await fetch(`https://json.edhrec.com/pages/average-decks/${id}.json`,{headers:{Accept:'application/json'}});
-  if(r.ok){const j=await r.json(),o={};
+// EDHREC's average deck for a commander (and theme), as {key:{n,q}} without the commander; null if EDHREC has none.
+// With strict, a network failure throws (so a scan can tell "unreachable" from "no data") instead of returning null.
+async function avgFetch(name,theme,strict){const id=slugOf(name)+(theme?'/'+theme:'');if(id in AVG)return AVG[id];let out=null,r;
+ try{r=await fetch(`https://json.edhrec.com/pages/average-decks/${id}.json`,{headers:{Accept:'application/json'}})}catch(e){if(strict)throw e;return null}
+ try{if(r.ok){const j=await r.json(),o={};AVGN[id]=+j.container?.json_dict?.card?.num_decks||+j.num_decks||0;
    const add=(n,q)=>{if(!n||typeof n!='string')return;const k=norm(n);o[k]=o[k]||{n:n.split(' // ')[0],q:0};o[k].q+=Math.max(1,parseInt(q)||1)};
    const one=e=>{if(Array.isArray(e))add(e[0],e[1]);else if(typeof e=='string'){const mm=e.match(/^(\d+)x?\s+(.+)$/);mm?add(mm[2],mm[1]):add(e,1)}else if(e)add(e.name,e.quantity??e.qty??1)};
    const dc=j.deck?.cards;if(Array.isArray(j.deck))j.deck.forEach(one);else if(Array.isArray(dc))dc.forEach(one);
