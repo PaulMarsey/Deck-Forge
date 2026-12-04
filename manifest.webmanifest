@@ -1,0 +1,17 @@
+{
+  "name": "Deckforge",
+  "short_name": "Deckforge",
+  "description": "Build Commander decks from your ManaBox collection: find the decks you can build, what to pull, what to buy and the best upgrades.",
+  "id": "/Deck-Forge/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1518",
+  "theme_color": "#141c20",
+  "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
