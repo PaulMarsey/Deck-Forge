@@ -11,6 +11,7 @@ Builds a Magic: The Gathering Commander deck from your ManaBox collection using 
 - Commander art from Scryfall (an extended-art printing when there is one) in a framed banner on each Deck finder result, Commander support card and build sheet, with the artist credited
 - Deck finder: checks every commander-legal card in your collection (optionally plus up to 80 popular ones you don't own) against EDHREC's average deck for it, and ranks them from the fewest cards to buy to the most. Only free copies count as owned, so cards in your other decks count as ones to buy
 - Build sheet for any commander: a build from your free cards, a pull list grouped by ManaBox binder, role gaps with the best fixes, how close you are to EDHREC's average deck (and what's left to buy), and ranked upgrades by price tier (under £2, £2–10, over £10), each paired with a weaker card to swap out
+- Stand-ins until you upgrade: for every card you're short of in EDHREC's average deck, the free card you own that best does the same job (role, themes, creature type, cost, EDHREC's view), with a copyable stand-in decklist you can open in the builder
 - Collection browser (search, colour, type, free/held filters, value) and a Commander support view scoring every commander you own on playables, ramp, draw, removal, wipes, synergy and EDHREC coverage
 - Wishlist with Cardmarket links and a copy-to-Wants export
 - All prices shown in pounds: Scryfall's Cardmarket trend (€), or TCGplayer ($) when there's no euro price, converted at the European Central Bank daily rate from Frankfurter
