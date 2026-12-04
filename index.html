@@ -131,6 +131,20 @@ a{color:var(--glow)}input[type=range],input[type=checkbox]{accent-color:var(--br
 .tag{font-size:11px;font-weight:600;border:1px solid var(--brass);color:var(--brass);border-radius:6px;padding:0 5px;vertical-align:1px;white-space:nowrap}
 .gap{font-size:14px;margin:6px 0}
 summary{cursor:pointer}
+/* commander art banners */
+.art{position:relative;margin:-12px -12px 10px;aspect-ratio:2/1;border-radius:11px 11px 4px 4px;overflow:hidden;isolation:isolate;
+ background:repeating-radial-gradient(circle at 50% 62%,#ffffff07 0 6px,#0000 6px 16px),radial-gradient(ellipse at 50% 62%,#1d4a57,#0c1316 75%)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;transition:transform .6s ease}
+.sc:hover .art img{transform:scale(1.06)}
+.art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#0007,#0000 32%,#0000 52%,#000b)}
+.art::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px #d2a24c,inset 0 0 0 4px #1a1208cc,inset 0 0 22px #6fe6ff40}
+.art .rk{position:absolute;z-index:3;left:8px;top:8px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 15px Cinzel,serif;color:#2a1a06;background:radial-gradient(circle at 35% 30%,#f7dc9c,#c8903c 60%,#6b4417);box-shadow:0 0 0 2px #6b4417,0 3px 8px #000a}
+.art .cpip{position:absolute;z-index:3;right:11px;top:11px;margin:0;filter:drop-shadow(0 1px 2px #000)}
+.art .tb{position:absolute;z-index:3;right:8px;bottom:8px;padding:2px 11px;border-radius:99px;background:#0c1316d9;border:1px solid #d2a24c;color:#f1e7d2;font-size:13px;white-space:nowrap}.art .tb b{font:800 19px Cinzel,serif;color:#f2d79a;margin-right:3px}
+.art .by{position:absolute;z-index:3;left:11px;bottom:9px;font-size:12px;color:#f1e7d2d9;text-shadow:0 1px 2px #000;max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art.hero{margin:-18px -18px 14px;aspect-ratio:auto;height:clamp(150px,24vw,250px)}
+@media(prefers-reduced-motion:reduce){.art img{transition:none}.sc:hover .art img{transform:none}}
+#sheet.busy>:not(.art):not(#shBusy){opacity:.55;transition:opacity .2s}#shBusy{margin:0 0 8px}
 .inst{margin-top:10px}.inst:not(:has(:not([hidden]))){display:none}.top .ios{margin:0;font-size:14px;color:#e7d9bb}
 .opt{border:1px solid var(--line);border-radius:10px;padding:6px 12px 2px;margin:10px 0}.opt legend{font-size:14px;font-weight:600;padding:0 4px}
 .opt label{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:4px 0;min-height:32px;cursor:pointer}.opt input{width:auto;min-height:0;margin:4px 0 0;padding:0;accent-color:var(--brass);flex:none}.opt .hint{margin:4px 0 8px}
@@ -190,17 +204,18 @@ summary{cursor:pointer}
  <div class="panel"><h2><span class="n">4</span>Build</h2>
   <label for="cq">Commander (from your free cards)</label><input id="cq" placeholder="Search…">
   <select id="cmd" size="5" aria-label="Commander"></select>
-  <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
-  <div id="edh" class="edh"></div>
   <div class="grid2">
    <div><label for="bracket">Bracket</label><select id="bracket"><option value="1">1 – Exhibition</option><option value="2">2 – Core</option><option value="3" selected>3 – Upgraded</option><option value="4">4 – Optimised</option><option value="5">5 – cEDH</option></select></div>
    <div><label for="lands">Lands: <span id="lv">36</span></label><input type="range" id="lands" min="30" max="42" value="36"></div>
   </div>
   <label><input type="checkbox" id="basics" checked style="width:auto;min-height:0;margin-right:6px">Basic lands are always available</label>
   <div class="row"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
+  <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
   <p class="stat" id="buildStat"></p></div>
 
  <div class="panel" id="out"><div class="empty">Import a collection, look up card data, pick a commander and build.<br>Try the sample to see it work.</div></div>
+
+ <div class="panel" id="edhPanel" hidden><h2>EDHREC for this commander</h2><div id="edh" class="edh"></div></div>
 
  <div class="panel"><h2><span class="n">5</span>Pull a list from your collection</h2>
   <p class="hint">Paste a Moxfield or Archidekt export (Export → Text). Deckforge splits it into cards you can pull now, cards locked in another deck, and cards to buy.</p>
@@ -252,7 +267,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>String(s).split(' // ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const toast=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>m.classList.remove('on'),2600)};
 
-let S={col:{},decks:[],meta:{},wish:{},scan:null,opt:{deckUse:'cmd'},imp:null};let LIVE=false;let lastList=null;let built=null;let stopFlag=false;
+let S={col:{},decks:[],meta:{},wish:{},scan:null,art:{},opt:{deckUse:'cmd'},imp:null};let LIVE=false;let lastList=null;let built=null;let stopFlag=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Browser storage full or blocked — use Copy backup')}};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 
@@ -554,7 +569,8 @@ function renderSup(){const f=freeMap(),lm=leadMap(),h={};for(const d of S.decks)
  const rows=cmds.map(([k,m])=>{const E=EDH[slugOf(m.n)];return{k,m,r:cmdSupport(m,f),e:E?coverage(m,E):null,free:!!f[k],where:h[k]||[]}});
  const so=$('supSort').value;rows.sort((a,b)=>so=='n'?a.m.n.localeCompare(b.m.n):so=='e'?(b.e??-1)-(a.e??-1):b.r.score-a.r.score);
  const mini=(l,v,t)=>`<div class="mini ${v<t*.6?'low':''}"><span>${l}</span><div class="bar"><i style="width:${Math.min(1,v/t)*100}%"></i></div><span class="r">${v}</span></div>`;
- $('supList').innerHTML=rows.map(({k,m,r,e,free,where})=>`<div class="sc"><div class="hd"><div>${ck(k,m.n)}<div class="pct">${esc(m.ci||'C')} · ${r.n} playables · ${r.l} nonbasic lands${lm[k]?' · in '+esc(lm[k].join(', ')):''}</div></div><div class="score" title="Readiness">${r.score}<span class="pct">%</span></div></div>
+ if(LIVE)setTimeout(()=>fetchArt(cmds.map(([,m])=>m.n)));
+ $('supList').innerHTML=rows.map(({k,m,r,e,free,where})=>`<div class="sc">${artBox(k,{ci:m.ci||''})}<div class="hd"><div>${ck(k,m.n)}<div class="pct">${r.n} playables · ${r.l} nonbasic lands${lm[k]?' · in '+esc(lm[k].join(', ')):''}</div></div><div class="score" title="Readiness">${r.score}<span class="pct">%</span></div></div>
   ${mini('Ramp',r.R,10)}${mini('Draw',r.D,10)}${mini('Removal',r.X,8)}${mini('Wipes',r.W,2)}${mini('Synergy',r.syn,30)}
   ${e!=null?`<div class="mini"><span>EDHREC</span><div class="bar"><i style="width:${e*100}%"></i></div><span class="r">${Math.round(e*100)}%</span></div>`:''}
   <div class="row">${free?`<button data-sb="${esc(k)}">Build this</button>`:`<span class="pct">Commander copy is in ${esc(where.join(', '))}</span>`}<button class="ghost" data-sheet="${esc(k)}">Build sheet</button></div></div>`).join('')}
@@ -564,7 +580,7 @@ for(const id of ['fq','ft','fs','fo'])$(id).addEventListener('input',()=>{showN=
 $('fc').addEventListener('click',e=>{const x=e.target.dataset.fc;if(!x)return;fCol.has(x)?fCol.delete(x):fCol.add(x);renderCards()});
 $('cList').addEventListener('click',e=>{if(e.target.id=='more'){showN+=150;renderCards()}});
 $('supSort').addEventListener('input',renderSup);
-$('supList').addEventListener('click',e=>{const k=e.target.dataset.sb;if(!k)return;$('cq').value='';renderCmds();$('cmd').value=k;build();$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('supList').addEventListener('click',e=>{const k=e.target.dataset.sb;if(!k)return;$('cq').value='';renderCmds();$('cmd').value=k;build();reveal($('out'))});
 $('supEdh').addEventListener('click',async()=>{const cmds=Object.keys(S.col).map(k=>S.meta[k]).filter(m=>m&&m.ok&&m.cmd&&m.legal!==false&&!EDH[slugOf(m.n)]).slice(0,60);const b=$('supEdh');b.disabled=true;
  for(const [i,m] of cmds.entries()){b.textContent=`EDHREC ${i+1}/${cmds.length}…`;try{await edhFetch(m.n)}catch(e){if(/fetch|Load failed|NetworkError/i.test(e.message)){toast('EDHREC can’t be reached from this view — use the hosted version');break}}await new Promise(r=>setTimeout(r,250))}
  b.disabled=false;b.textContent='Add EDHREC coverage';renderSup()});
@@ -618,7 +634,25 @@ async function scan(){if(!Object.keys(S.col).length){toast('Import a collection 
  if(rows.length)keep(scanStop?1:0);
  btn.disabled=false;$('fStop').hidden=true;$('fProg').hidden=true;
  stat(blocked?'EDHREC can’t be reached from this view, so commanders are ranked on roles and synergy only. Use the hosted version (GitHub Pages) for the full ranking.':scanStop?`Stopped after ${rows.length} of ${q.length} commanders.`:'');
- $('fSort').value=blocked?'r':'b';fShow=24;renderFinder();if(!$('vSup').hidden)renderSup()}
+ $('fSort').value=blocked?'r':'b';fShow=24;renderFinder();if(!$('vSup').hidden)renderSup();fetchArt(rows.map(r=>r.n))}
+/* ---------- commander art ---------- */
+// Scryfall art crops: an extended-art printing when one exists, otherwise the usual printing. Kept in S.art as {card:{u:url,a:artist}}.
+let artBusy=false;const artMiss=new Set();
+const artOf=c=>{const f=c.image_uris||c.card_faces?.[0]?.image_uris||{};return /^https:\/\//.test(f.art_crop||'')?{u:f.art_crop,a:c.artist||c.card_faces?.[0]?.artist||''}:null};
+async function fetchArt(names){if(!LIVE||artBusy)return;S.art=S.art||{};const need=[...new Set(names)].filter(n=>!S.art[norm(n)]&&!artMiss.has(norm(n)));if(!need.length)return;artBusy=true;
+ const redraw=()=>{renderFinder();if(SH)renderSheet();if(!$('vSup').hidden)renderSup()};
+ try{for(let i=0;i<need.length;i+=15){const q='is:extendedart ('+need.slice(i,i+15).map(n=>`!"${n.replace(/"/g,'')}"`).join(' or ')+')';
+   try{const r=await fetch('https://api.scryfall.com/cards/search?unique=cards&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
+    if(r.ok)for(const c of (await r.json()).data||[]){const a=artOf(c);if(a)S.art[norm(c.name)]=a}}catch(e){}
+   await sleep(120)}
+  const rest=need.filter(n=>!S.art[norm(n)]);
+  for(let i=0;i<rest.length;i+=75){try{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:rest.slice(i,i+75).map(name=>({name}))})});
+    if(r.ok)for(const c of (await r.json()).data||[]){const a=artOf(c);if(a)S.art[norm(c.name)]=a}}catch(e){}
+   await sleep(120)}
+  for(const n of need)if(!S.art[norm(n)])artMiss.add(norm(n));save()}finally{artBusy=false}
+ redraw()}
+// A framed art banner: rank medallion, colour pips, a badge and the artist credit over the card's artwork.
+const artBox=(k,{rank,ci,badge,big}={})=>{const a=S.art?.[k];return`<div class="art${big?' hero':''}${a?'':' none'}">${a?`<img src="${esc(a.u)}" alt="" loading="lazy" decoding="async">`:''}${rank?`<span class="rk">#${rank}</span>`:''}${ci!=null?cpips(ci):''}${badge?`<span class="tb">${badge}</span>`:''}${a?.a?`<span class="by">Art: ${esc(a.a)}</span>`:''}</div>`};
 const FSORT={b:(a,b)=>(a.noData-b.noData)||(a.need-b.need)||(b.have-a.have)||a.n.localeCompare(b.n),p:(a,b)=>(a.noData-b.noData)||(b.pct-a.pct)||(a.need-b.need),
  r:(a,b)=>b.sup.score-a.sup.score,d:(a,b)=>(b.decks||0)-(a.decks||0),n:(a,b)=>a.n.localeCompare(b.n)};
 function renderFinder(){const sc=S.scan,el=$('fList'),ok=sc?.v==2&&sc.rows?.length;$('fScan').textContent=ok?'Rescan':'Scan collection';
@@ -628,10 +662,11 @@ function renderFinder(){const sc=S.scan,el=$('fList'),ok=sc?.v==2&&sc.rows?.leng
  $('fInfo').textContent=`${sc.rows.length} commanders checked on ${new Date(sc.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${sc.partial?' (stopped part-way)':''}${sc.blocked?' without EDHREC':''}${nd&&!sc.blocked?` · ${nd} with no EDHREC average deck are listed last`:''}. ${sc.stale?'Your collection or decks have changed since, so press Rescan to update.':'Rescan after importing a new export.'}`;
  el.innerHTML=rows.length?`<div class="sup">${rows.slice(0,fShow).map((r,i)=>{const rf=roleFrac(r.sup);
   const cl=r.own=='free'?'<span class="ok">Commander: free in your collection</span>':r.own=='lead'?`<span class="ok">Commander: in your ${esc(r.where.join(', '))} deck, free to move</span>`:r.own=='held'?`Commander: your copy is in ${esc(r.where.join(', '))}, so it's counted as one to buy`:`Commander: to buy${toGBP(r)?' · <span class="price">£'+toGBP(r).toFixed(2)+'</span>':''} · <a href="${esc(cmLink(r.n))}">Cardmarket</a>`;
-  return`<div class="sc"><div class="hd"><div><span class="pct">#${i+1}</span> ${ck(r.k,r.n)}${cpips(r.ci)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':r.noData?'No EDHREC average deck':''}</div></div><div class="score" title="Cards to buy">${r.noData?'–':r.need}<span class="pct"> to buy</span></div></div>
+  return`<div class="sc">${artBox(r.k,{rank:i+1,ci:r.ci,badge:r.noData?'No EDHREC data':`<b>${r.need}</b> to buy`})}<div class="hd"><div>${ck(r.k,r.n)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':r.noData?'No EDHREC average deck':''}</div></div></div>
   ${r.noData?'':mbar('Owned',r.pct,`${r.have}/${r.tot}`)}${mbar('Roles',rf,perc(rf))}${mbar('Synergy',r.sup.syn/30,r.sup.syn)}
   <p class="pct">${cl}</p>${r.noData?'':`<p class="pct">You have ${r.have} of the ${r.tot} cards in EDHREC's average deck free. ${r.buy} to buy${r.lock?`, of which ${r.lock} ${r.lock==1?'is':'are'} in your other decks`:''}${r.need>r.buy?', plus the commander':''}.</p>`}
-  <div class="row"><button data-sheet="${esc(r.k)}">Build sheet</button></div></div>`}).join('')}</div>${rows.length>fShow?`<div class="row"><button class="ghost" id="fMore">Show all ${rows.length}</button></div>`:''}`:'<p class="empty">No commanders match that filter.</p>'}
+  <div class="row"><button data-sheet="${esc(r.k)}">Build sheet</button></div></div>`}).join('')}</div>${rows.length>fShow?`<div class="row"><button class="ghost" id="fMore">Show all ${rows.length}</button></div>`:''}`:'<p class="empty">No commanders match that filter.</p>'
+ if(LIVE&&!artBusy&&sc.rows.some(r=>!S.art?.[r.k]&&!artMiss.has(r.k)))setTimeout(()=>fetchArt(sc.rows.map(r=>r.n)))}
 $('fScan').addEventListener('click',scan);$('fStop').addEventListener('click',()=>{scanStop=true});
 for(const id of ['fSort','fWho'])$(id).addEventListener('input',()=>{fShow=24;renderFinder()});
 $('fList').addEventListener('click',e=>{if(e.target.id=='fMore'){fShow=1e9;renderFinder()}});
@@ -654,13 +689,13 @@ async function avgFetch(name,theme,strict){const id=slugOf(name)+(theme?'/'+them
  return AVG[id]=out}
 async function openSheet(k){const m=S.meta[k];if(!m||!m.ok){toast('Look up card data for that commander first');return}
  SH={k,theme:'',br:+$('bracket').value,view:'best',deck:null};const el=$('sheet');el.hidden=false;el.scrollIntoView({behavior:smooth(),block:'start'});await loadSheet()}
-async function loadSheet(){const tok=SH,m=S.meta[SH.k],el=$('sheet');SH.err='';SH.deck=null;
- el.innerHTML=`<p class="stat">Loading ${esc(m.n)}${SH.theme?' ('+esc(SH.theme)+')':''} from EDHREC…</p>`;
+async function loadSheet(){const tok=SH,m=S.meta[SH.k],el=$('sheet');SH.err='';SH.deck=null;fetchArt([m.n]);
+ shStatus(`Loading ${m.n}${SH.theme?' ('+SH.theme+')':''} from EDHREC…`);
  try{await edhFetch(m.n,SH.theme)}catch(e){if(SH!==tok)return;if(SH.theme){toast('EDHREC has no data for that theme');SH.theme='';return loadSheet()}
   SH.err=netErr(e)?'EDHREC can’t be reached from this view, so the build uses your roles and synergy only. Use the hosted version (GitHub Pages) for EDHREC data and upgrades.':e.message}
  SH.avg=SH.err?null:(await avgFetch(m.n,SH.theme))||(SH.theme?await avgFetch(m.n,''):null);if(SH!==tok)return;
  const E=shE();if(LIVE&&E){const need=[...new Set([...Object.values(E.cards),...Object.values(SH.avg||{})].map(c=>c.n))].filter(n=>!S.meta[norm(n)]&&!BASICS.has(norm(n)));
-  if(need.length){el.innerHTML=`<p class="stat">Looking up ${need.length} cards on Scryfall for prices and roles…</p>`;try{await enrich(need,true)}catch(e){}if(SH!==tok)return}}
+  if(need.length){shStatus(`Looking up ${need.length} cards on Scryfall for prices and roles…`);try{await enrich(need,true)}catch(e){}if(SH!==tok)return}}
  renderSheet()}
 // EDHREC cards for this commander that aren't in the build, best first.
 function upgradesFor(cm,E,f,w,inDeck,br){if(!E)return[];const ci=cm.ci||'',me=norm(cm.n),out=[];
@@ -684,6 +719,8 @@ const pullText=D=>{const g={};for(const c of [...D.cards,...D.nb]){const b=locOf
  return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n')+(bas.length?'\n\n// Basic lands\n'+bas.map(([n,q])=>q+' '+n).join('\n'):'')};
 const upRow=u=>`<div class="up"><div>${ck(u.k,u.n)}${u.m?.gc?' <span class="tag">Game Changer</span>':''}<div class="sub">${perc(u.c.inc)} of decks · synergy ${u.c.syn>=0?'+':''}${Math.round(u.c.syn*100)}%${u.m?' · '+esc(cat({m:u.m,land:u.land}).toLowerCase()):''}${u.locked?' · in '+esc(u.locked.join(', ')):''}${u.lead?' · from '+esc(u.lead.join(', ')):''}${u.cut?' · swap out '+(u.cut.k?ck(u.cut.k,u.cut.n):esc(u.cut.n)):''}</div></div><div class="r">${u.price?`<span class="price">£${u.price.toFixed(2)}</span>`:''}${u.free?'<span class="pct">yours</span>':`<button class="ghost" data-sw="${esc(u.k)}" data-sn="${esc(u.n)}">+ Wishlist</button>`}</div></div>`;
 function renderSheet(){if(!SH)return;const m=S.meta[SH.k],E=shE(),ci=m.ci||'',el=$('sheet');
+ // Remember which sections were open so a redraw doesn't fold them up and shift the page.
+ const open={};if(el.dataset.k==SH.k)el.querySelectorAll('details[data-k]').forEach(d=>{open[d.dataset.k]=d.open});
  if(!SH.deck){const o=edhTheme;edhTheme=SH.theme;try{SH.deck=makeDeck(SH.k,SH.br,+$('lands').value,$('basics').checked)}finally{edhTheme=o}SH.f=freeMap();SH.w=whereMap();SH.lm=leadMap()}
  const D=SH.deck,f=SH.f,w=SH.w,lm=SH.lm,inDeck=new Set([...D.cards,...D.nb].map(c=>c.k));
  const own=lm[SH.k]?'lead':f[SH.k]?'free':S.col[SH.k]?'held':'buy',price=toGBP(m)?`about <span class="price">£${toGBP(m).toFixed(2)}</span>`:'';
@@ -702,32 +739,37 @@ function renderSheet(){if(!SH)return;const m=S.meta[SH.k],E=shE(),ci=m.ci||'',el
  else if(E){const c=edhCounts(m,E,f);tri=`<div class="tri"><div><b>${c.have}</b>of EDHREC's top ${c.tot} free now</div><div><b>${c.lock}</b>in other decks</div><div><b>${c.buy}</b>to buy</div></div>`}
  const groups={};for(const c of [...D.cards,...D.nb].sort((a,b)=>a.m.n.localeCompare(b.m.n))){const b=locOf(c);(groups[b]=groups[b]||[]).push(c)}
  const anyB=[...D.cards,...D.nb].some(c=>binderOf(c.k)),bas=Object.entries(D.basics).filter(([,q])=>q);
+ const curve=Array(8).fill(0);for(const c of D.cards)curve[Math.min(7,Math.floor(c.m.cmc||0))]++;const cmx=Math.max(...curve,1);
  const themes=EDH[slugOf(m.n)]?.themes||[],gcs=[...D.cards,...D.nb].filter(c=>c.m.gc).length,avgMv=(D.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(D.cards.length||1)).toFixed(2);
- el.innerHTML=`<div class="deckhead"><div><h2>Build sheet · ${esc(m.n)}</h2><div class="stat">${cpips(ci)} ${E?`${E.decks.toLocaleString()} decks on EDHREC${SH.theme?' · theme <b>'+esc(SH.theme)+'</b>':''} · <a href="https://edhrec.com/commanders/${esc(slugOf(m.n))}${SH.theme?'/'+esc(SH.theme):''}">Open on EDHREC</a>`:'No EDHREC data'}</div></div><button class="ghost" id="shClose">Close</button></div>
+ el.innerHTML=`${artBox(SH.k,{big:1,ci})}<p class="stat" id="shBusy" hidden></p><div class="deckhead"><div><h2>Build sheet · ${esc(m.n)}</h2><div class="stat">${E?`${E.decks.toLocaleString()} decks on EDHREC${SH.theme?' · theme <b>'+esc(SH.theme)+'</b>':''} · <a href="https://edhrec.com/commanders/${esc(slugOf(m.n))}${SH.theme?'/'+esc(SH.theme):''}">Open on EDHREC</a>`:'No EDHREC data'}</div></div><button class="ghost" id="shClose">Close</button></div>
  <p class="${own=='free'||own=='lead'?'stat':'warn'}">${cmdLine}</p>${SH.err?`<p class="warn">${esc(SH.err)}</p>`:''}
  <div class="row"><label for="shBr" style="margin:0">Bracket</label><select id="shBr" style="width:auto">${[...$('bracket').options].map(o=>`<option value="${o.value}"${+o.value==SH.br?' selected':''}>${esc(o.text)}</option>`).join('')}</select></div>
  ${themes.length?`<div class="chips" aria-label="EDHREC theme"><button class="${SH.theme?'':'on'}" data-sth="">All decks</button>${themes.map(t=>`<button class="${SH.theme==t.slug?'on':''}" data-sth="${esc(t.slug)}">${esc(t.v)}</button>`).join('')}</div>`:''}
  <h3 class="sh">What you've got</h3>${tri}
  <div class="roles">${ROLE.map(([l,r,t])=>`<div class="${cnt(r)<t-1?'low':''}"><b>${cnt(r)}</b>${l} · aim ${t}</div>`).join('')}<div><b>${D.nb.length+nBas}</b>Lands · ${nBas} basic</div><div><b>${gcs}</b>Game Changers${SH.br==3?' · max 3':''}</div><div><b>${avgMv}</b>Avg mana value</div></div>
+ <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/cmx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
  ${D.warns.map(x=>`<p class="warn">${esc(x)}</p>`).join('')}${gaps}
  <div class="row" style="margin-top:12px"><button id="shOpen">Open in builder</button><button class="ghost" id="shCopy">Copy decklist</button><button class="ghost" id="shPull">Copy pull list</button></div>
  <h3 class="sh">Pull list</h3><p class="hint">The build from your free cards: ${D.cards.length+D.nb.length} cards to pull${nBas?` and ${nBas} basic lands`:''}${anyB?', grouped by ManaBox binder':''}. ${anyB?'':'Re-import your ManaBox CSV to see which binder each card is in.'}</p>
- <details><summary class="stat">Show pull list</summary><div class="cols">${Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,cs])=>`<div class="cat"><h3>${esc(b)} (${cs.length})</h3>${cs.map(c=>`<div><button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button><span class="c">${esc(cat(c))}</span></div>`).join('')}</div>`).join('')}${bas.length?`<div class="cat"><h3>Basic lands (${nBas})</h3>${bas.map(([n,q])=>`<div><span>${q} ${esc(n)}</span></div>`).join('')}</div>`:''}</div></details>
+ <details data-k="pull"><summary class="stat">Show pull list</summary><div class="cols">${Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,cs])=>`<div class="cat"><h3>${esc(b)} (${cs.length})</h3>${cs.map(c=>`<div><button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button><span class="c">${esc(cat(c))}</span></div>`).join('')}</div>`).join('')}${bas.length?`<div class="cat"><h3>Basic lands (${nBas})</h3>${bas.map(([n,q])=>`<div><span>${q} ${esc(n)}</span></div>`).join('')}</div>`:''}</div></details>
  <h3 class="sh">Upgrades</h3><p class="hint">${E?`Cards EDHREC players run with ${esc(m.n)} that aren't in this build, ranked by how often they're played and how specific they are to this commander. Each one names a weaker card from the build to swap out.${SH.br<=2?' Game Changers are hidden at this bracket.':''}`:'Upgrades need EDHREC data.'}</p>
  ${ups.length?`<div class="chips">${Object.entries(V).map(([id,[l,fn]])=>{const n=ups.filter(fn).length;return n||id=='best'?`<button class="${SH.view==id?'on':''}" data-sv="${id}" aria-pressed="${SH.view==id}">${l} · ${n}</button>`:''}).join('')}</div>
  <div class="ups">${shown.map(upRow).join('')||'<p class="stat">Nothing in this group.</p>'}</div>
  ${shown.some(u=>!u.free)?`<div class="row"><button class="ghost" id="shWish">Wishlist these ${shown.filter(u=>!u.free).length}</button><button class="ghost" id="shWants">Copy for Cardmarket Wants</button></div>`:''}`:''}
  ${A?`<h3 class="sh">Match EDHREC's average deck</h3><p class="hint">The typical ${esc(m.n)} list${SH.theme?' for this theme':''} has ${have.length+lock.length+buy.length} non-basic cards. You have ${have.length} free, ${lock.length} are in other decks and ${buy.length} are to buy${cost?` for about <b class="price">£${cost.toFixed(2)}</b>${priced<buy.length?` (${buy.length-priced} unpriced)`:''}`:''}.</p>
- <details><summary class="stat">To buy (${buy.length})</summary><div class="lst">${buy.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c price">${gbp(k)?'£'+gbp(k).toFixed(2):''}</span></div>`).join('')||'<div class="stat">Nothing, you own it all</div>'}</div></details>
- <details><summary class="stat">In other decks (${lock.length})</summary><div class="lst">${lock.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c">${esc((w[k]||[]).join(', '))}</span></div>`).join('')||'<div class="stat">None</div>'}</div></details>
- <div class="row"><button class="ghost" id="shAvgW"${buy.length?'':' disabled'}>Wishlist ${buy.length} to buy</button><button class="ghost" id="shAvgC"${buy.length?'':' disabled'}>Copy buy list</button></div>`:''}`}
+ <details data-k="avgbuy"><summary class="stat">To buy (${buy.length})</summary><div class="lst">${buy.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c price">${gbp(k)?'£'+gbp(k).toFixed(2):''}</span></div>`).join('')||'<div class="stat">Nothing, you own it all</div>'}</div></details>
+ <details data-k="avglock"><summary class="stat">In other decks (${lock.length})</summary><div class="lst">${lock.map(([k,n])=>`<div><span>${ck(k,n)}</span><span class="c">${esc((w[k]||[]).join(', '))}</span></div>`).join('')||'<div class="stat">None</div>'}</div></details>
+ <div class="row"><button class="ghost" id="shAvgW"${buy.length?'':' disabled'}>Wishlist ${buy.length} to buy</button><button class="ghost" id="shAvgC"${buy.length?'':' disabled'}>Copy buy list</button></div>`:''}`;
+ el.querySelectorAll('details[data-k]').forEach(d=>{if(d.dataset.k in open)d.open=open[d.dataset.k]});el.dataset.k=SH.k;el.classList.remove('busy')}
+// While the sheet reloads (a theme change, say), keep it on screen and show the status at the top instead of blanking it.
+const shStatus=t=>{const el=$('sheet'),b=el.querySelector('#shBusy');if(b&&el.dataset.k==SH.k){b.textContent=t;b.hidden=false;el.classList.add('busy')}else{el.dataset.k='';el.innerHTML=`<p class="stat">${esc(t)}</p>`}};
 $('sheet').addEventListener('click',e=>{const t=e.target;if(!SH)return;const D=SH.deck;
  if(t.id=='shClose'){$('sheet').hidden=true;SH=null;return}
  if(t.dataset.sth!=null){SH.theme=t.dataset.sth;loadSheet();return}
  if(t.dataset.sv){SH.view=t.dataset.sv;renderSheet();return}
  if(t.dataset.sw){addWish([[t.dataset.sw,t.dataset.sn,1]]);t.disabled=true;t.textContent='Added';return}
  if(!D)return;
- if(t.id=='shOpen'){edhTheme=SH.theme;built=D;render();if($('refine'))$('refine').hidden=false;if([...$('cmd').options].some(o=>o.value==SH.k))$('cmd').value=SH.k;$('buildStat').textContent=`Pool: ${D.pool} free cards in ${D.cm.ci||'colourless'} identity.`;$('out').scrollIntoView({behavior:smooth()})}
+ if(t.id=='shOpen'){edhTheme=SH.theme;built=D;render();if($('refine'))$('refine').hidden=false;if([...$('cmd').options].some(o=>o.value==SH.k))$('cmd').value=SH.k;$('buildStat').textContent=`Pool: ${D.pool} free cards in ${D.cm.ci||'colourless'} identity.`;reveal($('out'))}
  if(t.id=='shCopy')copyText(listText(D),'Decklist copied — paste into Moxfield or ManaBox');
  if(t.id=='shPull')copyText(pullText(D),'Pull list copied');
  if(t.id=='shWish'){const it=SH.shown.filter(u=>!u.free).map(u=>[u.k,u.n,1]);if(it.length)addWish(it)}
@@ -858,12 +900,17 @@ $('deckUse').addEventListener('change',e=>{if(e.target.name!='deckUse')return;S.
 $('enrich').addEventListener('click',()=>enrich());$('stopE').addEventListener('click',()=>{stopFlag=true});
 $('cq').addEventListener('input',renderCmds);
 $('cmd').addEventListener('change',()=>{const m=S.meta[$('cmd').value];if(m&&EDH[slugOf(m.n)])renderEdh();else $('edh').innerHTML=''});
+// The EDHREC panel sits below the deck stats and only shows when it has something in it.
+const edhObserver=new MutationObserver(()=>{$('edhPanel').hidden=!$('edh').innerHTML.trim()});edhObserver.observe($('edh'),{childList:true});
+// Bring a panel into view only when it's off-screen, so the page doesn't jump about when you can already see it.
+const reveal=el=>{const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-120)el.scrollIntoView({behavior:smooth(),block:'start'})};
+$('edhLoad').addEventListener('click',()=>setTimeout(()=>{if(!$('edhPanel').hidden)reveal($('edhPanel'))},50));
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
-$('build').addEventListener('click',build);$('refine').addEventListener('click',refine);
+$('build').addEventListener('click',()=>{build();if(built)reveal($('out'))});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
  if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
-$('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,opt:j.opt||{deckUse:'cmd'},imp:j.imp||null};if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
+$('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'cmd'},imp:j.imp||null};if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
 let wipeArm=0;$('wipe').addEventListener('click',e=>{if(!wipeArm){wipeArm=1;e.target.textContent='Tap again to clear';setTimeout(()=>{wipeArm=0;e.target.textContent='Clear all'},3000);return}S={col:{},decks:[],meta:{},wish:{},scan:null,opt:{deckUse:'cmd'},imp:null};built=null;$('sheet').hidden=true;SH=null;save();renderWish();renderAll();$('out').innerHTML='<div class="empty">Cleared.</div>';wipeArm=0;e.target.textContent='Clear all'});
 claudeP.then(s=>{if(!s&&$('refine'))$('refine').remove()});
 /* ---------- installable app ---------- */
