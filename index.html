@@ -68,6 +68,14 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 #modal .box{background:var(--card);border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:18px;display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px}
 @media(max-width:600px){#modal .box{grid-template-columns:minmax(0,1fr)}#modal img{max-width:240px;margin:auto}}
 #modal img{width:100%;border-radius:12px;display:block}
+/* zoomed card: double-faced cards turn over in 3D; flip cards turn upside down; split cards turn sideways */
+.mcard{perspective:1400px;cursor:default}.mcard.dfc,.mcard.flip,.mcard.split{cursor:pointer}
+.mcard .in{position:relative;transition:transform .6s cubic-bezier(.3,.1,.2,1);transform-style:preserve-3d}
+.mcard.dfc .in img{backface-visibility:hidden;-webkit-backface-visibility:hidden}.mcard.dfc .in img.b{position:absolute;inset:0;transform:rotateY(180deg)}
+.mcard.dfc.on .in{transform:rotateY(180deg)}.mcard.flip.on .in{transform:rotate(180deg)}.mcard.split.on .in{transform:rotate(90deg) scale(.72)}.mcard.split.aft.on .in{transform:rotate(-90deg) scale(.72)}
+.mflip{width:100%;margin-top:10px}.mface{text-align:center;margin:6px 0 0}
+@media(max-width:600px){.mcard{max-width:240px;margin:auto}.mflip{max-width:240px;display:block;margin:10px auto 0}}
+@media(prefers-reduced-motion:reduce){.mcard .in{transition:none}}
 .ora{white-space:pre-wrap;font-size:15px;margin:8px 0}.rul{font-size:14px;border-top:1px solid var(--line);padding:6px 0}.rul small{color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{min-height:34px;padding:0 12px;font-size:13px;font-weight:500;border-radius:99px}
 .chips button.on{background:var(--acc);color:#fff}.chips button:not(.on){background:transparent;color:var(--acc)}
@@ -404,7 +412,7 @@ const TX={tokens:/create[s]? [^.]*token/,sacrifice:/sacrifice (a|an|another)/,co
 function fromScry(c){const fs=c.card_faces||[];const o=((c.oracle_text||'')+' '+fs.map(f=>f.oracle_text||'').join(' ')).toLowerCase();const t=c.type_line||'';
  const land=/land/i.test(t);let roles='';for(const [r,x] of Object.entries(RX))if(x.test(o)&&!(land&&(r=='R'||r=='T')))roles+=r;
  return{n:c.name.split(' // ')[0],ok:1,ci:(c.color_identity||[]).join(''),t,cmc:c.cmc||0,mc:c.mana_cost||fs[0]?.mana_cost||'',roles,tags:VOCAB.filter(v=>TX[v].test(o)),gc:!!c.game_changer,legal:c.legalities?.commander!=='banned',cmd:/legendary.*creature/i.test(t)||/can be your commander/.test(o),pm:(c.produced_mana||[]).filter(x=>'WUBRG'.includes(x)).join(''),
-  id:c.id,o:(c.oracle_text||fs.map(f=>f.name+': '+(f.oracle_text||'')).join('\n')),pt:c.power!=null?c.power+'/'+c.toughness:(fs[0]?.power!=null?fs[0].power+'/'+fs[0].toughness:''),img:c.image_uris?.normal||fs[0]?.image_uris?.normal||'',uri:c.scryfall_uri||'',eur:c.prices?.eur||c.prices?.eur_foil||'',usd:c.prices?.usd||'',src:'scryfall'}}
+  id:c.id,o:(c.oracle_text||fs.map(f=>f.name+': '+(f.oracle_text||'')).join('\n')),pt:c.power!=null?c.power+'/'+c.toughness:(fs[0]?.power!=null?fs[0].power+'/'+fs[0].toughness:''),img:c.image_uris?.normal||fs[0]?.image_uris?.normal||'',img2:!c.image_uris&&fs[1]?.image_uris?.normal||'',lay:c.layout||'',faces:fs.length>1?fs.map(f=>f.name):undefined,uri:c.scryfall_uri||'',eur:c.prices?.eur||c.prices?.eur_foil||'',usd:c.prices?.usd||'',src:'scryfall'}}
 async function scryBatch(names){const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:names.map(name=>({name}))})});
  if(!r.ok)throw new Error('scryfall '+r.status);const j=await r.json();for(const c of j.data)S.meta[norm(c.name)]=fromScry(c);for(const nf of j.not_found||[])S.meta[norm(nf.name)]={n:nf.name,ok:0}}
 const claudeP=(window.claude&&window.claude.use)?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
@@ -542,9 +550,15 @@ async function loadFx(){if(Date.now()-(FX.at||0)<12*36e5)return;
   if(+j.rates?.GBP>0){FX={gbp:+j.rates.GBP,usd:+j.rates.USD||FX.usd,date:j.date||'',at:Date.now()};S.fx=FX;save();renderAll();renderWish();if(lastList)renderList();if(SH)renderSheet()}}catch(e){}}
 const fxNote=()=>`Converted at €1 = £${FX.gbp.toFixed(4)}${FX.date?' ('+new Date(FX.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' ECB rate)':''}`;
 async function openCard(k,n){let m=S.meta[k];
- if((!m||m.src!='scryfall')&&LIVE){try{const r=await fetch('https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n||m?.n||k),{headers:{Accept:'application/json'}});if(r.ok){m=S.meta[k]=fromScry(await r.json());save()}}catch(e){}}
+ // Fetch from Scryfall when we have no card data, or data from before layouts and back faces were kept.
+ if((!m||m.src!='scryfall'||m.lay===undefined)&&LIVE){try{const u=m?.id&&m.src=='scryfall'?'https://api.scryfall.com/cards/'+encodeURIComponent(m.id):'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n||m?.n||k);
+  const r=await fetch(u,{headers:{Accept:'application/json'}});if(r.ok){m=S.meta[k]=fromScry(await r.json());save()}}catch(e){}}
  const name=m?.n||n||k;const own=S.col[k]?.q||0,f=freeMap()[k]||0;const inDecks=S.decks.filter(d=>d.cards[k]).map(d=>d.name);
- $('mbox').innerHTML=`<div>${m?.img?`<img alt="${esc(name)}" src="${esc(m.img)}">`:''}</div><div>
+ // How this card turns over: double-faced cards show their other face, Kamigawa flip cards turn upside down, split cards turn sideways.
+ const turn=m?.img2?'dfc':m?.lay=='flip'?'flip':/^(split|aftermath)$/.test(m?.lay||'')?'split':'',fn=m?.faces||[];
+ const label=on=>turn=='dfc'?(on?'Flip to front':'Flip to back'):turn=='flip'?(on?'Turn back':'Turn upside down'):(on?'Turn back':'Rotate');
+ $('mbox').innerHTML=`<div>${m?.img?`<div class="mcard ${turn}${m?.lay=='aftermath'?' aft':''}" id="mcard"${turn?' title="Tap to turn the card"':''}><div class="in"><img class="f" alt="${esc(fn[0]||name)}" src="${esc(m.img)}">${turn=='dfc'?`<img class="b" alt="${esc(fn[1]||name+' (back)')}" src="${esc(m.img2)}">`:''}</div></div>
+  ${turn?`<button class="ghost mflip" id="mflip" aria-pressed="false">⟲ ${label(false)}</button>${fn.length>1?`<p class="stat mface" id="mface">${esc(fn[0])}</p>`:''}`:''}`:''}</div><div>
   <div class="deckhead"><h2>${esc(name)}</h2><button class="ghost" id="mclose">Close</button></div>
   <div class="stat">${esc(m?.mc||'')} ${m?.t?'· '+esc(m.t):''} ${m?.pt?'· '+esc(m.pt):''}</div>
   ${m?.o?`<div class="ora">${esc(m.o)}</div>`:'<p class="hint">No card text yet — run “Look up card data”.</p>'}
@@ -554,6 +568,9 @@ async function openCard(k,n){let m=S.meta[k];
   <h2 style="font-size:16px;margin-top:10px">Rulings</h2><div id="mrul" class="stat">${LIVE&&m?.id?'Loading…':'Rulings load live from Scryfall when connected — use “Open on Scryfall” here.'}</div></div>`;
  $('modal').classList.add('on');$('mclose').focus();
  $('mclose').onclick=closeCard;if($('mwish'))$('mwish').onclick=()=>{addWish([[k,name,1]]);closeCard()};
+ // Flip button (or tapping the card) turns it over; the caption says which face is showing.
+ if(turn){const flip=()=>{const on=$('mcard').classList.toggle('on');$('mflip').textContent='⟲ '+label(on);$('mflip').setAttribute('aria-pressed',on);if($('mface'))$('mface').textContent=fn[turn=='split'?0:on?1:0]+(turn=='split'?' // '+fn[1]:'')};
+  $('mflip').onclick=flip;$('mcard').onclick=flip;if($('mface')&&turn=='split')$('mface').textContent=fn.join(' // ')}
  if(LIVE&&m?.id){try{const r=await fetch('https://api.scryfall.com/cards/'+m.id+'/rulings',{headers:{Accept:'application/json'}});const j=await r.json();
   $('mrul').innerHTML=j.data?.length?j.data.map(x=>`<div class="rul">${esc(x.comment)} <small>${esc(x.published_at)} · ${esc(x.source)}</small></div>`).join(''):'No rulings for this card.'}catch(e){$('mrul').textContent='Couldn’t load rulings.'}}}
 const closeCard=()=>$('modal').classList.remove('on');

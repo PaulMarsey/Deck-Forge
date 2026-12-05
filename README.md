@@ -6,6 +6,7 @@ Builds a Magic: The Gathering Commander deck from your ManaBox collection using 
 - Each deck's commander is detected (including partner pairs) and can be changed by hand
 - Choose how cards in your decks are treated: never use them (the default, so builds only use your free collection); never, except deck commanders when they're worth it; or use every card you own. Cards that would come out of a deck are always labelled with its name. When deck cards are off-limits, the builder, build sheet, EDHREC panel and Deck finder count them simply as cards to get, without listing which deck they're in
 - Live card data, images, prices and rulings from the Scryfall API
+- Zoomed cards turn over: double-faced cards (modal and transform) flip to their back face, Kamigawa flip cards turn upside down, and split and aftermath cards rotate so they can be read. Use the button under the card or tap the card itself
 - Paste a Moxfield or Archidekt text export to see what to pull, what's locked in another deck, and what to buy
 - EDHREC integration: inclusion % and synergy steer the builder, theme filters, missing staples to buy, and a ranking of which of your commanders you are best set up for
 - Commander art from Scryfall (an extended-art printing when there is one) in a framed banner on each Deck finder result, Commander support card and build sheet, with the artist credited
