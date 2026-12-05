@@ -131,6 +131,16 @@ input:focus{outline:2px solid var(--glow);outline-offset:1px}
 .die{font-size:96px;font-weight:700;text-align:center;line-height:1.1;color:var(--glow);text-shadow:0 0 24px #7dff6a66;font-variant-numeric:tabular-nums;min-height:1.1em}
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .hist li{padding:8px 10px;border-radius:10px;background:#0d0a08;border:1px solid var(--line);font-size:15px}.hist time{color:var(--mute);font-size:13px;margin-right:8px}
+/* the same section bar as the rest of Deckforge, shown on the setup screen; a game gets the whole screen */
+.nav{position:fixed;left:0;right:0;top:0;z-index:35;display:flex;justify-content:center;gap:6px;padding:8px 16px;background:#1e1813ee;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav[hidden]{display:none}
+.nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;border:1px solid transparent}
+.nav a[aria-current=page]{color:var(--glow);border-color:#7dff6a73;background:#7dff6a1a;box-shadow:inset 0 0 12px #7dff6a2e}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#setup{padding-top:76px}
+@media(max-width:760px){.nav{top:auto;bottom:0;justify-content:space-around;gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid var(--line)}
+ .nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px}
+ #setup{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(80px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -138,6 +148,13 @@ input:focus{outline:2px solid var(--glow);outline-offset:1px}
 <button id="menuBtn" aria-label="Menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 15.2h8.8l2.3 4.1A1.2 1.2 0 0 1 17.6 21H6.4a1.2 1.2 0 0 1-1.1-1.7z" fill="#7dff6a" fill-opacity=".55" stroke="none"/><path d="M9 3h6M10 3v6.2L4.6 19.1A1.3 1.3 0 0 0 5.8 21h12.4a1.3 1.3 0 0 0 1.2-1.9L14 9.2V3"/><circle cx="10.5" cy="17.5" r=".8" fill="currentColor"/><circle cx="13.6" cy="16.6" r=".6" fill="currentColor"/></svg></button>
 <div id="sheet" class="sheet" hidden></div>
 <div id="setup" class="sheet" hidden></div>
+<nav class="nav" id="lnav" hidden aria-label="Deckforge sections">
+ <a href="./#/upload" data-t="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Upload</span></a>
+ <a href="./#/collection" data-t="collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9"/></svg><span>Collection</span></a>
+ <a href="./#/finder" data-t="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5"/></svg><span>Finder</span></a>
+ <a href="./#/build" data-t="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 13.5 11.5"/><path d="m11 5 3-3 8 8-3 3zM9.5 6.5l8 8"/></svg><span>Build</span></a>
+ <a href="life.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
+</nav>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -393,7 +410,7 @@ $('menuBtn').addEventListener('click',openMenu);
 
 /* ---------- setup ---------- */
 let SU=null;
-function showSetup(){SU=SU||{n:G?.n||4,life:G?.life||40,layout:G?.layout||'sides',keep:true};$('game').hidden=true;$('menuBtn').hidden=true;drawSetup();$('setup').hidden=false;WL?.release()}
+function showSetup(){SU=SU||{n:G?.n||4,life:G?.life||40,layout:G?.layout||'sides',keep:true};$('game').hidden=true;$('menuBtn').hidden=true;drawSetup();$('setup').hidden=false;$('lnav').hidden=false;WL?.release()}
 function drawSetup(){const lays=L[SU.n];if(!lays[SU.layout])SU.layout=Object.keys(lays)[0];
  $('setup').innerHTML=`<div class="wrap"><header class="brand">${FLASK}<h1>Life counter</h1></header>
  <p class="hint">Tap the right side of a total to gain life and the left side to lose it; hold to change it by 10. Each player's panel has buttons for commander damage, counters, and a name, commander art or colour.</p>
@@ -403,8 +420,7 @@ function drawSetup(){const lays=L[SU.n];if(!lays[SU.layout])SU.layout=Object.key
  <div class="lays">${Object.entries(lays).map(([k,v])=>`<button class="lay" data-lay="${k}" aria-pressed="${SU.layout==k}"><div class="pv" style="grid-template-areas:${esc(v.a)};grid-template-columns:${v.c};grid-template-rows:${v.r}">${v.rot.map((r,i)=>`<i style="grid-area:${SEATS[i]}"><b style="transform:rotate(${r}deg)">${i+1}</b></i>`).join('')}</div><span>${v.t}</span></button>`).join('')}</div>
  ${G?`<label class="tog"><input type="checkbox" id="sKeep"${SU.keep?' checked':''}> Keep names, commanders and colours from the last game</label>`:''}
  <button class="btn pri big" id="sGo">Start game</button>
- ${G?'<button class="btn" id="sBack">Back to the current game</button>':''}
- <a class="btn" href="./">⚗ Back to Deckforge</a></div>`;
+ ${G?'<button class="btn" id="sBack">Back to the current game</button>':''}</div>`;
  const s=$('setup');
  s.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SU.n=+b.dataset.n;drawSetup()});
  s.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{SU.life=+b.dataset.l;drawSetup()});
@@ -416,7 +432,7 @@ function start(){const prev=SU.keep&&G?G.players:[];
  G={v:1,n:SU.n,life:SU.life,layout:SU.layout,monarch:null,initiative:null,started:Date.now(),log:[],cdLife:G?.cdLife??true,wake:G?.wake??true,
   players:Array.from({length:SU.n},(_,i)=>{const o=prev[i];return fresh({id:i+1,name:o?.name||'Player '+(i+1),colour:o?.colour||DEF[i],bg:o?.bg||'colour',cmds:o?.cmds?.map(c=>({...c}))||[],rot:null},SU.life)})};
  undo=[];lastSnap={t:0,k:''};store(KEY,G);showGame()}
-function showGame(){$('setup').hidden=true;$('game').hidden=false;$('menuBtn').hidden=false;sizes();render();wake()}
+function showGame(){$('setup').hidden=true;$('lnav').hidden=true;$('game').hidden=false;$('menuBtn').hidden=false;sizes();render();wake()}
 
 /* ---------- keep the screen awake during a game ---------- */
 async function wake(){if(!('wakeLock' in navigator)||!G?.wake||WL||document.visibilityState!='visible'||$('game').hidden)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){}}

@@ -11,7 +11,8 @@
    IDEA: the lab bench: cards go into the flask, bubbling glass tubes measure progress, a Tesla coil sparks the build.
    PICTURE: a night-lab scene in the header: round flask of glowing elixir over a burner, a crackling Tesla coil, copper tubing, a test-tube rack.
    COLOUR and TYPE: soot-dark oak and old parchment, copper fittings, glowing elixir green, electric violet sparks, amber and blood red for warnings; IM Fell English SC titles, Inter body.
-   LAYOUT: lab band across the top, then riveted specimen-cabinet panels in two columns that stack below 900px. */
+   LAYOUT: lab band across the top (slim except on Upload), a nav bar of five sections (bottom on phones, top on computers), and one tab of
+   riveted specimen-cabinet panels at a time; Upload and Build use two columns above 900px. */
 :root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#140c19);--card:light-dark(#fff,#1f1427);--ink:light-dark(#1d1222,#efe8f2);--mute:light-dark(#6c5f72,#a99bb0);--line:light-dark(#e3dbe6,#33253c);--plum:#2b1838;--acc:light-dark(#0f8a80,#3cc7bb);--warn:light-dark(#b2461c,#f08a5d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -199,7 +200,39 @@ summary{cursor:pointer}
 .opt{border:1px solid var(--line);border-radius:10px;padding:6px 12px 2px;margin:10px 0}.opt legend{font-size:14px;font-weight:600;padding:0 4px}
 .opt label{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:4px 0;min-height:32px;cursor:pointer}.opt input{width:auto;min-height:0;margin:4px 0 0;padding:0;accent-color:var(--brass);flex:none}.opt .hint{margin:4px 0 8px}
 .dcmd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.dcmd select{width:auto;max-width:100%;min-height:40px;padding:4px 8px}
+
+/* SECTIONS: one tab at a time. A bar of five sections, across the top on a computer and along the bottom on a phone, where thumbs reach.
+   The full lab scene shows on Upload; the other tabs get a slim title bar so the cards get the room. */
+.wrap{display:block}
+.tab{display:none;grid-template-columns:minmax(0,1fr);gap:0 20px;align-items:start}
+body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-tab=collection],body[data-tab=finder] .tab[data-tab=finder],body[data-tab=build] .tab[data-tab=build]{display:grid}
+.tab.two .side{display:contents}
+.tab[data-tab=upload] .panel:has(#metaBar){order:3}
+.tab[data-tab=build] #out{order:2}.tab[data-tab=build] #edhPanel{order:3}.tab[data-tab=build] .panel:has(#ilist){order:4}
+@media(min-width:901px){.tab.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.tab.two .side{display:block}}
+.needcol{display:none}body.nocol .needcol{display:block}
+.panel{scroll-margin-top:12px}
+#sheet{min-height:calc(100vh - 100px)}
+a.file{text-decoration:none}
+.nav{position:sticky;top:0;z-index:40;display:flex;justify-content:center;gap:6px;padding:8px max(4vw,12px);background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 4px 18px #0004}
+.nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;border:1px solid transparent}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current=page]{color:var(--glow);border-color:color-mix(in srgb,var(--glow) 45%,transparent);background:color-mix(in srgb,var(--glow) 10%,transparent);box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 18%,transparent)}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(min-width:761px){.panel{scroll-margin-top:76px}}
+@media(max-width:760px){
+ .nav{position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:space-around;gap:2px;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid var(--line);box-shadow:0 -4px 18px #0005}
+ .nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px;font-weight:600}
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ #msg{bottom:calc(80px + env(safe-area-inset-bottom))}}
+body:not([data-tab=upload]) .top{min-height:0;flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px 14px;justify-content:flex-start;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}
+body:not([data-tab=upload]) .top>p,body:not([data-tab=upload]) .top .inst{display:none}
+body:not([data-tab=upload]) .top h1{font-size:28px}
+body:not([data-tab=upload]) .top svg.scene{opacity:.35}
+@media(max-width:700px){body:not([data-tab=upload]) .top svg.scene{opacity:.18}}
 </style></head><body>
+<script>/* open on the right tab straight away: from the address, else the last one used */(function(){var T=['upload','collection','finder','build'],t=location.hash.replace(/^#\/?/,'');if(T.indexOf(t)<0){try{t=localStorage.getItem('deckforge.tab')}catch(e){}}if(T.indexOf(t)<0){var c=0;try{c=Object.keys((JSON.parse(localStorage.getItem('deckforge.v1'))||{}).col||{}).length}catch(e){}t=c?'finder':'upload'}document.body.setAttribute('data-tab',t)})()</script>
 <header class="top"><svg class="scene" viewBox="0 0 760 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 <defs>
 <linearGradient id="lab-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2f1a"/><stop offset="1" stop-color="#22150b"/></linearGradient>
@@ -244,23 +277,22 @@ summary{cursor:pointer}
 <rect x="697" y="226" width="10" height="29" rx="5" fill="#e8a23a" opacity=".85"/><rect x="715" y="236" width="10" height="19" rx="5" fill="#d33a2c" opacity=".85"/><rect x="733" y="214" width="10" height="41" rx="5" fill="#43c94f" opacity=".85"/>
 <ellipse cx="520" cy="268" rx="240" ry="20" fill="#7dff6a" opacity=".07" filter="url(#lab-bl)"/>
 </svg><h1>Deckforge</h1><p>Builds a Commander deck from your ManaBox collection using only copies that aren't already sleeved in another deck, so there's nothing to proxy or swap out. Paste any Moxfield or Archidekt list to see what you can pull and what to buy.</p><span class="badge" id="sbadge"><i></i><span>Checking Scryfall…</span></span>
-<div class="inst"><a class="file lifelink" href="life.html">Life counter</a><button id="install" hidden>Install Deckforge</button><p class="ios" id="iosHint" hidden>Install on iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div></header>
+<div class="inst"><button id="install" hidden>Install Deckforge</button><p class="ios" id="iosHint" hidden>Install on iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div></header>
+<nav class="nav" id="nav" aria-label="Deckforge sections">
+ <a href="#/upload" data-t="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Upload</span></a>
+ <a href="#/collection" data-t="collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9"/></svg><span>Collection</span></a>
+ <a href="#/finder" data-t="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5"/></svg><span>Finder</span></a>
+ <a href="#/build" data-t="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 13.5 11.5"/><path d="m11 5 3-3 8 8-3 3zM9.5 6.5l8 8"/></svg><span>Build</span></a>
+ <a href="life.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
+</nav>
 <main class="wrap">
-<section>
+<section class="tab two" data-tab="upload" id="t-upload" aria-label="Upload">
+ <div class="side a">
  <div class="panel"><h2><span class="n">1</span>Your collection</h2>
   <p class="hint">In ManaBox, open the Collection tab, use the top-right menu and export the <b>whole collection</b> as CSV. That one file drives everything here: binder cards become your collection, cards in ManaBox <i>decks</i> are held back, cards on ManaBox <i>lists</i> go to the wishlist, and card data is looked up straight after.</p>
   <div class="row"><label class="file">Import ManaBox CSV<input type="file" id="csv" accept=".csv,text/csv"></label><button class="ghost" id="sample">Try sample</button></div>
-  <p class="stat" id="colStat">No collection loaded.</p></div>
-
- <div class="panel"><h2><span class="n">2</span>Your decks</h2>
-  <p class="hint">Read from your ManaBox export. Deckforge only knows what's in your decks from the last export you imported, so import a fresh one after you build or change a deck. Check each deck's commander below.</p>
-  <fieldset class="opt" id="deckUse"><legend>Cards in your decks</legend>
-   <label><input type="radio" name="deckUse" value="none">Don't use any of them, commanders included</label>
-   <label><input type="radio" name="deckUse" value="cmd">Don't use them, except deck commanders when they're worth it</label>
-   <label><input type="radio" name="deckUse" value="all">Use every card, even ones in decks</label>
-   <p class="hint" id="deckUseHint"></p></fieldset>
-  <ul class="decks" id="decks"></ul></div>
-
+  <p class="stat" id="colStat">No collection loaded.</p>
+  <div class="row" id="nextSteps" hidden><a class="file" href="#/finder">Find decks to build</a><a class="file ghost" href="#/collection">See your collection</a></div></div>
  <div class="panel"><h2><span class="n">3</span>Card data</h2>
   <p class="hint">Types, colours, roles and prices for each card. Looked up automatically after an import and kept in this browser.</p>
   <div class="bar"><i id="metaBar" style="width:0"></i></div>
@@ -270,44 +302,20 @@ summary{cursor:pointer}
    <p class="hint">Copies everything (collection, held decks, card data) as text you can paste back later or on another device.</p>
    <div class="row"><button class="ghost" id="backup">Copy backup</button><button class="ghost" id="restore">Restore from box</button><button class="ghost" id="wipe">Clear all</button></div>
    <textarea id="bbox" placeholder="Paste a backup here, then Restore"></textarea></details></div>
+ </div>
+ <div class="side b">
+ <div class="panel"><h2><span class="n">2</span>Your decks</h2>
+  <p class="hint">Read from your ManaBox export. Deckforge only knows what's in your decks from the last export you imported, so import a fresh one after you build or change a deck. Check each deck's commander below.</p>
+  <fieldset class="opt" id="deckUse"><legend>Cards in your decks</legend>
+   <label><input type="radio" name="deckUse" value="none">Don't use any of them, commanders included</label>
+   <label><input type="radio" name="deckUse" value="cmd">Don't use them, except deck commanders when they're worth it</label>
+   <label><input type="radio" name="deckUse" value="all">Use every card, even ones in decks</label>
+   <p class="hint" id="deckUseHint"></p></fieldset>
+  <ul class="decks" id="decks"></ul></div>
+ </div>
 </section>
-
-<section>
- <div class="panel"><h2><span class="n">4</span>Build</h2>
-  <label for="cq">Commander (from your free cards)</label><input id="cq" placeholder="Search…">
-  <select id="cmd" size="5" aria-label="Commander"></select>
-  <div id="cmdArch"></div>
-  <div class="grid2">
-   <div><label for="bracket">Bracket</label><select id="bracket"><option value="1">1 – Exhibition</option><option value="2">2 – Core</option><option value="3" selected>3 – Upgraded</option><option value="4">4 – Optimised</option><option value="5">5 – cEDH</option></select></div>
-   <div><label for="lands">Lands: <span id="lv">36</span></label><input type="range" id="lands" min="30" max="42" value="36"></div>
-  </div>
-  <label><input type="checkbox" id="basics" checked style="width:auto;min-height:0;margin-right:6px">Basic lands are always available</label>
-  <div class="row"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
-  <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
-  <p class="stat" id="buildStat"></p></div>
-
- <div class="panel" id="out"><div class="empty">Import a collection, look up card data, pick a commander and build.<br>Try the sample to see it work.</div></div>
-
- <div class="panel" id="edhPanel" hidden><h2>EDHREC for this commander</h2><div id="edh" class="edh"></div></div>
-
- <div class="panel"><h2><span class="n">5</span>Pull a list from your collection</h2>
-  <p class="hint">Paste a Moxfield or Archidekt export (Export → Text). Deckforge splits it into cards you can pull now, cards locked in another deck, and cards to buy.</p>
-  <label for="ilist">Decklist</label><textarea id="ilist" placeholder="1 Atraxa, Praetors' Voice (2X2) 190&#10;1x Sol Ring (cmm) 400 [Ramp]"></textarea>
-  <div class="row"><button id="check">Check against collection</button></div>
-  <div id="listOut"></div></div>
-</section>
-<section style="grid-column:1/-1">
- <div class="panel" id="finder"><h2>Deck finder</h2>
-  <p class="hint">Checks <b>every</b> commander-legal card in your collection against EDHREC's average deck for it, and ranks them from the fewest cards to buy to the most. A card only counts as yours if you have a copy that isn't in one of your decks, so cards sleeved elsewhere count as ones to buy. Open a build sheet for the list, what to pull, what to buy and the best upgrades.</p>
-  <div class="fctl">
-   <div><label for="fScope">Check</label><select id="fScope"><option value="all" selected>Every commander in my collection</option><option value="40">Mine + 40 popular I don't own</option><option value="80">Mine + 80 popular I don't own</option></select></div>
-   <div><label for="fSort">Sort</label><select id="fSort"><option value="b">Fewest to buy</option><option value="p">Most of the deck owned</option><option value="r">Roles and synergy</option><option value="d">Most popular</option><option value="n">Name</option></select></div>
-   <div><label for="fWho">Show</label><select id="fWho"><option value="">All</option><option value="own">Commander owned</option><option value="buy">Commander to buy</option></select></div>
-   <div class="row" style="margin:0"><button id="fScan">Scan collection</button><button class="ghost" id="fStop" hidden>Stop</button></div></div>
-  <div id="fProg" hidden><div class="bar" style="margin-top:12px"><i id="fBar" style="width:0"></i></div></div>
-  <p class="stat" id="fStat"></p><p class="stat" id="fInfo"></p>
-  <div id="fList"></div></div>
- <div class="panel" id="sheet" hidden></div>
+<section class="tab" data-tab="collection" id="t-collection" aria-label="Collection">
+ <p class="panel needcol">Import your ManaBox CSV on the <a href="#/upload">Upload</a> tab first. Everything here is worked out from it.</p>
  <div class="panel" id="colPanel"><h2>Collection</h2>
   <div class="tabs" role="tablist"><button id="tabCards" class="" role="tab">Cards</button><button id="tabSup" class="ghost" role="tab">Commander support</button></div>
   <div id="vCards">
@@ -327,6 +335,45 @@ summary{cursor:pointer}
  <div class="panel"><h2>Wishlist</h2>
   <p class="hint">Cards you need to buy. Prices are Scryfall's Cardmarket trend, shown in pounds. <span id="fxNote"></span></p>
   <div id="wish"></div></div>
+</section>
+<section class="tab" data-tab="finder" id="t-finder" aria-label="Deck finder">
+ <p class="panel needcol">Import your ManaBox CSV on the <a href="#/upload">Upload</a> tab first. Everything here is worked out from it.</p>
+ <div class="panel" id="finder"><h2>Deck finder</h2>
+  <p class="hint">Checks <b>every</b> commander-legal card in your collection against EDHREC's average deck for it, and ranks them from the fewest cards to buy to the most. A card only counts as yours if you have a copy that isn't in one of your decks, so cards sleeved elsewhere count as ones to buy. Open a build sheet for the list, what to pull, what to buy and the best upgrades.</p>
+  <div class="fctl">
+   <div><label for="fScope">Check</label><select id="fScope"><option value="all" selected>Every commander in my collection</option><option value="40">Mine + 40 popular I don't own</option><option value="80">Mine + 80 popular I don't own</option></select></div>
+   <div><label for="fSort">Sort</label><select id="fSort"><option value="b">Fewest to buy</option><option value="p">Most of the deck owned</option><option value="r">Roles and synergy</option><option value="d">Most popular</option><option value="n">Name</option></select></div>
+   <div><label for="fWho">Show</label><select id="fWho"><option value="">All</option><option value="own">Commander owned</option><option value="buy">Commander to buy</option></select></div>
+   <div class="row" style="margin:0"><button id="fScan">Scan collection</button><button class="ghost" id="fStop" hidden>Stop</button></div></div>
+  <div id="fProg" hidden><div class="bar" style="margin-top:12px"><i id="fBar" style="width:0"></i></div></div>
+  <p class="stat" id="fStat"></p><p class="stat" id="fInfo"></p>
+  <div id="fList"></div></div>
+ <div class="panel" id="sheet" hidden></div>
+</section>
+<section class="tab two" data-tab="build" id="t-build" aria-label="Build">
+ <div class="side a">
+ <div class="panel"><h2>Build a deck</h2>
+  <label for="cq">Commander (from your free cards)</label><input id="cq" placeholder="Search…">
+  <select id="cmd" size="5" aria-label="Commander"></select>
+  <div id="cmdArch"></div>
+  <div class="grid2">
+   <div><label for="bracket">Bracket</label><select id="bracket"><option value="1">1 – Exhibition</option><option value="2">2 – Core</option><option value="3" selected>3 – Upgraded</option><option value="4">4 – Optimised</option><option value="5">5 – cEDH</option></select></div>
+   <div><label for="lands">Lands: <span id="lv">36</span></label><input type="range" id="lands" min="30" max="42" value="36"></div>
+  </div>
+  <label><input type="checkbox" id="basics" checked style="width:auto;min-height:0;margin-right:6px">Basic lands are always available</label>
+  <div class="row"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
+  <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
+  <p class="stat" id="buildStat"></p></div>
+ <div class="panel"><h2>Pull a list from your collection</h2>
+  <p class="hint">Paste a Moxfield or Archidekt export (Export → Text). Deckforge splits it into cards you can pull now, cards locked in another deck, and cards to buy.</p>
+  <label for="ilist">Decklist</label><textarea id="ilist" placeholder="1 Atraxa, Praetors' Voice (2X2) 190&#10;1x Sol Ring (cmm) 400 [Ramp]"></textarea>
+  <div class="row"><button id="check">Check against collection</button></div>
+  <div id="listOut"></div></div>
+ </div>
+ <div class="side b">
+ <div class="panel" id="out"><div class="empty">Import a collection, look up card data, pick a commander and build.<br>Try the sample to see it work.</div></div>
+ <div class="panel" id="edhPanel" hidden><h2>EDHREC for this commander</h2><div id="edh" class="edh"></div></div>
+ </div>
 </section>
 </main>
 <div id="msg" role="status"></div>
@@ -510,6 +557,7 @@ function renderMeta(){const names=Object.keys(S.col).filter(k=>!BASICS.has(k));c
 function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSup()}catch(e){}});const n=Object.values(S.col).reduce((a,c)=>a+c.q,0),f=freeMap();
  const I=S.imp;
  $('colStat').innerHTML=n?`<b>${n}</b> cards · <b>${Object.keys(S.col).length}</b> unique · <b>${Object.values(f).reduce((a,b)=>a+b,0)}</b> free${I?`<br>From ManaBox on ${new Date(I.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}: ${I.binders} binder${I.binders==1?'':'s'} · ${I.decks} deck${I.decks==1?'':'s'} · ${I.wants} list card${I.wants==1?'':'s'} on the wishlist`:''}`:'No collection loaded.';
+ document.body.classList.toggle('nocol',!n);$('nextSteps').hidden=!n;
  const du=deckUse(),on=du=='cmd';for(const r of document.querySelectorAll('input[name=deckUse]'))r.checked=r.value==du;$('deckUseHint').textContent=DUH[du];
  $('decks').innerHTML=S.decks.map((d,i)=>{const cs=Object.keys(d.cards).filter(k=>S.meta[k]?.ok&&S.meta[k].cmd).sort((a,b)=>S.meta[a].n.localeCompare(S.meta[b].n)),cur=d.cmds||[];
   return`<li><span>${esc(d.name)} <span class="stat">${Object.values(d.cards).reduce((a,b)=>a+b,0)} cards</span>${cs.length?`<span class="dcmd"><select data-dc="${i}" aria-label="Commander of ${esc(d.name)}"><option value="">No commander set</option>${cs.map(k=>`<option value="${esc(k)}"${cur[0]==k?' selected':''}>${esc(S.meta[k].n)}</option>`).join('')}</select>${cur[1]&&S.meta[cur[1]]?` <span class="stat">+ ${esc(S.meta[cur[1]].n)}</span>`:''}${cur.length&&on?' <span class="stat">· free to use</span>':''}</span>`:`<span class="dcmd stat">${Object.keys(d.cards).some(k=>!S.meta[k]&&!BASICS.has(k))?'Commander shows once card data is looked up':'No commander found in this deck'}</span>`}</span></li>`}).join('')||'<li class="stat">No decks yet. Import your ManaBox CSV and its decks appear here.</li>';
@@ -657,7 +705,7 @@ function renderEdh(){const cm=S.meta[$('cmd').value];const E=curEdh(cm);if(!E)re
 $('edh').addEventListener('click',e=>{const t=e.target;if(t.dataset.th!=null){edhLoad(t.dataset.th)}if(t.dataset.ew){addWish([[t.dataset.ew,t.dataset.en,1]]);t.disabled=true;t.textContent='Added'}});
 $('edhLoad').addEventListener('click',()=>edhLoad(''));
 // Ranking lives in the Deck finder: rank every commander in the collection there.
-$('edhRank').addEventListener('click',()=>{$('finder').scrollIntoView({behavior:smooth()});if($('fScan').disabled)return;$('fScope').value='all';scan()});
+$('edhRank').addEventListener('click',()=>{showIn($('finder'));if($('fScan').disabled)return;$('fScope').value='all';scan()});
 $('edh').addEventListener('click',e=>{const k=e.target.dataset.pick;if(k){$('cmd').value=k;edhLoad('')}});
 
 /* ---------- collection view ---------- */
@@ -871,7 +919,7 @@ async function avgFetch(name,theme,strict){const id=slugOf(name)+(theme?'/'+them
    delete o[norm(name)];if(Object.keys(o).length)out=o}}catch(e){}
  return AVG[id]=out}
 async function openSheet(k,theme=''){const m=S.meta[k];if(!m||!m.ok){toast('Look up card data for that commander first');return}
- SH={k,theme,br:+$('bracket').value,view:'best',deck:null};const el=$('sheet');el.hidden=false;el.scrollIntoView({behavior:smooth(),block:'start'});await loadSheet()}
+ SH={k,theme,br:+$('bracket').value,view:'best',deck:null};const el=$('sheet');el.hidden=false;showIn(el);await loadSheet()}
 async function loadSheet(){const tok=SH,m=S.meta[SH.k],el=$('sheet');SH.err='';SH.deck=null;fetchArt([m.n]);
  shStatus(`Loading ${m.n}${SH.theme?' ('+SH.theme+')':''} from EDHREC…`);
  try{await edhFetch(m.n,SH.theme)}catch(e){if(SH!==tok)return;if(SH.theme){toast('EDHREC has no data for that theme');SH.theme='';return loadSheet()}
@@ -1135,7 +1183,9 @@ $('cmdArch').addEventListener('click',async e=>{const b=e.target.closest('[data-
 // The EDHREC panel sits below the deck stats and only shows when it has something in it.
 const edhObserver=new MutationObserver(()=>{$('edhPanel').hidden=!$('edh').innerHTML.trim()});edhObserver.observe($('edh'),{childList:true});
 // Bring a panel into view only when it's off-screen, so the page doesn't jump about when you can already see it.
-const reveal=el=>{const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-120)el.scrollIntoView({behavior:smooth(),block:'start'})};
+// Bring a panel into view, switching to its tab first if it's on another one.
+const showIn=el=>{const t=tabOf(el);if(t&&t!=TAB){goTab(t);el.scrollIntoView({block:'start'})}else el.scrollIntoView({behavior:smooth(),block:'start'})};
+const reveal=el=>{const t=tabOf(el);if(t&&t!=TAB)return showIn(el);const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-120)el.scrollIntoView({behavior:smooth(),block:'start'})};
 $('edhLoad').addEventListener('click',()=>setTimeout(()=>{if(!$('edhPanel').hidden)reveal($('edhPanel'))},50));
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
 $('build').addEventListener('click',()=>{build();if(built)reveal($('out'))});$('refine').addEventListener('click',refine);
@@ -1158,6 +1208,21 @@ if(!standalone()&&(/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.t
 const liveP=detect();
 if(S.decks.some(d=>!('cmds' in d))){detectCmds();save()}
 if(migrateOpt())save();
+/* ---------- sections ---------- */
+// One tab at a time. Addresses are #/upload, #/collection, #/finder and #/build, so the phone's back gesture steps back through tabs,
+// and each tab keeps its own scroll position. The last tab used opens next time.
+const TABS=['upload','collection','finder','build'],SCR={};let TAB='';
+function tabOf(el){return el?.closest?.('.tab')?.dataset.tab||''}
+function showTab(t){if(!TABS.includes(t))t='upload';if(t==TAB)return false;if(TAB)SCR[TAB]=scrollY;TAB=t;
+ for(const a of document.querySelectorAll('#nav [data-t]'))a.dataset.t==t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ document.body.dataset.tab=t;try{localStorage.setItem('deckforge.tab',t)}catch(e){}
+ scrollTo(0,SCR[t]||0);return true}
+function goTab(t){if(showTab(t)&&location.hash!='#/'+t)history.pushState(null,'','#/'+t)}
+const hashTab=()=>{const t=location.hash.replace(/^#\/?/,'');return TABS.includes(t)?t:''};
+addEventListener('hashchange',()=>{const t=hashTab();if(t)showTab(t)});addEventListener('popstate',()=>{const t=hashTab();if(t)showTab(t)});
+$('nav').addEventListener('click',e=>{const a=e.target.closest('[data-t]');if(a&&a.dataset.t==TAB){e.preventDefault();scrollTo({top:0,behavior:smooth()})}});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 renderAll();renderWish();loadFx();
+{let t=hashTab()||document.body.dataset.tab;if(!TABS.includes(t))t='upload';showTab(t);history.replaceState(null,'','#/'+t);scrollTo(0,0)}
 }
 </script></body></html>

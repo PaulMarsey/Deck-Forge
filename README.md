@@ -2,6 +2,16 @@
 
 Builds a Magic: The Gathering Commander deck from your ManaBox collection using only copies that aren't already in another deck, so nothing needs proxying.
 
+The app has five sections on a nav bar (along the bottom on a phone, across the top on a computer):
+
+- **Upload:** import your ManaBox CSV, check each deck's commander, choose how cards in decks are treated, card data lookup, backup and restore
+- **Collection:** your cards sorted into categories, Commander support, and the wishlist
+- **Finder:** the Deck finder's ranked list of decks your collection can make, and build sheets
+- **Build:** the deck builder, EDHREC data, and pulling a pasted list from your collection
+- **Life:** the life counter
+
+Links between sections take you to the right tab (Build this, Build sheet, Open in builder, Rank my commanders). The back button or gesture steps back through tabs, each tab keeps its scroll position, and the app reopens on the last tab you used. Each tab has its own address (`#/upload`, `#/collection`, `#/finder`, `#/build`) to bookmark.
+
 - One ManaBox CSV (whole-collection export) drives everything: binder cards become your collection with their binder recorded, cards in ManaBox decks are kept out of new builds, cards on ManaBox lists go to the wishlist, and card data is looked up straight after. Your decks come only from the export: change them in ManaBox and import again
 - Each deck's commander is detected (including partner pairs) and can be changed by hand
 - Choose how cards in your decks are treated: never use them (the default, so builds only use your free collection); never, except deck commanders when they're worth it; or use every card you own. Cards that would come out of a deck are always labelled with its name. When deck cards are off-limits, the builder, build sheet, EDHREC panel and Deck finder count them simply as cards to get, without listing which deck they're in
