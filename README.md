@@ -10,6 +10,8 @@ The app has five sections on a nav bar (along the bottom on a phone, across the 
 - **Build:** the deck builder, EDHREC data, and pulling a pasted list from your collection
 - **Life:** the life counter
 
+Each time the app opens, a flask brews over a burner and explodes into the Deckforge title (about 3 seconds; tap to skip, tap the title in the header to see it again; a short calm version if your phone has reduced motion turned on).
+
 Links between sections take you to the right tab (Build this, Build sheet, Open in builder, Rank my commanders). The back button or gesture steps back through tabs, each tab keeps its scroll position, and the app reopens on the last tab you used. Each tab has its own address (`#/upload`, `#/collection`, `#/finder`, `#/build`) to bookmark.
 
 - One ManaBox CSV (whole-collection export) drives everything: binder cards become your collection with their binder recorded, cards in ManaBox decks are kept out of new builds, cards on ManaBox lists go to the wishlist, and card data is looked up straight after. Your decks come only from the export: change them in ManaBox and import again
@@ -41,6 +43,7 @@ Press **Life counter** in the header (or long-press the installed app's icon on 
 - Poison, commander tax (and partner tax), energy, experience and rad counters, plus the monarch and the initiative
 - Each player's background is their commander's art from Scryfall (search any card, pick any printing's art, and add a partner or background for a split picture) or one of 12 colours, or any colour. The commanders of your ManaBox decks in Deckforge are one tap away, along with recently used ones
 - Who goes first (random pick), a d20 roll for each player, a d6, d20 and coin flip, a history of every change, undo, and new game
+- The screen is locked during a game so it doesn't flip when the phone moves: on Android the phone is asked to hold its upright position, and on any phone, if the screen turns anyway, the counter turns itself back so it stays fixed to the phone. Switch it off in the menu (**Screen locked** / **Screen turns with phone**). Editing a player isn't locked, so the keyboard comes up the right way
 - Keeps the screen awake during a game, saves the game as you play so closing the app doesn't lose it, and works offline (commander art shows offline once it's been seen)
 
 ## Install as an app

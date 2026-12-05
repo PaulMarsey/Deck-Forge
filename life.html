@@ -21,7 +21,10 @@ input:focus{outline:2px solid var(--glow);outline-offset:1px}
 :focus-visible{outline:2px solid var(--glow);outline-offset:2px}
 .hint{color:var(--mute);font-size:14px;margin:0}
 
-/* the table */
+/* the table. #stage holds the game; when the phone turns but the screen is locked, it's turned back the other way so the game stays put */
+#stage{position:fixed;left:50%;top:50%;width:var(--SW,100vw);height:var(--SH,100vh);transform:translate(-50%,-50%) rotate(var(--lockR,0deg));pointer-events:none}
+#stage>*{pointer-events:auto}
+body.turned #game{padding:max(4px,env(safe-area-inset-left),env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left),env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom))}
 #game{position:fixed;inset:0;padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));display:grid;gap:5px;background:#0b0907}
 .pl{position:relative;container-type:size;overflow:hidden;border-radius:16px;min-width:0;min-height:0;transition:box-shadow .15s}
 .pl .in{position:absolute;left:50%;top:50%;width:100cqw;height:100cqh;--iw:100cqw;--ih:100cqh;--u:min(var(--iw),var(--ih));transform:translate(-50%,-50%) rotate(var(--r));color:var(--tc);
@@ -144,9 +147,11 @@ input:focus{outline:2px solid var(--glow);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
+<div id="stage">
 <main id="game" aria-label="Life totals" hidden></main>
 <button id="menuBtn" aria-label="Menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 15.2h8.8l2.3 4.1A1.2 1.2 0 0 1 17.6 21H6.4a1.2 1.2 0 0 1-1.1-1.7z" fill="#7dff6a" fill-opacity=".55" stroke="none"/><path d="M9 3h6M10 3v6.2L4.6 19.1A1.3 1.3 0 0 0 5.8 21h12.4a1.3 1.3 0 0 0 1.2-1.9L14 9.2V3"/><circle cx="10.5" cy="17.5" r=".8" fill="currentColor"/><circle cx="13.6" cy="16.6" r=".6" fill="currentColor"/></svg></button>
 <div id="sheet" class="sheet" hidden></div>
+</div>
 <div id="setup" class="sheet" hidden></div>
 <nav class="nav" id="lnav" hidden aria-label="Deckforge sections">
  <a href="./#/upload" data-t="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Upload</span></a>
@@ -229,10 +234,19 @@ function upd(i){const p=G.players[i],el=document.querySelector(`.pl[data-i="${i}
 function bump(i,d){const s=D[i]=D[i]||{v:0};s.v+=d;clearTimeout(s.t);const el=document.querySelector(`.pl[data-i="${i}"] .delta`);
  if(el){el.textContent=s.v?(s.v>0?'+':'−')+Math.abs(s.v):'';el.classList.toggle('on',!!s.v)}
  s.t=setTimeout(()=>{s.v=0;if(el)el.classList.remove('on')},1800)}
-function placeMenu(){const g=$('game').getBoundingClientRect(),cs=getComputedStyle($('game')),pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),Ly=lay();
- $('menuBtn').style.top=(g.top+pt+(g.height-pt-pb)*Ly.m/100)+'px';$('menuBtn').style.left=(g.left+pl+(g.width-pl-pr)*(Ly.x??50)/100)+'px'}
-function sizes(){const s=document.documentElement.style;s.setProperty('--W',innerWidth+'px');s.setProperty('--H',innerHeight+'px');if(G&&!$('game').hidden)placeMenu()}
-addEventListener('resize',sizes);
+function placeMenu(){const g=$('game'),cs=getComputedStyle(g),pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),Ly=lay();
+ $('menuBtn').style.top=(pt+(g.clientHeight-pt-pb)*Ly.m/100)+'px';$('menuBtn').style.left=(pl+(g.clientWidth-pl-pr)*(Ly.x??50)/100)+'px'}
+// Screen lock (on unless switched off in the menu). During a game, ask the browser to hold the phone's natural orientation where it allows
+// (Android, mostly full screen or installed), and wherever the screen turns anyway, turn the game back the other way so it stays fixed to the phone.
+// The player edit sheet is left free, so typing a name or searching works with the phone's own keyboard the right way up.
+const angleNow=()=>{let a=screen.orientation?.angle;if(a==null)a=+window.orientation||0;return((Math.round(a/90)*90)%360+360)%360};
+const lockOn=()=>!!G&&G.lock!==false&&!$('game').hidden&&SH?.t!='set';
+function nativeLock(on){try{if(on)screen.orientation?.lock?.('natural')?.catch(()=>{});else screen.orientation?.unlock?.()}catch(e){}}
+function sizes(){const s=document.documentElement.style,a=lockOn()?angleNow():0,turn=a==90||a==270,W=turn?innerHeight:innerWidth,H=turn?innerWidth:innerHeight;
+ s.setProperty('--SW',W+'px');s.setProperty('--SH',H+'px');s.setProperty('--lockR',(a?360-a:0)+'deg');s.setProperty('--W',W+'px');s.setProperty('--H',H+'px');
+ document.body.classList.toggle('turned',!!a);if(G&&!$('game').hidden)placeMenu()}
+addEventListener('resize',sizes);addEventListener('orientationchange',()=>setTimeout(sizes,60));screen.orientation?.addEventListener?.('change',sizes);
+document.addEventListener('fullscreenchange',()=>{if(lockOn())nativeLock(true)});
 
 /* ---------- changes, history and undo ---------- */
 function snap(k){const now=Date.now();if(k==lastSnap.k&&now-lastSnap.t<1800){lastSnap.t=now;return}lastSnap={t:now,k};
@@ -259,8 +273,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
 
 /* ---------- sheets ---------- */
-function openSheet(o,html){SH=o;const s=$('sheet'),r=o.i!=null&&o.turn?rotOf(o.i):0;s.className='sheet'+(r%180?' side':'')+(o.modal?' modal':'');s.style.setProperty('--r',r+'deg');s.innerHTML=html;s.hidden=false;$('menuBtn').hidden=true;s.scrollTop=0}
-function closeSheet(){SH=null;$('sheet').hidden=true;$('sheet').innerHTML='';if(G&&!$('game').hidden)$('menuBtn').hidden=false}
+function openSheet(o,html){const was=SH?.t;SH=o;if((was=='set')!=(o.t=='set'))sizes();const s=$('sheet'),r=o.i!=null&&o.turn?rotOf(o.i):0;s.className='sheet'+(r%180?' side':'')+(o.modal?' modal':'');s.style.setProperty('--r',r+'deg');s.innerHTML=html;s.hidden=false;$('menuBtn').hidden=true;s.scrollTop=0}
+function closeSheet(){const was=SH?.t;SH=null;if(was=='set')sizes();$('sheet').hidden=true;$('sheet').innerHTML='';if(G&&!$('game').hidden)$('menuBtn').hidden=false}
 $('sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===$('sheet')&&SH?.modal)closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&SH)closeSheet()});
 $('game').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.i;({cd:openCd,ctr:openCtr,set:openSet})[b.dataset.act](i)});
@@ -365,6 +379,7 @@ function openMenu(){newArm=0;const w='wakeLock' in navigator;
   <button class="btn" data-m="hist">History</button>
   <button class="btn" data-m="new">New game</button>
   <button class="btn" data-m="setup">Players and seating</button>
+  <button class="btn" data-m="lock" aria-pressed="${G.lock!==false}">${G.lock!==false?'🔒 Screen locked':'Screen turns with phone'}</button>
   ${w?`<button class="btn" data-m="wake" aria-pressed="${!!G.wake}">${G.wake?'Screen stays on':'Screen can sleep'}</button>`:''}
   ${canFull?'<button class="btn" data-m="full">Full screen</button>':''}
   <a class="btn" href="./">⚗ Deckforge</a>
@@ -380,6 +395,7 @@ function menuAct(m,b){
  else if(m=='new'){if(!newArm){newArm=1;b.classList.add('arm');b.textContent='Tap again to reset';setTimeout(()=>{if(b.isConnected){newArm=0;b.classList.remove('arm');b.textContent='New game'}},3000);return}
   snap('new');G.players.forEach(p=>fresh(p));G.monarch=G.initiative=null;G.log=[];G.started=Date.now();save();closeSheet();render()}
  else if(m=='setup'){closeSheet();showSetup()}
+ else if(m=='lock'){G.lock=G.lock===false;save();nativeLock(G.lock);sizes();openMenu()}
  else if(m=='wake'){G.wake=!G.wake;save();if(G.wake)wake();else WL?.release();openMenu()}
  else if(m=='full'){document.documentElement.requestFullscreen?.().catch(()=>{});closeSheet()}}
 function flag(i,text,ms){const f=document.querySelector(`.pl[data-i="${i}"] .flag`);if(!f)return;f.textContent=text;f.hidden=false;clearTimeout(f._t);f._t=setTimeout(()=>f.hidden=true,ms)}
@@ -410,7 +426,7 @@ $('menuBtn').addEventListener('click',openMenu);
 
 /* ---------- setup ---------- */
 let SU=null;
-function showSetup(){SU=SU||{n:G?.n||4,life:G?.life||40,layout:G?.layout||'sides',keep:true};$('game').hidden=true;$('menuBtn').hidden=true;drawSetup();$('setup').hidden=false;$('lnav').hidden=false;WL?.release()}
+function showSetup(){SU=SU||{n:G?.n||4,life:G?.life||40,layout:G?.layout||'sides',keep:true};$('game').hidden=true;$('menuBtn').hidden=true;drawSetup();$('setup').hidden=false;$('lnav').hidden=false;WL?.release();nativeLock(false);sizes()}
 function drawSetup(){const lays=L[SU.n];if(!lays[SU.layout])SU.layout=Object.keys(lays)[0];
  $('setup').innerHTML=`<div class="wrap"><header class="brand">${FLASK}<h1>Life counter</h1></header>
  <p class="hint">Tap the right side of a total to gain life and the left side to lose it; hold to change it by 10. Each player's panel has buttons for commander damage, counters, and a name, commander art or colour.</p>
@@ -432,7 +448,7 @@ function start(){const prev=SU.keep&&G?G.players:[];
  G={v:1,n:SU.n,life:SU.life,layout:SU.layout,monarch:null,initiative:null,started:Date.now(),log:[],cdLife:G?.cdLife??true,wake:G?.wake??true,
   players:Array.from({length:SU.n},(_,i)=>{const o=prev[i];return fresh({id:i+1,name:o?.name||'Player '+(i+1),colour:o?.colour||DEF[i],bg:o?.bg||'colour',cmds:o?.cmds?.map(c=>({...c}))||[],rot:null},SU.life)})};
  undo=[];lastSnap={t:0,k:''};store(KEY,G);showGame()}
-function showGame(){$('setup').hidden=true;$('lnav').hidden=true;$('game').hidden=false;$('menuBtn').hidden=false;sizes();render();wake()}
+function showGame(){$('setup').hidden=true;$('lnav').hidden=true;$('game').hidden=false;$('menuBtn').hidden=false;sizes();render();wake();nativeLock(G.lock!==false)}
 
 /* ---------- keep the screen awake during a game ---------- */
 async function wake(){if(!('wakeLock' in navigator)||!G?.wake||WL||document.visibilityState!='visible'||$('game').hidden)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){}}
