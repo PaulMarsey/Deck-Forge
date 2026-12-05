@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Life counter · Deckforge</title>
+<meta name="description" content="Commander life counter: life totals, commander damage, poison and more, with commander art or colours behind each player.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b0907">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Deckforge">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Deckforge life counter. Same alchemist's lab as the deck builder for the menus; the game itself is big, plain totals
+   on each player's colour or commander art, every panel turned to face the player sitting on that side. */
+:root{color-scheme:dark;--bg:#14100c;--card:#1e1813;--ink:#efe6d6;--mute:#a8977f;--line:#3a2e22;--brass:#d08a4e;--copper:#b87333;--glow:#7dff6a;--verd:#5fc489;--warn:#ff6b5a;--W:100vw;--H:100vh}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0907;color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button,a.btn{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;text-decoration:none}
+button:disabled{opacity:.4;cursor:default}
+h1,h2,h3,h4{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;margin:0;line-height:1.15}
+input{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:#0d0a08;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;-webkit-user-select:text;user-select:text}
+input:focus{outline:2px solid var(--glow);outline-offset:1px}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.hint{color:var(--mute);font-size:14px;margin:0}
+
+/* the table */
+#game{position:fixed;inset:0;padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));display:grid;gap:5px;background:#0b0907}
+.pl{position:relative;container-type:size;overflow:hidden;border-radius:16px;min-width:0;min-height:0;transition:box-shadow .15s}
+.pl .in{position:absolute;left:50%;top:50%;width:100cqw;height:100cqh;--iw:100cqw;--ih:100cqh;--u:min(var(--iw),var(--ih));transform:translate(-50%,-50%) rotate(var(--r));color:var(--tc);
+ background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--pc) 80%,#fff 20%),var(--pc) 62%,color-mix(in srgb,var(--pc) 75%,#000 25%))}
+.pl.side .in{width:100cqh;height:100cqw;--iw:100cqh;--ih:100cqw}
+.art{position:absolute;inset:0;display:flex}.art i{flex:1;background:center/cover no-repeat}.art i+i{border-left:2px solid #0008}
+.art::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#000a,#0003 30%,#0002 62%,#000b)}
+.tap{position:absolute;top:0;bottom:0;width:50%;z-index:1}
+.tap.minus{left:0}.tap.plus{right:0}
+.tap::after{position:absolute;top:50%;transform:translateY(-52%);font-size:calc(var(--u)*.13);font-weight:300;opacity:.5;line-height:1}
+.tap.minus::after{content:'−';left:7%}.tap.plus::after{content:'+';right:7%}
+.tap.down{background:radial-gradient(ellipse at center,#ffffff26,#0000 70%)}
+.name{position:absolute;top:5%;left:50%;transform:translateX(-50%);max-width:74%;z-index:2;pointer-events:none;font-family:'IM Fell English SC',Georgia,serif;font-size:clamp(14px,calc(var(--u)*.095),30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.pl .mid{padding:calc(var(--ih)*.05 + var(--u)*.12) 0 calc(var(--ih)*.045 + clamp(32px,var(--u)*.15,48px) + 4px)}
+.pl .mid,.pl .name,.cdt .mid{text-shadow:0 1px 2px #0009,0 0 18px #0006}
+.pl.lite .mid,.pl.lite .name{text-shadow:0 1px 0 #fff6}
+.life{font-weight:700;font-variant-numeric:tabular-nums;line-height:.95;letter-spacing:-.03em;font-size:min(calc(var(--ih)*.37),calc(var(--iw)*.3))}
+.delta{height:1.15em;font-weight:700;font-size:calc(var(--u)*.1);opacity:0;transition:opacity .2s}.delta.on{opacity:1}
+.chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:82%;min-height:1.5em;margin-top:.3em;font-size:clamp(11px,calc(var(--u)*.062),17px);text-shadow:none}
+.chips span{background:#000a;color:#fff;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.chips .dead{background:#7a1a12;border:1px solid var(--warn)}
+.tools{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);display:flex;gap:clamp(8px,calc(var(--u)*.06),22px);z-index:3}
+.tools button{width:clamp(32px,calc(var(--u)*.15),48px);aspect-ratio:1;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;border:1px solid #fff3}
+.tools svg{width:56%;height:56%}
+.flag{position:absolute;top:19%;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#000c;color:#fff;border:1px solid var(--glow);border-radius:99px;padding:3px 12px;font-weight:600;white-space:nowrap;font-size:clamp(13px,calc(var(--u)*.08),24px);box-shadow:0 0 14px #7dff6a66}
+.flag[hidden]{display:none}
+.pl.hl{box-shadow:inset 0 0 0 4px var(--glow),0 0 0 2px var(--glow)}
+.pl.out .in{filter:grayscale(.9) brightness(.62)}
+.pl.out .life{text-decoration:line-through;text-decoration-thickness:.06em}
+
+#menuBtn{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;z-index:20;display:grid;place-items:center;color:var(--brass);
+ background:radial-gradient(circle at 35% 30%,#3a2e22,#14100c 70%);border:2px solid var(--brass);box-shadow:0 0 0 4px #0b0907,0 0 18px #7dff6a44}
+#menuBtn svg{width:30px;height:30px}
+
+/* sheets: menus and pop-ups; the commander damage and counters sheets turn to face their player */
+.sheet{position:fixed;left:50%;top:50%;width:var(--W);height:var(--H);transform:translate(-50%,-50%) rotate(var(--r,0deg));z-index:30;overflow:auto;overscroll-behavior:contain;
+ padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;
+ background:radial-gradient(ellipse at 85% -10%,#1f2e1b 0,#0000 55%),radial-gradient(ellipse at 5% 0%,#22182b 0,#0000 45%),repeating-linear-gradient(90deg,#ffffff04 0 2px,#0000 2px 11px),var(--bg)}
+.sheet.side{width:var(--H);height:var(--W);padding:12px 18px;gap:10px}
+.sheet.side .hint{font-size:13px}.sheet.side .cdg{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.sheet.side .cdt{height:90px}.sheet.side .cdt .v{font-size:30px}.sheet.side>header h2{font-size:21px}.sheet.side .seg .btn{padding:8px 10px;font-size:15px;white-space:nowrap}
+.sheet[hidden]{display:none}
+.sheet>header{display:flex;align-items:center;gap:10px}.sheet>header h2{flex:1;font-size:24px;color:var(--brass)}
+.sheet h3{font-size:19px;color:var(--brass);margin-top:6px}
+.sheet h4{font-size:15px;color:var(--mute);margin:4px 0}
+.wrap{width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 16px;border-radius:12px;background:linear-gradient(#3a2e22,#241c15);border:1px solid #5a4632;color:var(--ink);font-weight:500;text-align:center}
+.btn.pri{background:linear-gradient(#6fd496,#2e7d4f);color:#0b0907;border-color:var(--glow);font-weight:700;box-shadow:0 0 14px #7dff6a44}
+.btn.big{min-height:54px;font-size:18px}
+.btn[aria-pressed=true]{border-color:var(--glow);color:var(--glow);box-shadow:inset 0 0 0 1px var(--glow)}
+.btn.arm{border-color:var(--warn);color:var(--warn)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg .btn{flex:1;min-width:56px}
+.tog{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:15px}.tog input{width:22px;height:22px;min-height:0;accent-color:var(--verd)}
+
+/* setup */
+.brand{display:flex;align-items:center;gap:12px;margin-top:4px}.brand svg{width:46px;height:46px;color:var(--brass);flex:none}.brand h1{font-size:34px;color:var(--brass)}
+.lays{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.lay{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border-radius:14px;background:#0d0a08;border:1px solid var(--line);font-size:14px;color:var(--mute)}
+.lay[aria-pressed=true]{border-color:var(--glow);color:var(--ink);box-shadow:0 0 0 1px var(--glow) inset}
+.pv{display:grid;gap:3px;width:62px;height:106px}.pv i{display:grid;place-items:center;border-radius:6px;background:#3a2e22;font-style:normal}.pv b{display:block;font-size:13px;color:var(--ink)}
+.lay[aria-pressed=true] .pv i{background:#2e5a3c}
+#sLife{max-width:110px;text-align:center}
+
+/* menu */
+.sheet.modal{background:#000b;justify-content:center;align-items:center}
+.box{width:100%;max-width:440px;background:var(--card);border:1px solid #5a4632;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #000a}
+.box>header{display:flex;align-items:center;gap:10px}.box>header h2{flex:1;font-size:24px;color:var(--brass)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mgrid .btn{min-height:52px}
+.stat{color:var(--mute);font-size:14px}
+
+/* commander damage */
+.cdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cdt{position:relative;container-type:size;height:118px;border-radius:14px;overflow:hidden;color:var(--tc);--iw:100cqw;--ih:100cqh;--u:min(var(--iw),var(--ih));background:var(--pc);border:2px solid #0000}
+.cdt.lethal{border-color:var(--warn);box-shadow:0 0 16px #ff6b5a88}
+.cdt small{font-size:13px;opacity:.9}.cdt b{font-size:15px;font-weight:600;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdt .v{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.cdt em{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:#7a1a12;border-radius:99px;padding:0 8px}
+.cdt .tap::after{font-size:26px}
+
+/* counters */
+.ctr{display:grid;grid-template-columns:28px minmax(0,1fr) 46px 44px 46px;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:#0d0a08;border:1px solid var(--line)}
+.ctr .ic{font-size:22px;text-align:center}.ctr b{display:block;font-weight:600;line-height:1.2;font-size:15px}.ctr small{display:block;color:var(--mute);font-size:13px}.ctr small:empty{display:none}
+.ctr .v{text-align:center;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.pm{height:44px;border-radius:12px;background:linear-gradient(#3a2e22,#241c15);border:1px solid #5a4632;font-size:24px;font-weight:600}.pm.down{background:#2e5a3c}
+.ctrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
+
+/* player settings */
+.slots{display:grid;gap:8px}
+.slot{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#0d0a08;border:1px solid var(--line)}
+.slot .th{width:84px;height:62px;border-radius:8px;background:#3a2e22 center/cover}
+.slot .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.slot .acts .btn{min-height:36px;padding:5px 10px;font-size:14px}
+.slot.empty{grid-template-columns:1fr}
+#res{display:flex;flex-direction:column;gap:4px}
+#res button{text-align:left;padding:10px 12px;border-radius:10px;background:#0d0a08;border:1px solid var(--line);min-height:44px}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.qk{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:99px;background:#0d0a08;border:1px solid var(--line);font-size:14px;min-height:40px;max-width:100%}
+.qk i{width:40px;height:30px;border-radius:99px;background:#3a2e22 center/cover;flex:none}.qk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw button,.sw label{width:44px;height:44px;border-radius:50%;border:2px solid #fff3;position:relative}
+.sw button[aria-pressed=true]{outline:3px solid var(--glow);outline-offset:2px}
+.sw label{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden;cursor:pointer}.sw label input{position:absolute;inset:0;opacity:0;min-height:0;padding:0}
+.arts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.arts button{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);text-align:left}
+.arts i{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;background:#3a2e22 center/cover}
+.arts button[aria-pressed=true] i{outline:3px solid var(--glow)}
+
+/* dice and history */
+.die{font-size:96px;font-weight:700;text-align:center;line-height:1.1;color:var(--glow);text-shadow:0 0 24px #7dff6a66;font-variant-numeric:tabular-nums;min-height:1.1em}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hist li{padding:8px 10px;border-radius:10px;background:#0d0a08;border:1px solid var(--line);font-size:15px}.hist time{color:var(--mute);font-size:13px;margin-right:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<main id="game" aria-label="Life totals" hidden></main>
+<button id="menuBtn" aria-label="Menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 15.2h8.8l2.3 4.1A1.2 1.2 0 0 1 17.6 21H6.4a1.2 1.2 0 0 1-1.1-1.7z" fill="#7dff6a" fill-opacity=".55" stroke="none"/><path d="M9 3h6M10 3v6.2L4.6 19.1A1.3 1.3 0 0 0 5.8 21h12.4a1.3 1.3 0 0 0 1.2-1.9L14 9.2V3"/><circle cx="10.5" cy="17.5" r=".8" fill="currentColor"/><circle cx="13.6" cy="16.6" r=".6" fill="currentColor"/></svg></button>
+<div id="sheet" class="sheet" hidden></div>
+<div id="setup" class="sheet" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='deckforge.life.v1',RKEY='deckforge.life.recent',SEATS='abcdef';
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+const DEF=['#2c5f8a','#9e2f2a','#2f6e45','#5f4485','#b38a2e','#22706e'];
+const SWATCH=[['White','#e8dfc4'],['Blue','#2c5f8a'],['Black','#2a2630'],['Red','#9e2f2a'],['Green','#2f6e45'],['Gold','#b38a2e'],['Purple','#5f4485'],['Teal','#22706e'],['Orange','#c0602a'],['Pink','#a8467a'],['Steel','#4a5a66'],['Brown','#6b4a2e']];
+const IC={
+ cd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>',
+ ctr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.2 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.8-6.8 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/></svg>',
+ set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>'};
+const FLASK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 15.2h8.8l2.3 4.1A1.2 1.2 0 0 1 17.6 21H6.4a1.2 1.2 0 0 1-1.1-1.7z" fill="#7dff6a" fill-opacity=".5" stroke="none"/><path d="M9 3h6M10 3v6.2L4.6 19.1A1.3 1.3 0 0 0 5.8 21h12.4a1.3 1.3 0 0 0 1.2-1.9L14 9.2V3"/></svg>';
+
+// Seating plans for a phone lying on the table in portrait. Players are listed clockwise from the bottom left;
+// rot turns each panel to face its player (90 = sitting on the left, 180 = at the top, 270 = on the right); m and x (per cent down and across) place the menu button clear of names and totals.
+const L={
+ 2:{facing:{t:'Facing each other',a:'"b" "a"',c:'1fr',r:'1fr 1fr',rot:[0,180],m:50,x:11},
+    sides:{t:'One each side',a:'"a b"',c:'1fr 1fr',r:'1fr',rot:[90,270],m:8}},
+ 3:{end:{t:'Two sides and the end',a:'"b c" "a a"',c:'1fr 1fr',r:'3fr 2fr',rot:[0,90,270],m:52},
+    top:{t:'Two sides and the top',a:'"b b" "a c"',c:'1fr 1fr',r:'2fr 3fr',rot:[90,180,270],m:48}},
+ 4:{sides:{t:'Two each side',a:'"b c" "a d"',c:'1fr 1fr',r:'1fr 1fr',rot:[90,90,270,270],m:50},
+    round:{t:'One on each side',a:'"c c" "b d" "a a"',c:'1fr 1fr',r:'1fr 1.4fr 1fr',rot:[0,90,180,270],m:36}},
+ 5:{end:{t:'Two each side and the end',a:'"c d" "b e" "a a"',c:'1fr 1fr',r:'1fr 1fr .9fr',rot:[0,90,90,270,270],m:34.5},
+    top:{t:'Two each side and the top',a:'"c c" "b d" "a e"',c:'1fr 1fr',r:'.9fr 1fr 1fr',rot:[90,90,180,270,270],m:65.5}},
+ 6:{sides:{t:'Three each side',a:'"c d" "b e" "a f"',c:'1fr 1fr',r:'1fr 1fr 1fr',rot:[90,90,90,270,270,270],m:33.3},
+    ends:{t:'Two each side and both ends',a:'"d d" "c e" "b f" "a a"',c:'1fr 1fr',r:'.8fr 1fr 1fr .8fr',rot:[0,90,90,180,270,270],m:50}}};
+const FACE={0:'the bottom',90:'the left side',180:'the top',270:'the right side'};
+
+let G=load(KEY),recent=load(RKEY)||[],undo=[],lastSnap={t:0,k:''},SH=null,WL=null;const D={};
+if(G&&!(G.players?.length>=2&&L[G.n]))G=null;
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>store(KEY,G),200)};
+addEventListener('pagehide',()=>{if(G)store(KEY,G)});
+const lay=()=>L[G.n][G.layout]||Object.values(L[G.n])[0];
+const rotOf=i=>{const p=G.players[i];return p.rot??lay().rot[i]};
+const short=n=>String(n||'').split(' // ')[0].split(', ')[0];
+const fresh=(p,life=G.life)=>Object.assign(p,{life,cd:{},poison:0,tax:[0,0],energy:0,exp:0,rad:0});
+const okU=u=>/^https:\/\/cards\.scryfall\.io\/[\w\/.\-?=&%]+$/.test(u||'')?u:'';
+const bgU=u=>okU(u)?`url('${okU(u)}')`:'none';
+const col=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#2c5f8a';
+const artsOf=p=>p.bg=='art'?p.cmds.map(c=>okU(c.art)).filter(Boolean):[];
+const lum=h=>{const n=parseInt(String(h).slice(1),16);if(isNaN(n))return 0;const c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const lite=p=>!artsOf(p).length&&lum(col(p.colour))>.4;
+const fmtN=n=>n<0?'−'+Math.abs(n):String(n);
+
+/* ---------- drawing the table ---------- */
+function render(){const Ly=lay(),g=$('game');Object.assign(g.style,{gridTemplateAreas:Ly.a,gridTemplateColumns:Ly.c,gridTemplateRows:Ly.r});
+ g.innerHTML=G.players.map((p,i)=>{const r=rotOf(i),arts=artsOf(p);
+  return `<section class="pl${r%180?' side':''}${lite(p)?' lite':''}" style="grid-area:${SEATS[i]}" data-i="${i}">
+  <div class="in" style="--r:${r}deg;--pc:${col(p.colour)};--tc:${lite(p)?'#1a140e':'#fff'}">
+   ${arts.length?`<div class="art">${arts.map(u=>`<i style="background-image:${bgU(u)}"></i>`).join('')}</div>`:''}
+   <button class="tap minus" data-k="life" data-i="${i}" data-d="-1" aria-label="${esc(p.name)}: lose 1 life (hold for 10)"></button>
+   <button class="tap plus" data-k="life" data-i="${i}" data-d="1" aria-label="${esc(p.name)}: gain 1 life (hold for 10)"></button>
+   <div class="name">${esc(p.name)}</div><div class="flag" hidden></div>
+   <div class="mid"><div class="delta"></div><div class="life"></div><div class="chips"></div></div>
+   <div class="tools"><button data-act="cd" data-i="${i}" aria-label="${esc(p.name)}: commander damage">${IC.cd}</button><button data-act="ctr" data-i="${i}" aria-label="${esc(p.name)}: poison and other counters">${IC.ctr}</button><button data-act="set" data-i="${i}" aria-label="Edit ${esc(p.name)}">${IC.set}</button></div>
+  </div></section>`}).join('');
+ G.players.forEach((p,i)=>upd(i));placeMenu()}
+function outWhy(p){if(p.life<=0)return'Out of life';if(p.poison>=10)return'10 poison';if(Object.values(p.cd).some(v=>v>=21))return'21 commander damage';return''}
+function upd(i){const p=G.players[i],el=document.querySelector(`.pl[data-i="${i}"]`);if(!el)return;
+ el.querySelector('.life').textContent=fmtN(p.life);
+ const cdMax=Math.max(0,...Object.values(p.cd)),why=outWhy(p),c=[];
+ if(why)c.push(`<span class="dead">☠ ${why}</span>`);
+ if(G.monarch==p.id)c.push('<span>👑 Monarch</span>');if(G.initiative==p.id)c.push('<span>🏰 Initiative</span>');
+ if(p.poison&&p.poison<10)c.push(`<span>☠ ${p.poison}</span>`);if(cdMax&&cdMax<21)c.push(`<span>⚔ ${cdMax}</span>`);
+ if(p.tax[0]||p.tax[1])c.push(`<span>Tax +${p.tax[0]*2}${p.cmds.length>1?' / +'+p.tax[1]*2:''}</span>`);
+ if(p.energy)c.push(`<span>⚡ ${p.energy}</span>`);if(p.exp)c.push(`<span>✦ ${p.exp}</span>`);if(p.rad)c.push(`<span>☢ ${p.rad}</span>`);
+ el.querySelector('.chips').innerHTML=c.join('');el.classList.toggle('out',!!why);
+ el.setAttribute('aria-label',`${p.name}: ${p.life} life${why?', '+why:''}`)}
+function bump(i,d){const s=D[i]=D[i]||{v:0};s.v+=d;clearTimeout(s.t);const el=document.querySelector(`.pl[data-i="${i}"] .delta`);
+ if(el){el.textContent=s.v?(s.v>0?'+':'−')+Math.abs(s.v):'';el.classList.toggle('on',!!s.v)}
+ s.t=setTimeout(()=>{s.v=0;if(el)el.classList.remove('on')},1800)}
+function placeMenu(){const g=$('game').getBoundingClientRect(),cs=getComputedStyle($('game')),pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight),Ly=lay();
+ $('menuBtn').style.top=(g.top+pt+(g.height-pt-pb)*Ly.m/100)+'px';$('menuBtn').style.left=(g.left+pl+(g.width-pl-pr)*(Ly.x??50)/100)+'px'}
+function sizes(){const s=document.documentElement.style;s.setProperty('--W',innerWidth+'px');s.setProperty('--H',innerHeight+'px');if(G&&!$('game').hidden)placeMenu()}
+addEventListener('resize',sizes);
+
+/* ---------- changes, history and undo ---------- */
+function snap(k){const now=Date.now();if(k==lastSnap.k&&now-lastSnap.t<1800){lastSnap.t=now;return}lastSnap={t:now,k};
+ undo.push(JSON.stringify({players:G.players,monarch:G.monarch,initiative:G.initiative,n:G.log.length,last:G.log[G.log.length-1]||null}));if(undo.length>120)undo.shift()}
+function doUndo(){const s=undo.pop();if(!s)return;const o=JSON.parse(s);G.players=o.players;G.monarch=o.monarch;G.initiative=o.initiative;G.log.length=Math.min(G.log.length,o.n);if(o.last&&o.n)G.log[o.n-1]=o.last;lastSnap={t:0,k:''};save();render()}
+function logIt(i,k,a,b,x){const now=Date.now(),id=G.players[i].id,l=G.log[G.log.length-1];
+ if(l&&l.p==id&&l.k==k&&l.x==x&&now-l.u<4000){l.b=b;l.u=now;if(l.a==l.b)G.log.pop();return}
+ G.log.push({t:now,u:now,p:id,k,a,b,x});if(G.log.length>600)G.log.splice(0,G.log.length-600)}
+function stepLife(i,d){const p=G.players[i];snap('life'+i);const a=p.life;p.life+=d;bump(i,d);logIt(i,'life',a,p.life);save();upd(i)}
+function stepCd(i,key,d){const p=G.players[i],a=p.cd[key]||0,b=Math.max(0,a+d);if(a==b)return;snap('cd'+i+key);p.cd[key]=b;logIt(i,'cd',a,b,key);
+ if(G.cdLife){p.life-=b-a;bump(i,-(b-a))}save();upd(i);updCd()}
+function stepCtr(i,c,d){const p=G.players[i],get=()=>c.startsWith('tax')?p.tax[+c[3]]:p[c],a=get(),b=Math.max(0,a+d);if(a==b)return;snap(c+i);
+ if(c.startsWith('tax'))p.tax[+c[3]]=b;else p[c]=b;logIt(i,c,a,b);save();upd(i);updCtr()}
+function crown(i,k){snap(k+i);G[k]=G[k]==G.players[i].id?null:G.players[i].id;save();G.players.forEach((p,j)=>upd(j));updCtr()}
+
+// Taps: a quick tap is one step; holding repeats (10 life at a time for totals, 1 at a time for everything else).
+const PR=new Map();
+function act(b,long){const i=+b.dataset.i,d=+b.dataset.d,k=b.dataset.k;if(k=='life')stepLife(i,d*(long?10:1));else if(k=='cd')stepCd(i,b.dataset.s,d);else stepCtr(i,b.dataset.c,d)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b||e.button>0)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}b.classList.add('down');
+ const st={b,long:0};st.t=setTimeout(function rep(){st.long++;act(b,true);st.t=setTimeout(rep,b.dataset.k=='life'?600:130)},450);PR.set(e.pointerId,st)});
+const endPress=e=>{const st=PR.get(e.pointerId);if(!st)return;PR.delete(e.pointerId);clearTimeout(st.t);st.b.classList.remove('down');if(!st.long&&e.type=='pointerup')act(st.b,false)};
+document.addEventListener('pointerup',endPress);document.addEventListener('pointercancel',endPress);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&e.detail===0)act(b,false)});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
+
+/* ---------- sheets ---------- */
+function openSheet(o,html){SH=o;const s=$('sheet'),r=o.i!=null&&o.turn?rotOf(o.i):0;s.className='sheet'+(r%180?' side':'')+(o.modal?' modal':'');s.style.setProperty('--r',r+'deg');s.innerHTML=html;s.hidden=false;$('menuBtn').hidden=true;s.scrollTop=0}
+function closeSheet(){SH=null;$('sheet').hidden=true;$('sheet').innerHTML='';if(G&&!$('game').hidden)$('menuBtn').hidden=false}
+$('sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===$('sheet')&&SH?.modal)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&SH)closeSheet()});
+$('game').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.i;({cd:openCd,ctr:openCtr,set:openSet})[b.dataset.act](i)});
+
+// commander damage, turned to face the player taking it
+function cdSrc(i){const out=[];G.players.forEach((q,j)=>{if(j==i)return;(q.cmds.length?q.cmds:[{n:''}]).forEach((c,ci)=>out.push({q,c,key:q.id+':'+ci}))});return out}
+function openCd(i){const me=G.players[i];
+ openSheet({t:'cd',i,turn:1},`<header><h2>Commander damage to ${esc(me.name)}</h2><button class="btn pri" data-close>Done</button></header>
+ <p class="hint">Right side adds damage from that commander, left side takes it back; hold to keep counting. 21 from one commander is lethal.</p>
+ <div class="cdg">${cdSrc(i).map(s=>{const a=okU(s.c.art),lt=!a&&lum(col(s.q.colour))>.4;return `<div class="cdt" data-key="${s.key}" style="--pc:${col(s.q.colour)};--tc:${lt?'#1a140e':'#fff'}">
+  ${a?`<div class="art"><i style="background-image:${bgU(a)}"></i></div>`:''}
+  <button class="tap minus" data-k="cd" data-i="${i}" data-s="${s.key}" data-d="-1" aria-label="Take back 1 damage from ${esc(s.q.name)}${s.c.n?' ('+esc(s.c.n)+')':''}"></button>
+  <button class="tap plus" data-k="cd" data-i="${i}" data-s="${s.key}" data-d="1" aria-label="Add 1 damage from ${esc(s.q.name)}${s.c.n?' ('+esc(s.c.n)+')':''}"></button>
+  <div class="mid"><small>${esc(s.q.name)}</small>${s.c.n?`<b>${esc(short(s.c.n))}</b>`:''}<span class="v"></span><em hidden>Lethal</em></div></div>`}).join('')}</div>
+ <label class="tog"><input type="checkbox" id="cdLife"${G.cdLife?' checked':''}> Take commander damage off ${esc(me.name)}'s life too</label>`);
+ $('cdLife').onchange=e=>{G.cdLife=e.target.checked;save()};updCd()}
+function updCd(){if(SH?.t!='cd')return;const me=G.players[SH.i];document.querySelectorAll('#sheet .cdt').forEach(t=>{const v=me.cd[t.dataset.key]||0;t.querySelector('.v').textContent=v;t.classList.toggle('lethal',v>=21);t.querySelector('em').hidden=v<21})}
+
+// poison, tax and the rest, also turned to face the player
+const CTR=[['poison','☠','Poison',''],['tax0','⌘','Commander tax','-'],['tax1','⌘','Partner tax','-'],['energy','⚡','Energy',''],['exp','✦','Experience',''],['rad','☢','Rad','']];
+function openCtr(i){const p=G.players[i];
+ openSheet({t:'ctr',i,turn:1},`<header><h2>${esc(p.name)}'s counters</h2><button class="btn pri" data-close>Done</button></header>
+ <div class="ctrs">${CTR.filter(c=>c[0]!='tax1'||p.cmds.length>1).map(([k,ic,t,s])=>`<div class="ctr"><span class="ic" aria-hidden="true">${ic}</span><div><b>${t}</b>${s?`<small data-s="${k}"></small>`:''}</div>
+  <button class="pm" data-k="ctr" data-i="${i}" data-c="${k}" data-d="-1" aria-label="${t}: take away 1">−</button><span class="v" data-v="${k}">0</span><button class="pm" data-k="ctr" data-i="${i}" data-c="${k}" data-d="1" aria-label="${t}: add 1">+</button></div>`).join('')}</div>
+ <div class="seg"><button class="btn" data-crown="monarch">👑 Monarch</button><button class="btn" data-crown="initiative">🏰 Initiative</button><button class="btn" data-go="cd">⚔ Commander damage</button></div>`);
+ $('sheet').querySelectorAll('[data-crown]').forEach(b=>b.onclick=()=>crown(i,b.dataset.crown));$('sheet').querySelector('[data-go]').onclick=()=>openCd(i);updCtr()}
+function updCtr(){if(SH?.t!='ctr')return;const p=G.players[SH.i];
+ $('sheet').querySelectorAll('[data-v]').forEach(v=>{const k=v.dataset.v;v.textContent=k.startsWith('tax')?p.tax[+k[3]]:p[k]});
+ for(const t of [0,1]){const s=$('sheet').querySelector(`[data-s="tax${t}"]`);if(s)s.textContent=p.tax[t]?`cast ${p.tax[t]}× · +{${p.tax[t]*2}}`:''}
+ $('sheet').querySelectorAll('[data-crown]').forEach(b=>{const on=G[b.dataset.crown]==p.id;b.setAttribute('aria-pressed',on);b.textContent=(b.dataset.crown=='monarch'?'👑 Monarch':'🏰 Initiative')+(on?' ✓':'')})}
+
+/* ---------- player settings: name, commander art, colour, facing ---------- */
+const scry=async path=>{const r=await fetch('https://api.scryfall.com'+path,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error(r.status);return r.json()};
+const artOf=c=>{const f=c.image_uris||c.card_faces?.[0]?.image_uris||{};return /^https:\/\//.test(f.art_crop||'')?f.art_crop:''};
+const cardOf=c=>({n:c.name.split(' // ')[0],art:artOf(c),ci:(c.color_identity||[]).join('')});
+function myDecks(){const S=load('deckforge.v1');if(!S?.decks?.length)return[];
+ return S.decks.filter(d=>d.cmds?.length).map(d=>({name:d.name,cmds:d.cmds.slice(0,2).map(k=>{const m=S.meta?.[k]||{},a=S.art?.[k]?.u||String(m.img||'').replace('/normal/','/art_crop/');return{n:m.n||k,art:/^https:\/\/cards\.scryfall\.io\//.test(a)?a:'',ci:m.ci||''}})}))}
+function remember(c){recent=[{...c},...recent.filter(r=>r.n!=c.n)].slice(0,16);store(RKEY,recent)}
+let SET=null,acT=0;
+function openSet(i,keep){if(!keep)SET={i,slot:G.players[i].cmds.length?null:0,q:'',res:[],arts:null,busy:'',err:''};drawSet()}
+function drawSet(){const i=SET.i,p=G.players[i],r=rotOf(i),decks=myDecks(),rec=recent.filter(c=>!p.cmds.some(x=>x.n==c.n)).slice(0,10);
+ const slot=(c,k)=>c?`<div class="slot"><div class="th" style="background-image:${bgU(c.art)}"></div><div><b>${esc(c.n)}</b><div class="stat">${k?'Partner or background':'Commander'}</div>
+   <div class="acts"><button class="btn" data-s-art="${k}">Other art</button><button class="btn" data-s-pick="${k}">Change</button><button class="btn" data-s-del="${k}">Remove</button></div></div></div>`:'';
+ const searching=SET.slot!=null;
+ openSheet({t:'set',i},`<div class="wrap"><header style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;font-size:24px;color:var(--brass)">Edit player</h2><button class="btn pri" data-close>Done</button></header>
+ <label class="stat">Name<input id="pName" maxlength="24" value="${esc(p.name)}" autocomplete="off"></label>
+ <h3>Commander</h3>
+ <div class="slots">${slot(p.cmds[0],0)}${slot(p.cmds[1],1)}${p.cmds.length==1&&!searching?'<button class="btn" data-s-pick="1">+ Add a partner or background</button>':''}</div>
+ ${SET.arts?`<h4>Pick the art for ${esc(p.cmds[SET.arts.k]?.n)}</h4>${SET.arts.list?`<div class="arts">${SET.arts.list.map((a,j)=>`<button data-art="${j}" aria-pressed="${a.u==p.cmds[SET.arts.k]?.art}"><i style="background-image:${bgU(a.u)}"></i>${esc(a.set)}${a.by?' · '+esc(a.by):''}</button>`).join('')}</div>`:`<p class="hint">${esc(SET.busy||SET.err)}</p>`}<button class="btn" data-arts-close>Close art picker</button>`:''}
+ ${searching?`<label class="stat">${SET.slot?'Search for the partner or background':'Search Scryfall for a commander'}<input id="q" value="${esc(SET.q)}" placeholder="e.g. Atraxa" autocomplete="off" enterkeyhint="search"></label>
+  <div id="res">${SET.err?`<p class="hint">${esc(SET.err)}</p>`:SET.busy?`<p class="hint">${esc(SET.busy)}</p>`:SET.res.map(n=>`<button data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  ${p.cmds.length?'<button class="btn" data-s-cancel>Cancel search</button>':''}`:''}
+ ${decks.length?`<h4>Your Deckforge decks</h4><div class="chiprow">${decks.map((d,j)=>`<button class="qk" data-deck="${j}"><i style="background-image:${bgU(d.cmds[0].art)}"></i><span>${esc(d.name)}</span></button>`).join('')}</div>`:''}
+ ${rec.length?`<h4>Recently used</h4><div class="chiprow">${rec.map((c,j)=>`<button class="qk" data-rec="${esc(c.n)}"><i style="background-image:${bgU(c.art)}"></i><span>${esc(c.n)}</span></button>`).join('')}</div>`:''}
+ <h3>Background</h3>
+ <div class="seg"><button class="btn" data-bg="art" aria-pressed="${p.bg=='art'}"${p.cmds.some(c=>okU(c.art))?'':' disabled'}>Commander art</button><button class="btn" data-bg="colour" aria-pressed="${p.bg!='art'}">Colour</button></div>
+ <div class="sw" role="group" aria-label="Colour">${SWATCH.map(([n,h])=>`<button data-col="${h}" style="background:${h}" aria-label="${n}" aria-pressed="${p.bg!='art'&&col(p.colour).toLowerCase()==h}"></button>`).join('')}<label aria-label="Pick any colour"><input type="color" id="pCol" value="${col(p.colour)}"></label></div>
+ <h3>Facing</h3><p class="hint">${esc(p.name)}'s total faces ${FACE[r]}${p.rot!=null?' (changed from the seating plan)':''}.</p>
+ <div class="seg"><button class="btn" data-turn="-90">⟲ Turn left</button><button class="btn" data-turn="90">Turn right ⟳</button>${p.rot!=null?'<button class="btn" data-turn="0">Reset</button>':''}</div></div>`);
+ const s=$('sheet');
+ $('pName').oninput=e=>{p.name=e.target.value.slice(0,24)||'Player '+(i+1);save();render()};
+ const q=$('q');if(q){q.oninput=e=>{SET.q=e.target.value;clearTimeout(acT);acT=setTimeout(search,250)};q.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();const n=SET.res[0]||SET.q.trim();if(n)pick(n)}};if(SET.focus){q.focus();q.setSelectionRange(q.value.length,q.value.length);SET.focus=0}}
+ s.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>pick(b.dataset.name));
+ s.querySelectorAll('[data-s-pick]').forEach(b=>b.onclick=()=>{SET.slot=+b.dataset.sPick;SET.q='';SET.res=[];SET.err='';SET.arts=null;SET.focus=1;drawSet()});
+ s.querySelectorAll('[data-s-del]').forEach(b=>b.onclick=()=>{p.cmds.splice(+b.dataset.sDel,1);if(!p.cmds.some(c=>c.art))p.bg='colour';if(!p.cmds.length)SET.slot=0;SET.arts=null;save();render();drawSet()});
+ s.querySelectorAll('[data-s-art]').forEach(b=>b.onclick=()=>arts(+b.dataset.sArt));
+ s.querySelector('[data-s-cancel]')?.addEventListener('click',()=>{SET.slot=null;SET.err='';drawSet()});
+ s.querySelector('[data-arts-close]')?.addEventListener('click',()=>{SET.arts=null;drawSet()});
+ s.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{const a=SET.arts.list[+b.dataset.art],c=p.cmds[SET.arts.k];if(!c)return;c.art=a.u;p.bg='art';remember(c);save();render();drawSet()});
+ s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>setCmds(decks[+b.dataset.deck].cmds));
+ s.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const c=recent.find(x=>x.n==b.dataset.rec);if(!c)return;const k=SET.slot??0;p.cmds[Math.min(k,p.cmds.length)]={...c};if(c.art)p.bg='art';SET.slot=null;remember(c);save();render();drawSet()});
+ s.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{p.bg=b.dataset.bg;save();render();drawSet()});
+ s.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{p.colour=b.dataset.col;p.bg='colour';save();render();drawSet()});
+ $('pCol').oninput=e=>{p.colour=e.target.value;p.bg='colour';save();render()};$('pCol').onchange=()=>drawSet();
+ s.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{const t=+b.dataset.turn;p.rot=t?((rotOf(i)+t)%360+360)%360:null;if(p.rot===lay().rot[i])p.rot=null;save();render();drawSet()})}
+async function search(){const q=SET.q.trim();if(q.length<2){SET.res=[];SET.err='';refreshRes();return}
+ try{const j=await scry('/cards/autocomplete?q='+encodeURIComponent(q));if(SET.q.trim()!=q)return;SET.res=(j.data||[]).slice(0,12);SET.err=SET.res.length?'':'No cards called that on Scryfall.'}catch(e){SET.res=[];SET.err="Couldn't reach Scryfall. Check your connection, or pick from your decks or recent commanders."}refreshRes()}
+function refreshRes(){if(SH?.t!='set')return;const r=$('res');if(!r)return;r.innerHTML=SET.err?`<p class="hint">${esc(SET.err)}</p>`:SET.res.map(n=>`<button data-name="${esc(n)}">${esc(n)}</button>`).join('');r.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>pick(b.dataset.name))}
+async function pick(n){const p=G.players[SET.i],k=Math.min(SET.slot??0,p.cmds.length);SET.busy='Fetching '+n+'…';SET.err='';refreshRes();
+ try{const c=cardOf(await scry('/cards/named?exact='+encodeURIComponent(n)));p.cmds[k]=c;if(c.art)p.bg='art';remember(c);SET.slot=null;SET.q='';SET.res=[];SET.busy='';save();render();drawSet()}
+ catch(e){SET.busy='';SET.err="Couldn't fetch that card from Scryfall.";refreshRes()}}
+async function setCmds(cs){const p=G.players[SET.i];p.cmds=cs.map(c=>({...c}));SET.slot=null;SET.arts=null;
+ for(const c of p.cmds)if(!c.art){try{Object.assign(c,cardOf(await scry('/cards/named?exact='+encodeURIComponent(c.n))))}catch(e){}}
+ if(p.cmds.some(c=>c.art))p.bg='art';p.cmds.forEach(remember);save();render();if(SH?.t=='set')drawSet()}
+async function arts(k){const c=G.players[SET.i].cmds[k];if(!c)return;SET.arts={k,list:null};SET.busy='Finding every printing of '+c.n+'…';SET.err='';SET.slot=null;drawSet();
+ try{const j=await scry('/cards/search?unique=art&order=released&dir=asc&q='+encodeURIComponent('!"'+c.n.replace(/"/g,'')+'"'));
+  SET.arts.list=(j.data||[]).map(x=>({u:artOf(x),set:x.set_name||'',by:x.artist||x.card_faces?.[0]?.artist||''})).filter(a=>a.u)}
+ catch(e){SET.err="Couldn't reach Scryfall for other art."}SET.busy='';if(SH?.t=='set'&&SET.arts)drawSet()}
+
+/* ---------- menu, first player, dice, history ---------- */
+const since=t=>{const s=Math.floor((Date.now()-t)/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const canFull=!!document.documentElement.requestFullscreen&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone;
+let menuT=0,newArm=0;
+function openMenu(){newArm=0;const w='wakeLock' in navigator;
+ openSheet({t:'menu',modal:1},`<div class="box" role="dialog" aria-label="Menu"><header><h2>Life counter</h2><button class="btn" data-close>Close</button></header>
+ <div class="stat">Game time <b id="gTime">${since(G.started)}</b> · ${G.players.length} players · started on ${G.life}</div>
+ <div class="mgrid">
+  <button class="btn" data-m="undo"${undo.length?'':' disabled'}>↶ Undo</button>
+  <button class="btn" data-m="first">Who goes first?</button>
+  <button class="btn" data-m="d20">Roll a d20 each</button>
+  <button class="btn" data-m="dice">Dice and coin</button>
+  <button class="btn" data-m="hist">History</button>
+  <button class="btn" data-m="new">New game</button>
+  <button class="btn" data-m="setup">Players and seating</button>
+  ${w?`<button class="btn" data-m="wake" aria-pressed="${!!G.wake}">${G.wake?'Screen stays on':'Screen can sleep'}</button>`:''}
+  ${canFull?'<button class="btn" data-m="full">Full screen</button>':''}
+  <a class="btn" href="./">⚗ Deckforge</a>
+ </div></div>`);
+ clearInterval(menuT);menuT=setInterval(()=>{const t=$('gTime');if(t)t.textContent=since(G.started);else clearInterval(menuT)},1000);
+ $('sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>menuAct(b.dataset.m,b))}
+function menuAct(m,b){
+ if(m=='undo'){doUndo();openMenu()}
+ else if(m=='first'){closeSheet();whoFirst()}
+ else if(m=='d20'){closeSheet();d20Each()}
+ else if(m=='dice')openDice();
+ else if(m=='hist')openHist();
+ else if(m=='new'){if(!newArm){newArm=1;b.classList.add('arm');b.textContent='Tap again to reset';setTimeout(()=>{if(b.isConnected){newArm=0;b.classList.remove('arm');b.textContent='New game'}},3000);return}
+  snap('new');G.players.forEach(p=>fresh(p));G.monarch=G.initiative=null;G.log=[];G.started=Date.now();save();closeSheet();render()}
+ else if(m=='setup'){closeSheet();showSetup()}
+ else if(m=='wake'){G.wake=!G.wake;save();if(G.wake)wake();else WL?.release();openMenu()}
+ else if(m=='full'){document.documentElement.requestFullscreen?.().catch(()=>{});closeSheet()}}
+function flag(i,text,ms){const f=document.querySelector(`.pl[data-i="${i}"] .flag`);if(!f)return;f.textContent=text;f.hidden=false;clearTimeout(f._t);f._t=setTimeout(()=>f.hidden=true,ms)}
+let spin=0;
+async function whoFirst(){if(spin)return;spin=1;const n=G.players.length,win=rnd(n),steps=n*2+win+1,pls=[...document.querySelectorAll('.pl')];
+ for(let s=0;s<steps;s++){pls.forEach((p,j)=>p.classList.toggle('hl',j==s%n));await new Promise(r=>setTimeout(r,70+190*(s/steps)**2))}
+ flag(win,'Goes first!',5000);setTimeout(()=>pls[win]?.classList.remove('hl'),5000);spin=0}
+function d20Each(){const r=G.players.map(()=>1+rnd(20)),top=Math.max(...r),tie=r.filter(x=>x==top).length>1;
+ document.querySelectorAll('.pl').forEach((p,j)=>{p.classList.toggle('hl',r[j]==top);flag(j,`d20: ${r[j]}${r[j]==top?(tie?' · tie':' · highest'):''}`,6000)});
+ setTimeout(()=>document.querySelectorAll('.pl').forEach(p=>p.classList.remove('hl')),6000)}
+function openDice(){openSheet({t:'dice',modal:1},`<div class="box" role="dialog" aria-label="Dice and coin"><header><h2>Dice and coin</h2><button class="btn" data-close>Close</button></header>
+ <div class="die" id="die" aria-live="polite">?</div><div class="stat" id="dieWhat" style="text-align:center">Pick a die</div>
+ <div class="seg"><button class="btn" data-die="6">d6</button><button class="btn" data-die="20">d20</button><button class="btn" data-die="2">Coin</button></div><button class="btn" data-m2="back">Back to menu</button></div>`);
+ $('sheet').querySelectorAll('[data-die]').forEach(b=>b.onclick=()=>roll(+b.dataset.die));$('sheet').querySelector('[data-m2]').onclick=openMenu}
+function roll(n){const face=v=>n==2?(v?'Heads':'Tails'):String(v+1),el=$('die'),end=rnd(n);let k=0;el.style.fontSize=n==2?'64px':'';$('dieWhat').textContent=n==2?'Coin flip':'d'+n;
+ const t=setInterval(()=>{el.textContent=face(rnd(n));if(++k>9){clearInterval(t);el.textContent=face(end)}},55)}
+function openHist(){const who=id=>G.players.find(p=>p.id==id)?.name||'A player',src=key=>{const [id,ci]=key.split(':'),q=G.players.find(p=>p.id==id);return q?q.name+(q.cmds[ci]?.n?' ('+short(q.cmds[ci].n)+')':''):'an opponent'};
+ const NM={poison:'poison',tax0:'commander tax',tax1:'partner tax',energy:'energy',exp:'experience',rad:'rad'};
+ const line=l=>{const d=l.b-l.a,s=(d>0?'+':'−')+Math.abs(d);
+  if(l.k=='life')return`<b>${esc(who(l.p))}</b> ${l.a} → ${l.b} (${s})`;
+  if(l.k=='cd')return`<b>${esc(who(l.p))}</b> ${d>0?'took':'had'} ${Math.abs(d)} commander damage ${d>0?'from':'taken back from'} ${esc(src(l.x))} (now ${l.b})`;
+  return`<b>${esc(who(l.p))}</b> ${NM[l.k]||l.k} ${l.a} → ${l.b}`};
+ const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ openSheet({t:'hist'},`<div class="wrap"><header style="display:flex;align-items:center;gap:10px"><h2 style="flex:1;font-size:24px;color:var(--brass)">History</h2><button class="btn" data-m2="back">Menu</button><button class="btn pri" data-close>Done</button></header>
+ ${G.log.length?`<ol class="hist">${G.log.slice().reverse().map(l=>`<li><time>${tm(l.t)}</time>${line(l)}</li>`).join('')}</ol>`:'<p class="hint">Nothing yet. Every change to a total, commander damage or a counter shows up here.</p>'}</div>`);
+ $('sheet').querySelector('[data-m2]').onclick=openMenu}
+$('menuBtn').addEventListener('click',openMenu);
+
+/* ---------- setup ---------- */
+let SU=null;
+function showSetup(){SU=SU||{n:G?.n||4,life:G?.life||40,layout:G?.layout||'sides',keep:true};$('game').hidden=true;$('menuBtn').hidden=true;drawSetup();$('setup').hidden=false;WL?.release()}
+function drawSetup(){const lays=L[SU.n];if(!lays[SU.layout])SU.layout=Object.keys(lays)[0];
+ $('setup').innerHTML=`<div class="wrap"><header class="brand">${FLASK}<h1>Life counter</h1></header>
+ <p class="hint">Tap the right side of a total to gain life and the left side to lose it; hold to change it by 10. Each player's panel has buttons for commander damage, counters, and a name, commander art or colour.</p>
+ <h3>Players</h3><div class="seg" role="group" aria-label="Players">${[2,3,4,5,6].map(n=>`<button class="btn" data-n="${n}" aria-pressed="${SU.n==n}">${n}</button>`).join('')}</div>
+ <h3>Starting life</h3><div class="seg" role="group" aria-label="Starting life">${[40,30,25,20].map(n=>`<button class="btn" data-l="${n}" aria-pressed="${SU.life==n}">${n}</button>`).join('')}<input id="sLife" type="number" inputmode="numeric" min="1" max="999" placeholder="Other" aria-label="Other starting life" value="${[40,30,25,20].includes(SU.life)?'':SU.life}"></div>
+ <h3>Seating</h3><p class="hint">Lay the phone flat in portrait between you. Each total faces the side its player sits on.</p>
+ <div class="lays">${Object.entries(lays).map(([k,v])=>`<button class="lay" data-lay="${k}" aria-pressed="${SU.layout==k}"><div class="pv" style="grid-template-areas:${esc(v.a)};grid-template-columns:${v.c};grid-template-rows:${v.r}">${v.rot.map((r,i)=>`<i style="grid-area:${SEATS[i]}"><b style="transform:rotate(${r}deg)">${i+1}</b></i>`).join('')}</div><span>${v.t}</span></button>`).join('')}</div>
+ ${G?`<label class="tog"><input type="checkbox" id="sKeep"${SU.keep?' checked':''}> Keep names, commanders and colours from the last game</label>`:''}
+ <button class="btn pri big" id="sGo">Start game</button>
+ ${G?'<button class="btn" id="sBack">Back to the current game</button>':''}
+ <a class="btn" href="./">⚗ Back to Deckforge</a></div>`;
+ const s=$('setup');
+ s.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SU.n=+b.dataset.n;drawSetup()});
+ s.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{SU.life=+b.dataset.l;drawSetup()});
+ $('sLife').oninput=e=>{const v=parseInt(e.target.value);if(v>0&&v<1000){SU.life=v;s.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',false))}};
+ s.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{SU.layout=b.dataset.lay;drawSetup()});
+ $('sKeep')?.addEventListener('change',e=>SU.keep=e.target.checked);
+ $('sGo').onclick=start;$('sBack')?.addEventListener('click',showGame)}
+function start(){const prev=SU.keep&&G?G.players:[];
+ G={v:1,n:SU.n,life:SU.life,layout:SU.layout,monarch:null,initiative:null,started:Date.now(),log:[],cdLife:G?.cdLife??true,wake:G?.wake??true,
+  players:Array.from({length:SU.n},(_,i)=>{const o=prev[i];return fresh({id:i+1,name:o?.name||'Player '+(i+1),colour:o?.colour||DEF[i],bg:o?.bg||'colour',cmds:o?.cmds?.map(c=>({...c}))||[],rot:null},SU.life)})};
+ undo=[];lastSnap={t:0,k:''};store(KEY,G);showGame()}
+function showGame(){$('setup').hidden=true;$('game').hidden=false;$('menuBtn').hidden=false;sizes();render();wake()}
+
+/* ---------- keep the screen awake during a game ---------- */
+async function wake(){if(!('wakeLock' in navigator)||!G?.wake||WL||document.visibilityState!='visible'||$('game').hidden)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')wake();else if(G)store(KEY,G)});
+
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+sizes();if(G)showGame();else showSetup();
+</script>
+</body></html>

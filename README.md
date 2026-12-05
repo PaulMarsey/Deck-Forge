@@ -21,6 +21,18 @@ Builds a Magic: The Gathering Commander deck from your ManaBox collection using 
 
 Everything is stored in your browser. Use **Copy backup** to move it between devices.
 
+## Life counter
+
+Press **Life counter** in the header (or long-press the installed app's icon on Android) for a Commander life counter, in `life.html`.
+
+- 2 to 6 players, starting on 40, 30, 25, 20 or any total, with two seating plans for each player count. Lay the phone flat in portrait and each total faces the side its player sits on; any panel can be turned to face another way
+- Tap the right side of a total to gain life and the left side to lose it; hold to change it by 10 at a time. A running +/− shows the change as you tap
+- Commander damage from every opponent's commander (partners counted separately), taken off life as you go, with 21 from one commander marked as lethal
+- Poison, commander tax (and partner tax), energy, experience and rad counters, plus the monarch and the initiative
+- Each player's background is their commander's art from Scryfall (search any card, pick any printing's art, and add a partner or background for a split picture) or one of 12 colours, or any colour. The commanders of your ManaBox decks in Deckforge are one tap away, along with recently used ones
+- Who goes first (random pick), a d20 roll for each player, a d6, d20 and coin flip, a history of every change, undo, and new game
+- Keeps the screen awake during a game, saves the game as you play so closing the app doesn't lose it, and works offline (commander art shows offline once it's been seen)
+
 ## Install as an app
 
 Deckforge is an installable web app: it opens in its own window, starts offline (card lookups and EDHREC still need a connection), and updates itself whenever a new version is pushed here.

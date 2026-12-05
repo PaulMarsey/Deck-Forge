@@ -195,7 +195,7 @@ summary{cursor:pointer}
 .ctile.zero{opacity:.55}.ctile b{font:24px 'IM Fell English SC',Georgia,serif;color:light-dark(#2b1a0a,#e9d2a6)}.ctile span{color:var(--mute);font-size:12px}
 .ctile.on,.ctile.on:hover:not(:disabled){border-color:var(--glow);box-shadow:0 0 10px light-dark(#2f7d2a40,#7dff6a55),inset 0 3px 0 var(--glow)}
 .cgrp{border-top:1px solid var(--line)}.cgrp>summary{padding:10px 2px;font-size:15px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.cgrp>summary b{color:var(--brass);font-weight:600}.cgrp[open]>summary{border-bottom:1px solid var(--line)}
-.inst{margin-top:10px}.inst:not(:has(:not([hidden]))){display:none}.top .ios{margin:0;font-size:14px;color:#e7d9bb}
+.inst{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.inst:not(:has(:not([hidden]))){display:none}.lifelink{text-decoration:none;gap:6px}.top .ios{margin:0;font-size:14px;color:#e7d9bb;flex-basis:100%}
 .opt{border:1px solid var(--line);border-radius:10px;padding:6px 12px 2px;margin:10px 0}.opt legend{font-size:14px;font-weight:600;padding:0 4px}
 .opt label{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:4px 0;min-height:32px;cursor:pointer}.opt input{width:auto;min-height:0;margin:4px 0 0;padding:0;accent-color:var(--brass);flex:none}.opt .hint{margin:4px 0 8px}
 .dcmd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.dcmd select{width:auto;max-width:100%;min-height:40px;padding:4px 8px}
@@ -244,7 +244,7 @@ summary{cursor:pointer}
 <rect x="697" y="226" width="10" height="29" rx="5" fill="#e8a23a" opacity=".85"/><rect x="715" y="236" width="10" height="19" rx="5" fill="#d33a2c" opacity=".85"/><rect x="733" y="214" width="10" height="41" rx="5" fill="#43c94f" opacity=".85"/>
 <ellipse cx="520" cy="268" rx="240" ry="20" fill="#7dff6a" opacity=".07" filter="url(#lab-bl)"/>
 </svg><h1>Deckforge</h1><p>Builds a Commander deck from your ManaBox collection using only copies that aren't already sleeved in another deck, so there's nothing to proxy or swap out. Paste any Moxfield or Archidekt list to see what you can pull and what to buy.</p><span class="badge" id="sbadge"><i></i><span>Checking Scryfall…</span></span>
-<div class="inst"><button id="install" hidden>Install Deckforge</button><p class="ios" id="iosHint" hidden>Install on iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div></header>
+<div class="inst"><a class="file lifelink" href="life.html">Life counter</a><button id="install" hidden>Install Deckforge</button><p class="ios" id="iosHint" hidden>Install on iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div></header>
 <main class="wrap">
 <section>
  <div class="panel"><h2><span class="n">1</span>Your collection</h2>
