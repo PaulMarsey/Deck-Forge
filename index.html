@@ -157,6 +157,16 @@ a{color:var(--glow)}input[type=range],input[type=checkbox]{accent-color:var(--br
 @media(prefers-reduced-motion:reduce){.bub,.flm,.bar i,.curve i{animation:none}.zap{animation:none;opacity:.75}}
 /* ---------- deck finder and build sheet ---------- */
 .mini{grid-template-columns:76px minmax(0,1fr) 44px}
+.fbox{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:6;margin:12px -6px 0;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 14px -10px #000a}
+@media(min-width:761px){.fbox{top:64px}}
+.fbox input{width:100%}
+.fsugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fsugg button{min-height:34px;padding:2px 11px;font-size:13px;border-radius:99px}
+.fsugg button.col{width:34px;padding:0;justify-content:center;font-weight:700;color:#111;text-shadow:none;border:2px solid #0004;box-shadow:none}
+.fsugg button.col[aria-pressed=true]{outline:3px solid var(--glow);outline-offset:1px}
+.fsugg button[aria-pressed=true]:not(.col){background:linear-gradient(180deg,#2c6b2a,#173f16);color:#efffe6;border-color:var(--glow)}
+#fCount{margin:6px 0 0}#fCount:empty{display:none}
+.arch button.hit{outline:2px solid var(--glow);outline-offset:1px}
 .fctl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
 @media(max-width:760px){.fctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fctl>:first-child,.fctl>:last-child{grid-column:1/-1}}
 .cpip{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:4px}.cpip i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px #0006}
@@ -427,6 +437,9 @@ html.dfi-on{overflow:hidden}
    <div><label for="fSort">Sort</label><select id="fSort"><option value="b">Fewest to buy</option><option value="p">Most of the deck owned</option><option value="r">Roles and synergy</option><option value="d">Most popular</option><option value="n">Name</option></select></div>
    <div><label for="fWho">Show</label><select id="fWho"><option value="">All</option><option value="own">Commander owned</option><option value="buy">Commander to buy</option></select></div>
    <div class="row" style="margin:0"><button id="fScan">Scan collection</button><button class="ghost" id="fStop" hidden>Stop</button></div></div>
+  <div class="fbox" id="fSearch" hidden><input type="search" id="fFind" placeholder="Search name, colour or archetype" aria-label="Search the deck finder by name, colour or archetype" aria-describedby="fCount" enterkeyhint="search" autocomplete="off" spellcheck="false"></div>
+  <div class="fsearch" id="fSearch2" hidden><div class="fsugg" id="fSugg" role="group" aria-label="Quick filters"></div>
+   <p class="stat" id="fCount" aria-live="polite"></p></div>
   <div id="fProg" hidden><div class="bar" style="margin-top:12px"><i id="fBar" style="width:0"></i></div></div>
   <p class="stat" id="fStat"></p><p class="stat" id="fInfo"></p>
   <div id="fList"></div></div>
@@ -760,8 +773,8 @@ const archCount=(cm,t)=>{const pool=archPool(),me=norm(cm.n),key=me+'|'+t.slug;i
  for(const p of pool){if(p.k==me||!sub(p.ci,ci))continue;if(p.tags.some(x=>a.tags.has(x))||[...p.roles].some(r=>a.roles.has(r))||(a.tribe&&(p.subs.includes(a.tribe)||p.chg)))n++}
  ACNT.set(key,n);return n};
 // Archetype chips: EDHREC's archetypes with how many of your free cards suit each; the best fit gets a star.
-const archChips=(cm,themes,f,{attr,sel=null,any=false,max=5})=>{if(!themes?.length)return'';const cs=themes.slice(0,max).map(t=>({t,n:archCount(cm,t,f)})),best=Math.max(...cs.map(c=>c.n));
- return`<div class="arch"><span class="pct">Archetypes</span>${any?`<button class="ghost${sel?'':' on'}" ${attr}="">Any</button>`:''}${cs.map(({t,n})=>`<button class="ghost${sel==t.slug?' on':''}${n&&n==best?' best':''}" ${attr}="${esc(t.slug)}" title="${(t.c||0).toLocaleString()} EDHREC decks · ${n} of your free cards suit it">${esc(t.v)}<b>${n}</b></button>`).join('')}</div>`};
+const archChips=(cm,themes,f,{attr,sel=null,any=false,max=5,hit=null})=>{if(!themes?.length)return'';const cs=themes.slice(0,max).map(t=>({t,n:archCount(cm,t,f)})),best=Math.max(...cs.map(c=>c.n));
+ return`<div class="arch"><span class="pct">Archetypes</span>${any?`<button class="ghost${sel?'':' on'}" ${attr}="">Any</button>`:''}${cs.map(({t,n})=>`<button class="ghost${sel==t.slug?' on':''}${n&&n==best?' best':''}${hit&&hit(t)?' hit':''}" ${attr}="${esc(t.slug)}" title="${(t.c||0).toLocaleString()} EDHREC decks · ${n} of your free cards suit it">${esc(t.v)}<b>${n}</b></button>`).join('')}</div>`};
 async function edhLoad(theme){const cm=S.meta[$('cmd').value];if(!cm){toast('Pick a commander first');return}
  $('edh').innerHTML='<p class="stat">Loading EDHREC…</p>';
  try{await edhFetch(cm.n,theme);edhTheme=theme||'';renderEdh();renderCmdArch();
@@ -954,24 +967,56 @@ const artBox=(k,{rank,ci,badge,big}={})=>{const a=S.art?.[k];return`<div class="
 const FSORT={b:(a,b)=>(a.noData-b.noData)||(a.need-b.need)||(b.have-a.have)||a.n.localeCompare(b.n),p:(a,b)=>(a.noData-b.noData)||(b.pct-a.pct)||(a.need-b.need),
  r:(a,b)=>b.sup.score-a.sup.score,d:(a,b)=>(b.decks||0)-(a.decks||0),n:(a,b)=>a.n.localeCompare(b.n)};
 function renderFinder(){const sc=S.scan,el=$('fList'),ok=sc?.v==2&&sc.rows?.length;$('fScan').textContent=ok?'Rescan':'Scan collection';
- if(!ok){el.innerHTML=`<p class="empty">${sc?.rows?.length?'The Deck finder now ranks every commander in your collection by cards to buy. Press Scan to update.':'Press Scan to rank every commander in your collection, from the fewest cards to buy to the most.'}</p>`;$('fInfo').textContent='';return}
- const nd=sc.rows.filter(r=>r.noData).length,FF=freeMap(),rows=finderRows();
+ if(!ok){$('fSearch').hidden=$('fSearch2').hidden=true;el.innerHTML=`<p class="empty">${sc?.rows?.length?'The Deck finder now ranks every commander in your collection by cards to buy. Press Scan to update.':'Press Scan to rank every commander in your collection, from the fewest cards to buy to the most.'}</p>`;$('fInfo').textContent='';return}
+ const nd=sc.rows.filter(r=>r.noData).length,FF=freeMap(),all=finderAll(),rank=new Map(all.map((r,i)=>[r.k,i+1])),rows=finderRows(),HT=findTests(FQ).filter(t=>!t.c),q=FQ.trim();
+ $('fSearch').hidden=$('fSearch2').hidden=false;renderFindSugg(sc);$('fCount').textContent=q?`${rows.length} of ${all.length} commanders match “${q}”`:'';
+ const hit=HT.length?t=>{const h=fold(t.v+' '+String(t.slug).replace(/-/g,' ')+' '+[...archOf(t).tags].join(' '));return HT.some(x=>x.alts.some(a=>h.includes(a)))}:null;
  $('fInfo').textContent=`${sc.rows.length} commanders checked on ${new Date(sc.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${sc.partial?' (stopped part-way)':''}${sc.blocked?' without EDHREC':''}${nd&&!sc.blocked?` · ${nd} with no EDHREC average deck are listed last`:''}. ${sc.stale?'Your collection or decks have changed since, so press Rescan to update.':'Rescan after importing a new export.'}`;
  el.innerHTML=rows.length?`<div class="sup">${rows.slice(0,fShow).map((r,i)=>{const rf=roleFrac(r.sup);
   const cl=r.own=='free'?'<span class="ok">Commander: free in your collection</span>':r.own=='lead'?`<span class="ok">Commander: in your ${esc(r.where.join(', '))} deck, free to move</span>`:r.own=='held'?`Commander: to buy${toGBP(r)?' · <span class="price">£'+toGBP(r).toFixed(2)+'</span>':''} (your copy is already in a deck)`:`Commander: to buy${toGBP(r)?' · <span class="price">£'+toGBP(r).toFixed(2)+'</span>':''} · <a href="${esc(cmLink(r.n))}">Cardmarket</a>`;
-  return`<div class="sc">${artBox(r.k,{rank:i+1,ci:r.ci,badge:r.noData?'No EDHREC data':`<b>${r.need}</b> to buy`})}<div class="hd"><div>${ck(r.k,r.n)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':r.noData?'No EDHREC average deck':''}</div></div></div>${archChips(S.meta[r.k]||{n:r.n,ci:r.ci},r.themes,FF,{attr:`data-ak="${esc(r.k)}" data-arch`})}
+  return`<div class="sc">${artBox(r.k,{rank:rank.get(r.k)||i+1,ci:r.ci,badge:r.noData?'No EDHREC data':`<b>${r.need}</b> to buy`})}<div class="hd"><div>${ck(r.k,r.n)}<div class="pct">${r.decks?r.decks.toLocaleString()+' decks on EDHREC':r.noData?'No EDHREC average deck':''}</div></div></div>${archChips(S.meta[r.k]||{n:r.n,ci:r.ci},r.themes,FF,{attr:`data-ak="${esc(r.k)}" data-arch`,hit})}
   ${r.noData?'':mbar('Owned',r.pct,`${r.have}/${r.tot}`)}${mbar('Roles',rf,perc(rf))}${mbar('Synergy',r.sup.syn/30,r.sup.syn)}
   <p class="pct">${cl}</p>${r.noData?'':`<p class="pct">You have ${r.have} of the ${r.tot} cards in EDHREC's average deck free. ${r.buy} to buy${r.need>r.buy?', plus the commander':''}.</p>`}
-  <div class="row"><button data-sheet="${esc(r.k)}">Build sheet</button></div></div>`}).join('')}</div>${rows.length>fShow?`<div class="row"><button class="ghost" id="fMore">Show all ${rows.length}</button></div>`:''}`:'<p class="empty">No commanders match that filter.</p>'
+  <div class="row"><button data-sheet="${esc(r.k)}">Build sheet</button></div></div>`}).join('')}</div>${rows.length>fShow?`<div class="row"><button class="ghost" id="fMore">Show all ${rows.length}</button></div>`:''}`:q?`<p class="empty">No commanders match “${esc(q)}”. Try part of a name, a colour such as green or Golgari, or an archetype such as tokens.</p>`:'<p class="empty">No commanders match that filter.</p>'
  if(LIVE&&!artBusy&&sc.rows.some(r=>!S.art?.[r.k]&&!artMiss.has(r.k)))setTimeout(()=>fetchArt(sc.rows.map(r=>r.n)))
- if(LIVE&&!themeBusy&&rows.slice(0,fShow).some(r=>!r.themes&&!r.noData&&!themeTried.has(r.k)))setTimeout(fillThemes)}
-const finderRows=()=>{const sc=S.scan,so=$('fSort').value,who=$('fWho').value;return sc.rows.filter(r=>who=='own'?r.own!='buy':who=='buy'?r.own=='buy':true).sort(FSORT[so]||FSORT.b)};
+ if(LIVE&&!themeBusy&&(findNeedsThemes()?sc.rows:rows.slice(0,fShow)).some(r=>!r.themes&&!r.noData&&!themeTried.has(r.k)))setTimeout(fillThemes)}
+const finderAll=()=>{const sc=S.scan,so=$('fSort').value,who=$('fWho').value;return sc.rows.filter(r=>who=='own'?r.own!='buy':who=='buy'?r.own=='buy':true).sort(FSORT[so]||FSORT.b)};
+/* ---------- deck finder search ---------- */
+// One box for a commander's name, a colour or an archetype. Every word has to match. Colour words match colour identity:
+// "green" = has green, "mono red" = only red, guild/shard/wedge names and letter codes ("Golgari", "Esper", "bg") = exactly those colours,
+// "colourless", "three colour". Other words match the name, the type line (creature types) or EDHREC's archetypes, including the
+// related words Deckforge links to each archetype, so "sacrifice" finds Aristocrats commanders.
+let FQ='';
+const GROUP={azorius:'WU',dimir:'UB',rakdos:'BR',gruul:'RG',selesnya:'GW',orzhov:'WB',izzet:'UR',golgari:'BG',boros:'RW',simic:'GU',bant:'GWU',esper:'WUB',grixis:'UBR',jund:'BRG',naya:'RGW',abzan:'WBG',jeskai:'URW',sultai:'BGU',mardu:'RWB',temur:'GUR',glint:'UBRG',dune:'BRGW',ink:'RGWU',witch:'GWUB',yore:'WUBR',wubrg:'WUBRG',rainbow:'WUBRG',domain:'WUBRG'};
+const CWORD={white:'W',blue:'U',black:'B',red:'R',green:'G'},NUMW={one:1,two:2,three:3,four:4,five:5};
+const ciKey=s=>[...new Set(String(s||'').toUpperCase().replace(/[^WUBRG]/g,''))].sort().join('');
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,'');
+function findTests(q){q=fold(q).replace(/\b(one|two|three|four|five|[1-5])[\s-]*colou?rs?\b/g,(m,n)=>' #'+(NUMW[n]||n)+' ').replace(/\bmono[\s-]+(?=white|blue|black|red|green)/g,'mono');
+ return q.split(/[\s,]+/).filter(Boolean).map(w=>{const ci=r=>ciKey(r.ci);
+  if(/^#[1-5]$/.test(w))return{w,c:1,f:r=>ci(r).length==+w[1]};
+  if(w=='colourless'||w=='colorless')return{w,c:1,f:r=>!ci(r)};
+  if(w=='mono')return{w,c:1,f:r=>ci(r).length<=1};
+  if(CWORD[w])return{w,c:1,f:r=>ci(r).includes(CWORD[w])};
+  const mo=w.match(/^mono(white|blue|black|red|green)$/);if(mo)return{w,c:1,f:r=>ci(r)==CWORD[mo[1]]};
+  if(GROUP[w]){const g=ciKey(GROUP[w]);return{w,c:1,f:r=>ci(r)==g}}
+  const code=/^[wubrg]{2,5}$/.test(w)&&new Set(w).size==w.length?ciKey(w):null,t=w.length>3?w.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):w;
+  const alts=[...new Set([w,t,TRIBE[w]].filter(Boolean))];
+  return{w,alts,f:(r,h)=>(code&&ci(r)==code)||alts.some(a=>h.includes(a))}})}
+// Everything a word can match for one commander: name, type line, and each archetype's name, slug and linked words.
+const hayOf=r=>{const m=S.meta[r.k]||{};return fold([r.n,m.t||'',...(r.themes||[]).flatMap(t=>{const a=archOf(t);return[t.v,String(t.slug).replace(/-/g,' '),...a.tags,...[...a.tags].map(x=>TLAB[x]||''),a.tribe||'']})].join(' | '))};
+const finderRows=()=>{const all=finderAll(),T=findTests(FQ);return T.length?all.filter(r=>{const h=hayOf(r);return T.every(t=>t.f(r,h))}):all};
+const findNeedsThemes=()=>findTests(FQ).some(t=>!t.c);
+function renderFindSugg(sc){const T=new Set(findTests(FQ).map(t=>t.w)),cnt={};
+ for(const r of sc.rows)for(const t of r.themes||[]){const k=fold(t.v);cnt[k]=cnt[k]||{v:t.v,n:0};cnt[k].n++}
+ const top=Object.entries(cnt).sort((a,b)=>b[1].n-a[1].n).slice(0,8),q=' '+fold(FQ).replace(/\s+/g,' ')+' ';
+ $('fSugg').innerHTML=[['white','W'],['blue','U'],['black','B'],['red','R'],['green','G']].map(([w,L])=>`<button class="col" data-fq="${w}" style="background:${COLS[L][1]}" aria-pressed="${T.has(w)}" aria-label="${COLS[L][0]}" title="${COLS[L][0]}">${L}</button>`).join('')+
+  top.map(([k,{v,n}])=>`<button class="ghost" data-fq="${esc(k)}" aria-pressed="${q.includes(' '+k+' ')}" title="${n} commander${n==1?'':'s'} in the list">${esc(v)}</button>`).join('')}
 // Results from scans saved before archetypes existed: fetch their archetypes from EDHREC's average decks, a few at a time.
 // Archetypes for listed commanders that don't have them yet (older scans, or after "Show all"): a few at a time, redrawing as they arrive.
 // Tries EDHREC's average deck, then the commander's own page. A network failure is retried on the next visit rather than in a loop.
 let themeBusy=false;const themeTried=new Set();
 async function fillThemes(){if(themeBusy||!S.scan?.rows)return;themeBusy=true;const st=$('fStat'),say=t=>{if(!$('fScan').disabled)st.textContent=t};
- try{for(;;){const list=finderRows().slice(0,fShow).filter(r=>!r.themes&&!r.noData&&!themeTried.has(r.k));if(!list.length)break;
+ try{for(;;){const list=(findNeedsThemes()?S.scan.rows:finderRows().slice(0,fShow)).filter(r=>!r.themes&&!r.noData&&!themeTried.has(r.k));if(!list.length)break;
    say(`Adding archetypes: ${list.length} commander${list.length==1?'':'s'} to go…`);
    for(const r of list.slice(0,6)){themeTried.add(r.k);const sl=slugOf(r.n);let th=null;
     try{if(!(sl in AVG)){await avgFetch(r.n,'');await sleep(150)}th=AVGT[sl]?.length?AVGT[sl]:null;
@@ -982,6 +1027,10 @@ async function fillThemes(){if(themeBusy||!S.scan?.rows)return;themeBusy=true;co
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ak]');if(b)openSheet(b.dataset.ak,b.dataset.arch)});
 $('fScan').addEventListener('click',scan);$('fStop').addEventListener('click',()=>{scanStop=true});
 for(const id of ['fSort','fWho'])$(id).addEventListener('input',()=>{fShow=24;renderFinder()});
+let fqT=0;$('fFind').addEventListener('input',e=>{clearTimeout(fqT);fqT=setTimeout(()=>{FQ=e.target.value;fShow=24;renderFinder()},120)});
+$('fFind').addEventListener('keydown',e=>{if(e.key=='Enter')e.target.blur()});
+$('fSugg').addEventListener('click',e=>{const b=e.target.closest('[data-fq]');if(!b)return;const w=b.dataset.fq,inp=$('fFind'),v=' '+fold(inp.value).replace(/\s+/g,' ')+' ';
+ inp.value=(v.includes(' '+w+' ')?v.replace(' '+w+' ',' '):v+w).replace(/\s+/g,' ').trim();FQ=inp.value;fShow=24;renderFinder()});
 $('fList').addEventListener('click',e=>{if(e.target.id=='fMore'){fShow=1e9;renderFinder()}});
 
 /* ---------- build sheet ---------- */
