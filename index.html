@@ -583,19 +583,28 @@ async function enrich(extra,quiet){const pool=extra||Object.values(S.col).map(c=
  $('enrich').disabled=false;$('stopE').hidden=true;detectCmds();save();renderAll()}
 
 /* ---------- builder ---------- */
+// Themes that feed each other: a card with a related theme gets half the credit of an exact match
+// (Blood Artist's drain suits a sacrifice commander; treasure suits artifacts).
+const REL={sacrifice:['drain','tokens'],tokens:['sacrifice','drain','combat'],drain:['sacrifice','lifegain'],lifegain:['drain'],graveyard:['mill','discard','sacrifice'],mill:['graveyard'],discard:['graveyard'],
+ artifacts:['treasure','equipment'],treasure:['artifacts'],equipment:['combat','artifacts'],combat:['equipment','tokens']};
 const sub=(a,b)=>[...a].every(x=>b.includes(x));
 const subtypes=t=>(t.split('—')[1]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
 function candidates(cm,br){const f=freeMap(),lm=leadMap(),pen=deckUse()=='cmd'?3:0,out=[];
  // With an archetype chosen, your cards that suit it get a boost so they go in first.
- const th=edhTheme?themesFor(cm).find(t=>t.slug==edhTheme)||{v:edhTheme.replace(/-/g,' '),slug:edhTheme}:null,AR=th?archOf(th):null;const ci=cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=subtypes(cm.t||'');
+ const th=edhTheme?themesFor(cm).find(t=>t.slug==edhTheme)||{v:edhTheme.replace(/-/g,' '),slug:edhTheme}:null,AR=th?archOf(th):null;const ci=cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),AT=AR?.tribe||'',E=curEdh(cm);
  const gcCap=br<=2?0:br==3?3:99;
  for(const k of Object.keys(f)){const m=S.meta[k];if(!m||!m.ok||m.legal===false||k==norm(cm.n)||BASICS.has(k))continue;if(!sub(m.ci||'',ci))continue;
   if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue;
-  const syn=(m.tags||[]).filter(x=>ctags.has(x)).length+(ctypes.some(x=>x.length>2&&subtypes(m.t||'').includes(x))?2:0);
-  const ro=m.roles||'';const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(AR&&fitsArch(m,AR)?2.5:0);
+  const mt=m.tags||[],ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))?.5:0;
+  const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0);
+  const ro=m.roles||'',cre=/creature/i.test(m.t||'')&&!/land/i.test(m.t||''),fit=!!(AR&&fitsArch(m,AR)),e=E?.cards[k];
+  // A creature that does nothing for this commander (no shared theme, no ramp/draw/removal, not in EDHREC's lists) is poor filler.
+  const idle=cre&&!syn&&!fit&&!e&&!ro?(E?1.5:1):0;
+  // With a creature-type archetype (Soldiers, Elves…) creatures of other types sink, unless EDHREC's players of that theme run them.
+  const offT=AT&&cre&&!ofTribe(m,AT)&&!(e&&e.syn>0)?2:0;const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT;
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
-  out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:!!(AR&&fitsArch(m,AR))})}
+  out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
 function makeDeck(ck,br,L,useBasics){const cm=S.meta[ck];const {list,gcCap}=candidates(cm,br);const ci=cm.ci||'';
  const pick=new Map();let gc=0;
@@ -619,7 +628,10 @@ function makeDeck(ck,br,L,useBasics){const cm=S.meta[ck];const {list,gcCap}=cand
  const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=deckUse()=='cmd';if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
  return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
-function build(){const ck=$('cmd').value;if(!S.meta[ck]){toast('Pick a commander');return}
+// EDHREC's lists are the best guide to what actually works with a commander, so the build fetches them first when it can
+// (for the chosen archetype too); without them it falls back to reading the cards' text.
+async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
+ if(LIVE&&!EDH[slugOf(cm.n)+(edhTheme?'/'+edhTheme:'')]){$('buildStat').textContent=`Checking EDHREC for ${cm.n}…`;try{await edhFetch(cm.n,edhTheme)}catch(x){}if($('cmd').value!=ck)return;if(EDH[slugOf(cm.n)]){renderEdh();renderCmdArch()}}
  built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked);render();if($('refine'))$('refine').hidden=false;
  $('buildStat').textContent=`Pool: ${built.pool} free cards in ${built.cm.ci||'colourless'} identity.`}
 async function refine(){if(!built)return;const sample=await claudeP;if(!sample){toast('Claude refine is unavailable in this view');return}
@@ -749,28 +761,34 @@ const ARCH=[[/token|go-?wide|squirrel/,'tokens'],[/aristocrat|sacrific/,'sacrifi
  [/flyer|flying/,'flying'],[/discard|wheel|madness/,'discard']];
 const AROLE=[[/control/,'XW'],[/ramp|big-mana|landfall/,'R'],[/card-draw|group-hug|wheel/,'D'],[/combo|tutor/,'T'],[/removal|stax/,'X']];
 const TRIBE={elves:'elf',wolves:'wolf',dwarves:'dwarf',faeries:'faerie',zombies:'zombie',sphinxes:'sphinx',foxes:'fox',merfolk:'merfolk',humans:'human',werewolves:'werewolf',slivers:'sliver',allies:'ally'};
+// Creature types a commander actually cares about: its own types that its rules text names. Caesar makes Soldier tokens, so Soldier
+// counts; he's also a Human but never mentions Humans, so Human doesn't. Plurals included (elf/elves, wolf/wolves).
+const typeRx=x=>new RegExp('\\b('+[x,x+'s',x+'es',...Object.keys(TRIBE).filter(p=>TRIBE[p]==x)].join('|')+')\\b','i');
+const tribesOf=cm=>subtypes(cm.t||'').filter(x=>x.length>2&&typeRx(x).test(cm.o||''));
+// A card belongs to a tribe if it is one, is a changeling, or its text names the type (lords, token makers: "Soldiers you control", "Soldier tokens").
+const ofTribe=(m,x)=>subtypes(m.t||'').includes(x)||/changeling/i.test(m.o||'')||typeRx(x).test(m.o||'');
 function archOf(t){const s=(t.slug+' '+t.v).toLowerCase(),tags=new Set(),roles=new Set();
  for(const [rx,v] of ARCH)if(rx.test(s))v.split(' ').forEach(x=>tags.add(x));
  for(const [rx,v] of AROLE)if(rx.test(s))[...v].forEach(x=>roles.add(x));
  const w=String(t.v).toLowerCase().trim(),tribe=!tags.size&&!roles.size&&!/\s/.test(w)?TRIBE[w]||w.replace(/ies$/,'y').replace(/s$/,''):'';
  return{t,tags,roles,tribe}}
-const fitsArch=(m,a)=>(m.tags||[]).some(x=>a.tags.has(x))||[...(m.roles||'')].some(r=>a.roles.has(r))||(!!a.tribe&&(subtypes(m.t||'').includes(a.tribe)||/changeling/i.test(m.o||'')));
+const fitsArch=(m,a)=>(m.tags||[]).some(x=>a.tags.has(x))||[...(m.roles||'')].some(r=>a.roles.has(r))||(!!a.tribe&&ofTribe(m,a.tribe));
 // Archetypes for a commander, from whichever EDHREC data is to hand.
 const themesFor=cm=>{const sl=slugOf(cm.n);return EDH[sl]?.themes?.length?EDH[sl].themes:AVGT[sl]||S.scan?.rows?.find(r=>r.k==norm(cm.n))?.themes||[]};
 // Your free cards that suit an archetype, best fit first: tag/role/creature-type match plus EDHREC's view when its archetype page is loaded.
 function archCards(cm,a,f=freeMap(),E=null){const ci=cm.ci||'',me=norm(cm.n),out=[],RL={R:'ramp',D:'draw',X:'removal',W:'wipe',T:'tutor'};
  for(const k in f){const m=S.meta[k];if(!m||!m.ok||m.legal===false||k==me||BASICS.has(k)||!sub(m.ci||'',ci))continue;
   const e=E?.cards[k],fit=fitsArch(m,a);if(!fit&&!(e&&e.syn>.1))continue;
-  const why=[...(m.tags||[]).filter(x=>a.tags.has(x)),...[...(m.roles||'')].filter(r=>a.roles.has(r)).map(r=>RL[r]),a.tribe&&subtypes(m.t||'').includes(a.tribe)?a.tribe:''].filter(Boolean);
+  const why=[...(m.tags||[]).filter(x=>a.tags.has(x)),...[...(m.roles||'')].filter(r=>a.roles.has(r)).map(r=>RL[r]),a.tribe&&ofTribe(m,a.tribe)?a.tribe:''].filter(Boolean);
   out.push({k,m,fit,e,why,score:(fit?2+why.length:0)+(e?e.inc*4+Math.max(0,e.syn)*4:0)})}
  return out.sort((x,y)=>y.score-x.score)}
 // Chips need a count for every archetype on screen, so free-card features are prepared once per collection state and counts are remembered.
 let AP=null,APsig='';const ACNT=new Map();
 const apSig=()=>[Object.keys(S.col).length,Object.keys(S.meta).length,S.decks.length,deckUse(),S.imp?.at||0,S.decks.map(d=>(d.cmds||[]).join()).join('|')].join(':');
 function archPool(){const sg=apSig();if(AP&&sg==APsig)return AP;APsig=sg;ACNT.clear();const f=freeMap();
- return AP=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.legal!==false&&!BASICS.has(k)}).map(k=>{const m=S.meta[k];return{k,ci:m.ci||'',tags:m.tags||[],roles:m.roles||'',subs:subtypes(m.t||''),chg:/changeling/i.test(m.o||'')}})}
+ return AP=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.legal!==false&&!BASICS.has(k)}).map(k=>{const m=S.meta[k];return{k,ci:m.ci||'',tags:m.tags||[],roles:m.roles||'',subs:subtypes(m.t||''),chg:/changeling/i.test(m.o||''),o:m.o||''}})}
 const archCount=(cm,t)=>{const pool=archPool(),me=norm(cm.n),key=me+'|'+t.slug;if(ACNT.has(key))return ACNT.get(key);const a=archOf(t),ci=cm.ci||'';let n=0;
- for(const p of pool){if(p.k==me||!sub(p.ci,ci))continue;if(p.tags.some(x=>a.tags.has(x))||[...p.roles].some(r=>a.roles.has(r))||(a.tribe&&(p.subs.includes(a.tribe)||p.chg)))n++}
+ for(const p of pool){if(p.k==me||!sub(p.ci,ci))continue;if(p.tags.some(x=>a.tags.has(x))||[...p.roles].some(r=>a.roles.has(r))||(a.tribe&&(p.subs.includes(a.tribe)||p.chg||typeRx(a.tribe).test(p.o))))n++}
  ACNT.set(key,n);return n};
 // Archetype chips: EDHREC's archetypes with how many of your free cards suit each; the best fit gets a star.
 const archChips=(cm,themes,f,{attr,sel=null,any=false,max=5,hit=null})=>{if(!themes?.length)return'';const cs=themes.slice(0,max).map(t=>({t,n:archCount(cm,t,f)})),best=Math.max(...cs.map(c=>c.n));
@@ -863,10 +881,10 @@ function renderCards(){const f=freeMap(),h=held(),q=norm($('fq').value),ft=$('ft
  const openAll=rows.length<=200;
  $('cList').innerHTML=keys.map(g=>{const rs=G.get(g),fr=rs.filter(([k])=>f[k]).length,v=rs.reduce((x,[k,c])=>x+gbp(k)*c.q,0),op=openAll||openG.has(g);
   return`<details class="cgrp" data-g="${esc(g)}"${op?' open':''}><summary><b>${esc(g)}</b><span class="pct">${rs.length} card${rs.length==1?'':'s'} · ${fr} free${v?` · £${v.toFixed(2)}`:''}</span></summary>${op?head+rs.slice(0,500).map(row).join('')+(rs.length>500?`<p class="stat">…and ${rs.length-500} more: narrow it with search or a category.</p>`:''):''}</details>`}).join('')}
-function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=subtypes(m.t||'').filter(x=>x.length>2);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
+function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=tribesOf(m);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
  for(const k in f){if(k==norm(m.n)||BASICS.has(k))continue;const c=S.meta[k];if(!c||!c.ok||c.legal===false||!sub(c.ci||'',ci))continue;
   if(/land/i.test(c.t||'')&&!/creature/i.test(c.t||'')){r.l++;continue}r.n++;const ro=c.roles||'';for(const x of 'RDXW')if(ro.includes(x))r[x]++;
-  if((c.tags||[]).some(t=>ct.has(t))||ty.some(x=>subtypes(c.t||'').includes(x)))r.syn++}
+  if((c.tags||[]).some(t=>ct.has(t))||ty.some(x=>ofTribe(c,x)))r.syn++}
  r.score=Math.round(Math.min(1,r.n/63)*35+(Math.min(1,r.R/10)+Math.min(1,r.D/10)+Math.min(1,r.X/8)+Math.min(1,r.W/2))/4*35+Math.min(1,r.syn/30)*30);return r}
 function renderSup(){const f=freeMap(),lm=leadMap(),h={};for(const d of S.decks)for(const k in d.cards)(h[k]=h[k]||[]).push(d.name);
  const cmds=Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([,m])=>m&&m.ok&&m.cmd&&m.legal!==false);
@@ -891,7 +909,7 @@ $('cSum').addEventListener('click',e=>{if(e.target.id=='cClear'){fCat='';fTag=''
 $('cList').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.cgrp'))return;const g=d.dataset.g;if(d.open){if(!openG.has(g)){openG.add(g);if(!d.querySelector('.crow'))renderCards()}}else openG.delete(g)},true);
 $('cList').addEventListener('click',e=>{if(e.target.id=='more'){showN+=150;renderCards()}});
 $('supSort').addEventListener('input',renderSup);
-$('supList').addEventListener('click',e=>{const k=e.target.dataset.sb;if(!k)return;$('cq').value='';renderCmds();$('cmd').value=k;build();reveal($('out'))});
+$('supList').addEventListener('click',async e=>{const k=e.target.dataset.sb;if(!k)return;$('cq').value='';renderCmds();$('cmd').value=k;reveal($('out'));await build()});
 $('supEdh').addEventListener('click',async()=>{const cmds=Object.keys(S.col).map(k=>S.meta[k]).filter(m=>m&&m.ok&&m.cmd&&m.legal!==false&&!EDH[slugOf(m.n)]).slice(0,60);const b=$('supEdh');b.disabled=true;
  for(const [i,m] of cmds.entries()){b.textContent=`EDHREC ${i+1}/${cmds.length}…`;try{await edhFetch(m.n)}catch(e){if(/fetch|Load failed|NetworkError/i.test(e.message)){toast('EDHREC can’t be reached from this view — use the hosted version');break}}await new Promise(r=>setTimeout(r,250))}
  b.disabled=false;b.textContent='Add EDHREC coverage';renderSup()});
@@ -1071,11 +1089,11 @@ function upgradesFor(cm,E,f,w,inDeck,br){if(!E)return[];const ci=cm.ci||'',me=no
  return out.sort((a,b)=>b.score-a.score)}
 // Stand-ins: for each card you're short of, the free card you own that best does the same job, until you buy the real one.
 // Scores role match, card type, shared themes (with the missing card and the commander), creature type, EDHREC's view and mana value.
-function standIns(cm,short,f,E,br,skip){const ci=cm.ci||'',ct=new Set(cm.tags||[]),cty=subtypes(cm.t||'').filter(x=>x.length>2),me=norm(cm.n),used=new Set();
+function standIns(cm,short,f,E,br,skip){const ci=cm.ci||'',ct=new Set(cm.tags||[]),cty=tribesOf(cm),me=norm(cm.n),used=new Set();
  const isLand=m=>/land/i.test(m?.t||'')&&!/creature/i.test(m?.t||'');
  const tyOf=m=>['Creature','Artifact','Enchantment','Instant','Sorcery','Planeswalker'].filter(t=>new RegExp(t,'i').test(m?.t||''));
  const pool=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.legal!==false&&k!=me&&!BASICS.has(k)&&!skip.has(k)&&sub(m.ci||'',ci)&&!(br<=2&&m.gc)&&!(br<=3&&/[EM]/.test(m.roles||''))})
-  .map(k=>{const m=S.meta[k];return{k,m,land:isLand(m),ty:tyOf(m),tribe:cty.some(t=>subtypes(m.t||'').includes(t)),cmdT:(m.tags||[]).filter(t=>ct.has(t)),e:E?.cards[k],pm:[...(m.pm||'')].filter(c=>ci.includes(c)).length}});
+  .map(k=>{const m=S.meta[k];return{k,m,land:isLand(m),ty:tyOf(m),tribe:cty.some(t=>ofTribe(m,t)),cmdT:(m.tags||[]).filter(t=>ct.has(t)),e:E?.cards[k],pm:[...(m.pm||'')].filter(c=>ci.includes(c)).length}});
  const RL={R:'ramp',D:'draw',X:'removal',W:'wipe',T:'tutor'};
  return short.map(([k,n])=>{const x=S.meta[k];if(!x?.ok)return{k,n,sub:null,why:'no card data for it yet'};
   const xl=isLand(x),xr=(x.roles||'').replace(/[EM]/g,''),xt=new Set(x.tags||[]),xty=tyOf(x),xc=cat({m:x,land:xl});let best=null,bs=1;
@@ -1324,7 +1342,7 @@ const showIn=el=>{const t=tabOf(el);if(t&&t!=TAB){goTab(t);el.scrollIntoView({bl
 const reveal=el=>{const t=tabOf(el);if(t&&t!=TAB)return showIn(el);const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-120)el.scrollIntoView({behavior:smooth(),block:'start'})};
 $('edhLoad').addEventListener('click',()=>setTimeout(()=>{if(!$('edhPanel').hidden)reveal($('edhPanel'))},50));
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
-$('build').addEventListener('click',()=>{build();if(built)reveal($('out'))});$('refine').addEventListener('click',refine);
+$('build').addEventListener('click',async()=>{await build();if(built)reveal($('out'))});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
  if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
