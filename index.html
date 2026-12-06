@@ -65,8 +65,8 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 .lst{max-height:320px;overflow:auto;border-top:1px solid var(--line);margin-top:6px}.lst div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}.lst .c{color:var(--mute);font-size:13px;white-space:nowrap}
 .lst button{min-height:32px;padding:0 10px;font-size:13px}
 .price{font-variant-numeric:tabular-nums;white-space:nowrap}
-#modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:14px;z-index:9}#modal.on{display:flex}
-#modal .box{background:var(--card);border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:18px;display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px}
+#modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));z-index:50}#modal.on{display:flex}
+#modal .box{background:var(--card);border-radius:16px;max-width:720px;width:100%;max-height:90vh;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:18px;display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px}
 @media(max-width:600px){#modal .box{grid-template-columns:minmax(0,1fr)}#modal img{max-width:240px;margin:auto}}
 #modal img{width:100%;border-radius:12px;display:block}
 /* zoomed card: double-faced cards turn over in 3D; flip cards turn upside down; split cards turn sideways */
@@ -82,7 +82,7 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 .chips button.on{background:var(--acc);color:#fff}.chips button:not(.on){background:transparent;color:var(--acc)}
 .edh h3{font:600 14px Inter;margin:14px 0 2px}.pct{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
 .cov{display:flex;align-items:center;gap:10px;margin:8px 0}.cov .bar{flex:1;height:10px}
-#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#msg{position:fixed;z-index:60;left:50%;bottom:18px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #msg.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
 
