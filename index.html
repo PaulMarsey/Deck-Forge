@@ -460,6 +460,12 @@ html.dfi-on{overflow:hidden}
   <label for="cq">Commander (from your free cards)</label><input id="cq" placeholder="Search…">
   <select id="cmd" size="5" aria-label="Commander"></select>
   <div id="cmdArch"></div>
+  <label for="secret">Secret commander (optional)</label>
+  <select id="secret" aria-describedby="secretHint"><option value="">Pick a main commander first</option></select>
+  <p class="hint" id="secretHint">A second legendary creature inside the main commander's colours. It goes in the 99, and the build favours cards that work for both.</p>
+  <label for="intent">What should the deck do? (optional)</label>
+  <input id="intent" placeholder="e.g. make Faerie tokens, steal creatures, win in the air" autocomplete="off" enterkeyhint="done" aria-describedby="intentRead">
+  <p class="stat" id="intentRead" aria-live="polite"></p>
   <div class="grid2">
    <div><label for="bracket">Bracket</label><select id="bracket"><option value="1">1 – Exhibition</option><option value="2">2 – Core</option><option value="3" selected>3 – Upgraded</option><option value="4">4 – Optimised</option><option value="5">5 – cEDH</option></select></div>
    <div><label for="lands">Lands: <span id="lv">36</span></label><input type="range" id="lands" min="30" max="42" value="36"></div>
@@ -591,6 +597,32 @@ async function enrich(extra,quiet){const pool=extra||Object.values(S.col).map(c=
  catch(e){toast(e.code=='rate_limited'?'Rate limited — wait a minute and press again':'Lookup stopped: '+(e.message||e.code))}
  $('enrich').disabled=false;$('stopE').hidden=true;detectCmds();save();renderAll()}
 
+/* ---------- your plan and a secret commander ---------- */
+// "What should the deck do?" is read for keywords, not full sentences: themes, card jobs, actions (stealing, goad, counterspells…)
+// and creature types from your collection. Cards that do those things get a boost, and the box shows what it understood.
+const INTENT=[[/\btokens?\b|go(ing)? wide|swarm/,'tokens','tag'],[/sacrific|\bsac\b|aristocrat/,'sacrifice','tag'],[/drain|life ?loss|\bping/,'drain','tag'],[/life ?gain|gain(ing)? life/,'lifegain','tag'],
+ [/\+1\/\+1|\bcounters\b|\bgrow/,'counters','tag'],[/artifacts?\b/,'artifacts','tag'],[/enchant/,'enchantments','tag'],[/graveyard|reanimat|recursion|self-?mill/,'graveyard','tag'],
+ [/\bspells?\b|spellsling|instants?|sorcer/,'spells','tag'],[/landfall|lands? matter/,'landfall','tag'],[/equipment|voltron|suit(ing)? up/,'equipment','tag'],[/blink|flicker|\betb\b|enter the battlefield/,'blink','tag'],
+ [/\bmill/,'mill','tag'],[/attack|aggr|combat|beat ?down|swing/,'combat','tag'],[/flying|flyers?|fliers?|in the air|evasion/,'flying','tag'],[/treasure/,'treasure','tag'],[/discard/,'discard','tag'],
+ [/\bramp|big mana/,'R','role'],[/\bdraw|card advantage/,'D','role'],[/removal|\bkill|interaction/,'X','role'],[/wipe|sweeper/,'W','role'],[/tutor/,'T','role'],
+ [/steal|take (their|opponents.?) |control magic|gain control/,/gain control of|you control enchanted (creature|permanent)/i,'rx','stealing'],[/goad|politic|make (them|opponents) attack/,/\bgoad/i,'rx','goad'],
+ [/counterspell|counter (their |spells)/,/counter target/i,'rx','counterspells'],[/\bcop(y|ies|ying)\b|clone/,/\bcop(y|ies)\b/i,'rx','copying'],[/bounce|back to (their |its )?hand/,/return target [^.]* to (its|their) owner.s hand/i,'rx','bounce'],
+ [/\bburn\b|direct damage/,/deals? (\d+|x) damage/i,'rx','burn'],[/extra combat|additional combat/,/additional combat/i,'rx','extra combats']];
+const ROLEN={R:'ramp',D:'card draw',X:'removal',W:'board wipes',T:'tutors'};
+let TYPESET=null,TYN=0;const creatureTypes=()=>{const n=Object.keys(S.meta).length;if(!TYPESET||n!=TYN){TYN=n;TYPESET=new Set(Object.values(S.meta).filter(m=>m?.ok&&/creature/i.test(m.t||'')).flatMap(m=>subtypes(m.t||'')))}return TYPESET};
+function parseIntent(text){const t=String(text||'').toLowerCase().trim();if(!t)return null;const I={tags:new Set(),roles:new Set(),rx:[],types:new Set(),labels:[]};
+ for(const [w,v,kind,lab] of INTENT){if(!w.test(t))continue;if(kind=='tag'&&!I.tags.has(v)){I.tags.add(v);I.labels.push((TLAB[v]||v).toLowerCase())}else if(kind=='role'&&!I.roles.has(v)){I.roles.add(v);I.labels.push(ROLEN[v])}else if(kind=='rx'){I.rx.push({re:v,lab});I.labels.push(lab)}}
+ const ty=creatureTypes();for(const w of t.match(/[a-z]+/g)||[]){const s=TRIBE[w]||(w.length>3?w.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):w);if(ty.has(s)&&!I.types.has(s)){I.types.add(s);I.labels.push(capF(Object.keys(TRIBE).find(p=>TRIBE[p]==s)||s+'s'))}}
+ return I.labels.length?I:null}
+const intentHits=(m,I)=>I?[...[...I.tags].filter(x=>(m.tags||[]).includes(x)).map(x=>(TLAB[x]||x).toLowerCase()),...[...I.roles].filter(r=>(m.roles||'').includes(r)).map(r=>ROLEN[r]),
+ ...I.rx.filter(x=>x.re.test(m.o||'')).map(x=>x.lab),...[...I.types].filter(x=>ofTribe(m,x)).map(x=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==x)||x+'s'))]:[];
+function showIntent(){const I=parseIntent($('intent').value);$('intentRead').textContent=I?'Understood: '+I.labels.join(' · ')+'. Press Build deck to use it.':$('intent').value.trim()?"Nothing recognised yet. Try words like tokens, flying, steal, counterspells, graveyard or a creature type.":''}
+// Secret commander choices: your legendary creatures that fit inside the main commander's colours, free copies first.
+let secretK='';
+function renderSecret(){const el=$('secret'),me=$('cmd').value,cm=S.meta[me];if(!cm){el.innerHTML='<option value="">Pick a main commander first</option>';el.disabled=true;secretK='';return}
+ const f=freeMap(),opts=Object.keys(S.col).filter(k=>{const m=S.meta[k];return k!=me&&m?.ok&&m.cmd&&m.legal!==false&&sub(m.ci||'',cm.ci||'')}).sort((a,b)=>(!!f[b]-!!f[a])||S.meta[a].n.localeCompare(S.meta[b].n));
+ if(!opts.includes(secretK))secretK='';el.disabled=false;
+ el.innerHTML=`<option value="">None: just ${esc(cm.n.split(',')[0])}</option>`+opts.map(k=>`<option value="${esc(k)}"${k==secretK?' selected':''}>${esc(S.meta[k].n)}${f[k]?'':' (in a deck: buy or proxy)'}</option>`).join('')}
 /* ---------- builder ---------- */
 // Themes that feed each other: a card with a related theme gets half the credit of an exact match
 // (Blood Artist's drain suits a sacrifice commander; treasure suits artifacts).
@@ -598,7 +630,8 @@ const REL={sacrifice:['drain','tokens'],tokens:['sacrifice','drain','combat'],dr
  artifacts:['treasure','equipment'],treasure:['artifacts'],equipment:['combat','artifacts'],combat:['equipment','tokens']};
 const sub=(a,b)=>[...a].every(x=>b.includes(x));
 const subtypes=t=>(t.split('—')[1]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
-function candidates(cm,br){const f=freeMap(),lm=leadMap(),pen=deckUse()=='cmd'?3:0,out=[];
+function candidates(cm,br,X={}){const f=freeMap(),lm=leadMap(),pen=deckUse()=='cmd'?3:0,out=[];
+ const sc=X.sk&&S.meta[X.sk]?.ok?S.meta[X.sk]:null,sk=sc?X.sk:'',IT=X.it||null,S2=sc?{tags:new Set(sc.tags||[]),types:tribesOf(sc),anti:antiTribesOf(sc),tfm:tapsForMana(sc),E:EDH[slugOf(sc.n)]||null}:null;
  // With an archetype chosen, your cards that suit it get a boost so they go in first.
  const th=edhTheme?themesFor(cm).find(t=>t.slug==edhTheme)||{v:edhTheme.replace(/-/g,' '),slug:edhTheme}:null,AR=th?archOf(th):null;const ci=cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=curEdh(cm);
  const gcCap=br<=2?0:br==3?3:99;
@@ -607,17 +640,20 @@ function candidates(cm,br){const f=freeMap(),lm=leadMap(),pen=deckUse()=='cmd'?3
   const mt=m.tags||[],ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))?.5:0;
   const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0)+(tfm&&manaPerm(m)?1:0);
   const ro=m.roles||'',cre=/creature/i.test(m.t||'')&&!/land/i.test(m.t||''),fit=!!(AR&&fitsArch(m,AR)),e=E?.cards[k];
-  // A creature that does nothing for this commander (no shared theme, no ramp/draw/removal, not in EDHREC's lists) is poor filler.
-  const idle=cre&&!syn&&!fit&&!e&&!ro?(E?1.5:1):0;
   // With a creature-type archetype (Soldiers, Elves…) creatures of other types sink, unless EDHREC's players of that theme run them.
   const offT=AT&&cre&&!ofTribe(m,AT)&&!(e&&e.syn>0)?2:0;
+  // A secret commander: the same reading for it, plus a boost for cards that suit both. The plan box adds its own boost.
+  let syn2=0,e2=null;if(S2){const x2=mt.filter(x=>S2.tags.has(x)).length;syn2=x2+(x2?0:mt.some(x=>(REL[x]||[]).some(y=>S2.tags.has(y)))?.5:0)+(S2.types.some(x=>ofTribe(m,x))?1:0)+(S2.tfm&&manaPerm(m)?1:0);e2=S2.E?.cards[k]||null}
+  const both=S2&&((syn>0||e)&&(syn2>0||e2)),im=IT?intentHits(m,IT).length:0;
+  // A creature that does nothing for this commander (no shared theme, no ramp/draw/removal, not in EDHREC's lists) is poor filler.
+  const idle=cre&&!syn&&!fit&&!e&&!ro&&!syn2&&!e2&&!im?(E?1.5:1):0;
   // Creatures of a type the commander works against (Humans for Kinnan) sink, unless EDHREC's players run them anyway.
-  const antiP=anti.length&&cre&&anti.some(x=>isType(m,x))&&!(e&&e.syn>0)?2:0;const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP;
+  const antiP=cre&&[...anti,...(S2?.anti||[])].some(x=>isType(m,x))&&!(e&&e.syn>0)&&!(e2&&e2.syn>0)?2:0;const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
   out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
-function makeDeck(ck,br,L,useBasics){const cm=S.meta[ck];const {list,gcCap}=candidates(cm,br);const ci=cm.ci||'';
+function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}=candidates(cm,br,X);const ci=cm.ci||'';
  const pick=new Map();let gc=0;
  const take=(fn,n)=>{for(const c of list){if(n<=0)break;if(pick.has(c.k)||c.land||!fn(c))continue;if(c.m.gc){if(gc>=gcCap)continue;gc++}pick.set(c.k,c);n--}};
  const has=r=>c=>(c.m.roles||'').includes(r);
@@ -626,7 +662,8 @@ function makeDeck(ck,br,L,useBasics){const cm=S.meta[ck];const {list,gcCap}=cand
  take(has('D'),Q.D);take(has('X'),Q.X);take(has('W'),Q.W);
  const slots=99-L;let big=[...pick.values()].filter(c=>c.m.cmc>=6).length;
  for(const c of list){if(pick.size>=slots)break;if(pick.has(c.k)||c.land)continue;if(c.m.gc){if(gc>=gcCap)continue}if(c.m.cmc>=6){if(big>=7)continue;big++}if(c.m.gc)gc++;pick.set(c.k,c)}
- const warns=[];if(pick.size<slots){warns.push(`Only ${pick.size} free non-land cards fit this commander — added extra lands to reach 100.`);L=99-pick.size}
+ const warns=[];if(X.sk&&S.meta[X.sk]&&!pick.has(X.sk))warns.push(`Your secret commander, ${S.meta[X.sk].n}, isn't free in your collection, so it's not in this list. Buy or proxy a copy and swap it in.`);
+ if(pick.size<slots){warns.push(`Only ${pick.size} free non-land cards fit this commander — added extra lands to reach 100.`);L=99-pick.size}
  // lands
  const lands=list.filter(c=>c.land).map(c=>({...c,ls:[...(c.m.pm||'')].filter(x=>ci.includes(x)).length*2+((c.m.pm||'').length>=2?1:0)+(c.m.tags||[]).length*.5})).filter(c=>c.ls>0||ci=='').sort((a,b)=>b.ls-a.ls);
  const nbCap=useBasics?Math.max(0,L-(ci.length<=1?14:10)):L;
@@ -638,19 +675,22 @@ function makeDeck(ck,br,L,useBasics){const cm=S.meta[ck];const {list,gcCap}=cand
  if(!useBasics){const f=freeMap();let short=0;for(const b in basics){const have=f[b.toLowerCase()]||0;if(basics[b]>have){short+=basics[b]-have;basics[b]=have}}if(short)warns.push(`Short ${short} basic lands in your free collection.`)}
  const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=deckUse()=='cmd';if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
- return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,theme:edhTheme,arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
+ return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,theme:edhTheme,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
 // EDHREC's lists are the best guide to what actually works with a commander, so the build fetches them first when it can
 // (for the chosen archetype too); without them it falls back to reading the cards' text.
 async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
+ if(secretK&&!(secretK!=ck&&S.meta[secretK]&&sub(S.meta[secretK].ci||'',cm.ci||'')))secretK='';renderSecret();
  if(LIVE&&!EDH[slugOf(cm.n)+(edhTheme?'/'+edhTheme:'')]){$('buildStat').textContent=`Checking EDHREC for ${cm.n}…`;try{await edhFetch(cm.n,edhTheme)}catch(x){}if($('cmd').value!=ck)return;if(EDH[slugOf(cm.n)]){renderEdh();renderCmdArch()}}
- built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked);render();if($('refine'))$('refine').hidden=false;
- $('buildStat').textContent=`Pool: ${built.pool} free cards in ${built.cm.ci||'colourless'} identity.`}
+ const sc=secretK&&S.meta[secretK];if(sc&&LIVE&&!EDH[slugOf(sc.n)]){$('buildStat').textContent=`Checking EDHREC for ${sc.n}…`;try{await edhFetch(sc.n)}catch(x){}if($('cmd').value!=ck)return}
+ const text=$('intent').value.trim();
+ built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text});render();if($('refine'))$('refine').hidden=false;
+ $('buildStat').textContent=`Pool: ${built.pool} free cards in ${built.cm.ci||'colourless'} identity.${sc?` Secret commander: ${sc.n}.`:''}${built.it?` Your plan: ${built.it.labels.join(', ')}.`:''}`}
 async function refine(){if(!built)return;const sample=await claudeP;if(!sample){toast('Claude refine is unavailable in this view');return}
  const {list}=candidates(built.cm,built.br);const pool=list.slice(0,450).concat(list.filter(c=>c.land).slice(0,80));const byName=new Map(pool.map(c=>[norm(c.m.n),c]));
  const lines=[...new Set(pool)].map(c=>`${c.m.n} | ${c.m.t} | ${c.m.cmc} | ${c.m.roles||'-'} | ${(c.m.tags||[]).join(',')}${c.m.gc?' | GC':''}`).join('\n');
  const cur=[...built.cards,...built.nb].map(c=>c.m.n).join('; ')+'; basics: '+JSON.stringify(built.basics);
  const p=`Build the best Commander deck you can for ${built.cm.n} at Bracket ${built.br} (respect the bracket: ${built.br<=2?'no Game Changers, no tutors-heavy or combo-heavy builds':built.br==3?'at most 3 Game Changers (GC), no early 2-card infinite combos':'high power allowed'}).
-Rules: you may ONLY use cards from the POOL below (singleton, 1 copy each) plus any number of basic lands (${Object.values(BASIC).join(', ')} in the commander's colours). Total must be exactly 99 cards (commander excluded), around ${+$('lands').value} lands. Keep roughly 10 ramp, 10 draw, 8 removal, 2-3 wipes, and lean into the commander's strategy and synergies.
+Rules: you may ONLY use cards from the POOL below (singleton, 1 copy each) plus any number of basic lands (${Object.values(BASIC).join(', ')} in the commander's colours). Total must be exactly 99 cards (commander excluded), around ${+$('lands').value} lands. Keep roughly 10 ramp, 10 draw, 8 removal, 2-3 wipes, and lean into the commander's strategy and synergies.${built.secret&&S.meta[built.secret]?` Also support the secret commander ${S.meta[built.secret].n} and keep it in the deck.`:''}${built.plan?` The player wants the deck to: "${built.plan.replace(/"/g,"'")}".`:''}
 Current draft: ${cur}${edhHint(built.cm)}
 POOL (name | type | mv | roles R ramp D draw X removal W wipe T tutor | tags):
 ${lines}
@@ -679,7 +719,7 @@ function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSu
  const du=deckUse(),on=du=='cmd';for(const r of document.querySelectorAll('input[name=deckUse]'))r.checked=r.value==du;$('deckUseHint').textContent=DUH[du];
  $('decks').innerHTML=S.decks.map((d,i)=>{const cs=Object.keys(d.cards).filter(k=>S.meta[k]?.ok&&S.meta[k].cmd).sort((a,b)=>S.meta[a].n.localeCompare(S.meta[b].n)),cur=d.cmds||[];
   return`<li><span>${esc(d.name)} <span class="stat">${Object.values(d.cards).reduce((a,b)=>a+b,0)} cards</span>${cs.length?`<span class="dcmd"><select data-dc="${i}" aria-label="Commander of ${esc(d.name)}"><option value="">No commander set</option>${cs.map(k=>`<option value="${esc(k)}"${cur[0]==k?' selected':''}>${esc(S.meta[k].n)}</option>`).join('')}</select>${cur[1]&&S.meta[cur[1]]?` <span class="stat">+ ${esc(S.meta[cur[1]].n)}</span>`:''}${cur.length&&on?' <span class="stat">· free to use</span>':''}</span>`:`<span class="dcmd stat">${Object.keys(d.cards).some(k=>!S.meta[k]&&!BASICS.has(k))?'Commander shows once card data is looked up':'No commander found in this deck'}</span>`}</span></li>`}).join('')||'<li class="stat">No decks yet. Import your ManaBox CSV and its decks appear here.</li>';
- renderMeta();renderCmds();renderCmdArch();renderFinder()}
+ renderMeta();renderCmds();renderCmdArch();renderSecret();renderFinder()}
 function renderCmds(){const f=freeMap(),lm=leadMap(),q=norm($('cq').value),cur=$('cmd').value;
  const list=Object.keys(f).map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(!q||k.includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n));
  $('cmd').innerHTML=list.map(([k,m])=>`<option value="${esc(k)}"${k==cur?' selected':''}>${esc(m.n)} (${esc(m.ci||'C')})${lm[k]?' · from '+esc(lm[k].join(', ')):''}</option>`).join('')||'<option disabled>No free commanders yet</option>'}
@@ -688,9 +728,11 @@ function cat(c){const r=c.m.roles||'';if(c.land)return'Lands';if(r.includes('R')
 // the chosen archetype, creature types the commander cares about, shared or related themes, its job, and the colours a land makes.
 // Nothing at all means it was filler — a good slot to upgrade first.
 function whyCtx(b){const cm=b.cm,th=b.theme?themesFor(cm).find(t=>t.slug==b.theme)||{v:b.theme.replace(/-/g,' '),slug:b.theme}:null;
- return{cm,nm:String(cm.n).split(' // ')[0].split(', ')[0],ci:cm.ci||'',ctags:new Set(cm.tags||[]),ctypes:tribesOf(cm),anti:antiTribesOf(cm),tfm:tapsForMana(cm),th,AR:th?archOf(th):null,E:EDH[slugOf(cm.n)+(b.theme?'/'+b.theme:'')]||EDH[slugOf(cm.n)]}}
+ const sc=b.secret?S.meta[b.secret]:null;
+ return{sk:b.secret||'',sc,nm2:sc?String(sc.n).split(' // ')[0].split(', ')[0]:'',ctags2:new Set(sc?.tags||[]),ctypes2:sc?tribesOf(sc):[],tfm2:sc?tapsForMana(sc):false,E2:sc?EDH[slugOf(sc.n)]:null,IT:b.it||null,
+  cm,nm:String(cm.n).split(' // ')[0].split(', ')[0],ci:cm.ci||'',ctags:new Set(cm.tags||[]),ctypes:tribesOf(cm),anti:antiTribesOf(cm),tfm:tapsForMana(cm),th,AR:th?archOf(th):null,E:EDH[slugOf(cm.n)+(b.theme?'/'+b.theme:'')]||EDH[slugOf(cm.n)]}}
 const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
-function whyOf(c,x){if(c.why)return c.why;const m=c.m,k=c.k,out=[],e=x.E?.cards[k];
+function whyOf(c,x){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return 'Secret commander';const m=c.m,k=c.k,out=[],e=x.E?.cards[k];
  if(e){const p=Math.round(e.inc*100);if(p>=1)out.push(`in ${p}% of ${x.nm}${x.E.theme&&x.th?' '+x.th.v:''} decks`);if(e.syn>=.1)out.push(`synergy +${Math.round(e.syn*100)}%`)}
  if(c.land){const pm=[...new Set(m.pm||'')].filter(q=>x.ci.includes(q));if(pm.length)out.push('makes '+pm.join('/'));return capF(out.join(' · '))}
  const ty=x.ctypes.find(t=>ofTribe(m,t));if(x.AR&&fitsArch(m,x.AR)&&!(x.AR.tribe&&x.AR.tribe==ty))out.push(`suits ${x.th.v}`);if(ty)out.push(subtypes(m.t||'').includes(ty)||/changeling/i.test(m.o||'')?`${capF(ty)} for ${x.nm}`:`boosts or makes ${capF(Object.keys(TRIBE).find(p=>TRIBE[p]==ty)||ty+'s')}`);
@@ -698,6 +740,11 @@ function whyOf(c,x){if(c.why)return c.why;const m=c.m,k=c.k,out=[],e=x.E?.cards[
  const mt=m.tags||[],ex=mt.filter(t=>x.ctags.has(t));
  if(ex.length)out.push(ex.slice(0,2).map(t=>TLAB[t]||t).join(' & ')+', like '+x.nm);
  else{const r=mt.find(t=>(REL[t]||[]).some(y=>x.ctags.has(y)));if(r)out.push(`${TLAB[r]||r} backs up ${x.nm}'s ${(TLAB[REL[r].find(y=>x.ctags.has(y))]||'').toLowerCase()}`)}
+ // the secret commander's side, and the player's plan
+ const synN=out.length,r2=[];if(x.sc){const e2=x.E2?.cards[k];if(e2&&Math.round(e2.inc*100)>=1)r2.push(`in ${Math.round(e2.inc*100)}% of ${x.nm2} decks`);const ex2=mt.filter(t=>x.ctags2.has(t));if(ex2.length)r2.push(ex2.slice(0,2).map(t=>TLAB[t]||t).join(' & ')+', like '+x.nm2);
+  const ty2=x.ctypes2.find(t=>ofTribe(m,t));if(ty2)r2.push(`${capF(ty2)} for ${x.nm2}`);if(x.tfm2&&manaPerm(m))r2.push(`taps for mana, so ${x.nm2} adds more`)}
+ if(r2.length){if(synN)out.unshift(`suits both ${x.nm} and ${x.nm2}`);const said=new Set(out.map(t=>t.toLowerCase().split(x.nm.toLowerCase()).join('@')));out.push(...r2.filter(t=>!said.has(t.toLowerCase().split(x.nm2.toLowerCase()).join('@'))))}
+ const hits=intentHits(m,x.IT);if(hits.length)out.unshift('matches your plan: '+hits.slice(0,2).join(', '));
  // its job, unless that's already the heading it's listed under (no "Ramp" under Ramp)
  const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
  if(m.gc)out.push('Game Changer');
@@ -709,6 +756,7 @@ const groupName=ci=>{const k=ciKey(ci);return Object.entries(GROUP).find(([n,g])
 const nameList=(a,max=4)=>a.slice(0,max).join(', ')+(a.length>max?` and ${a.length-max} more`:'');
 function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics).reduce((a,x)=>a+x,0),total=1+all.length+nBas,ci=ciKey(b.cm.ci),out=[],add=(l,t)=>out.push({l,t});
  total==100?add('ok','100 cards'):add('bad',`${total} cards: a Commander deck needs exactly 100`);
+ if(b.secret&&S.meta[b.secret]){const n=S.meta[b.secret].n;all.some(c=>c.k==b.secret)?add('ok',`Secret commander ${n} is in the 99`):add('warn',`Secret commander ${n} isn't in the list: you'll need a free copy (buy or proxy)`)}
  const seen=new Set(),dup=[];for(const c of all){if(seen.has(c.k))dup.push(c.m.n);seen.add(c.k)}
  dup.length?add('bad','Duplicates (only basic lands can repeat): '+nameList(dup)):add('ok','Singleton');
  const off=all.filter(c=>!sub(c.m.ci||'',b.cm.ci||''));const cn=ci?(capF(groupName(ci))||ci.split('').map(L=>COLS[L][0].toLowerCase()).join('/')):'colourless';
@@ -740,6 +788,9 @@ function playNote(b,X,chk){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,rol
  const s1=`${nm}${trig?` wants to ${trig}`:''}${plan.length?(trig?': it ':' ')+andList(plan):(trig?'':' is the engine of this deck')}${tri.length?`, and cares about ${andList(tri)}`:''}.${anti.length?` Its ability skips ${andList(anti)}, so they're kept to a minimum.`:''}`;
  const cnt={},tfm=tapsForMana(cm);for(const c of sp){if(tfm&&manaPerm(c.m))cnt['mana rocks and creatures']=(cnt['mana rocks and creatures']||0)+1;for(const t of c.m.tags||[])if(X.ctags.has(t))cnt[TLAB[t]||t]=(cnt[TLAB[t]||t]||0)+1;for(const t of X.ctypes)if(ofTribe(c.m,t))cnt[capF(t)+'s']=(cnt[capF(t)+'s']||0)+1;if(X.AR&&fitsArch(c.m,X.AR))cnt[X.th.v]=(cnt[X.th.v]||0)+1}
  const lean=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,n])=>`${k} (${n} cards)`);
+const sx=X.sc?(()=>{const sh=[...X.ctags].filter(t=>X.ctags2.has(t)).map(t=>(TLAB[t]||t).toLowerCase()),nb=sp.filter(c=>/suits both/i.test(whyOf(c,X))).length;
+  return`${X.nm2} rides along in the 99 as a secret commander${sh.length?`, sharing ${andList(sh)} with ${nm}`:''}; ${nb} card${nb==1?'':'s'} here work${nb==1?'s':''} for both.`})():'';
+ const si=b.it?(()=>{const n=sp.filter(c=>intentHits(c.m,b.it).length).length;return`You asked for ${andList(b.it.labels)}: ${n} card${n==1?' does':'s do'} that.`})():'';
  const s2=`This build leans on ${lean.length?andList(lean):'good-stuff cards'}, backed by ${role('R').length} ramp, ${role('D').length} card draw and ${role('X').length} removal${role('W').length?` with ${role('W').length} board wipe${role('W').length==1?'':'s'}`:''}.`;
  const early=role('R').filter(c=>(c.m.cmc||0)<=2).sort((a,b)=>(a.m.cmc||0)-(b.m.cmc||0)).slice(0,2).map(c=>c.m.n),turn=Math.max(2,Math.round((cm.cmc||4)-(role('R').length>=8?1:0)));
  const s3=`${early.length?`Open with ramp like ${andList(early)}, then cast`:'Cast'} ${nm} around turn ${turn}.`;
@@ -749,7 +800,7 @@ function playNote(b,X,chk){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,rol
  const s4=key.length?`Key cards: ${andList(key.map(c=>c.m.n))}.${topEnd.length?` Top end: ${andList(topEnd.map(c=>c.m.n))}.`:''}`:'';
  const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^Only /,'only ').toLowerCase());
  const s5=w.length?`Watch out for: ${andList(w)}.`:'';
- return[s1,s2,s3,s4,s5].filter(Boolean).join(' ')}
+ return[s1,sx,si,s2,s3,s4,s5].filter(Boolean).join(' ')}
 function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
  const groups={};for(const c of all)(groups[cat(c)]=groups[cat(c)]||[]).push(c);
  const order=['Ramp','Card draw','Removal','Board wipes','Creatures','Other spells','Lands'];
@@ -1423,7 +1474,7 @@ $('decks').addEventListener('change',e=>{const i=e.target.dataset.dc;if(i==null)
 $('deckUse').addEventListener('change',e=>{if(e.target.name!='deckUse')return;S.opt={...S.opt,deckUse:e.target.value};stale();save();renderAll();if(lastList)checkList();if(SH){SH.deck=null;renderSheet()}});
 $('enrich').addEventListener('click',()=>enrich());$('stopE').addEventListener('click',()=>{stopFlag=true});
 $('cq').addEventListener('input',renderCmds);
-$('cmd').addEventListener('change',()=>{edhTheme='';const m=S.meta[$('cmd').value];if(m&&EDH[slugOf(m.n)])renderEdh();else $('edh').innerHTML='';renderCmdArch()});
+$('cmd').addEventListener('change',()=>{edhTheme='';secretK=(S.opt?.secrets||{})[$('cmd').value]||'';renderSecret();$('intent').value=(S.opt?.intents||{})[$('cmd').value]||'';showIntent();const m=S.meta[$('cmd').value];if(m&&EDH[slugOf(m.n)])renderEdh();else $('edh').innerHTML='';renderCmdArch()});
 // Archetypes for the chosen commander, under the picker: choosing one makes the build take your cards for it first.
 const archAsked=new Set();
 function renderCmdArch(){const el=$('cmdArch'),cm=S.meta[$('cmd').value];if(!cm){el.innerHTML='';return}const th=themesFor(cm),sl=slugOf(cm.n);
@@ -1439,7 +1490,11 @@ const showIn=el=>{const t=tabOf(el);if(t&&t!=TAB){goTab(t);el.scrollIntoView({bl
 const reveal=el=>{const t=tabOf(el);if(t&&t!=TAB)return showIn(el);const r=el.getBoundingClientRect();if(r.top<0||r.top>innerHeight-120)el.scrollIntoView({behavior:smooth(),block:'start'})};
 $('edhLoad').addEventListener('click',()=>setTimeout(()=>{if(!$('edhPanel').hidden)reveal($('edhPanel'))},50));
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
-$('build').addEventListener('click',async()=>{await build();if(built)reveal($('out'))});$('refine').addEventListener('click',refine);
+$('build').addEventListener('click',async()=>{await build();if(built)reveal($('out'))});
+$('secret').addEventListener('change',e=>{secretK=e.target.value;S.opt=S.opt||{};(S.opt.secrets=S.opt.secrets||{})[$('cmd').value]=secretK;save();if(built&&built.ck==$('cmd').value)build()});
+let intT=0;$('intent').addEventListener('input',()=>{showIntent();clearTimeout(intT);intT=setTimeout(()=>{S.opt=S.opt||{};(S.opt.intents=S.opt.intents||{})[$('cmd').value]=$('intent').value.trim();save()},600)});
+$('intent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}});
+$('intent').addEventListener('change',()=>{if(built&&built.ck==$('cmd').value)build()});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
  if(e.target.id=='whyTog'){S.opt=S.opt||{};S.opt.why=S.opt.why===false;save();render();return}
  if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
