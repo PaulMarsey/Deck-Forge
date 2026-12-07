@@ -49,6 +49,15 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 .cols{columns:2 260px;column-gap:24px;margin-top:10px}
 .cat{break-inside:avoid;margin-bottom:14px}.cat h3{font:600 14px Inter;color:var(--mute);margin:0 0 4px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .cat div{font-size:15px;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.cat span.c{color:var(--mute);font-size:13px;white-space:nowrap}
+.cat .why{display:block;font-size:12.5px;line-height:1.3;color:var(--mute);margin:1px 0 3px}
+.budget{gap:8px 10px}.budget label{margin:0;font-weight:600}.budget input{width:96px;min-height:40px}
+.play{margin:12px 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--glow) 7%,transparent);border:1px solid color-mix(in srgb,var(--glow) 30%,transparent)}
+.play h3{font:600 14px Inter;margin:0 0 4px;color:var(--brass)}.play p{margin:0;font-size:15px;line-height:1.5}
+.check{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.check summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.check ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
+.check li{display:flex;gap:8px;font-size:14px;line-height:1.4}.check li span{flex:none;width:18px;text-align:center;font-weight:700}
+.check li{color:var(--ink)}.check li.ck-ok span{color:var(--verd,#3f9a55)}.check li.ck-warn span{color:#c98a12}.check li.ck-bad span{color:var(--warn)}.check li.ck-bad{font-weight:600}
 .curve{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:110px;margin-top:12px}
 .curve div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--mute)}
 .curve i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
@@ -627,7 +636,7 @@ function makeDeck(ck,br,L,useBasics){const cm=S.meta[ck];const {list,gcCap}=cand
  if(!useBasics){const f=freeMap();let short=0;for(const b in basics){const have=f[b.toLowerCase()]||0;if(basics[b]>have){short+=basics[b]-have;basics[b]=have}}if(short)warns.push(`Short ${short} basic lands in your free collection.`)}
  const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=deckUse()=='cmd';if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
- return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
+ return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,theme:edhTheme,arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
 // EDHREC's lists are the best guide to what actually works with a commander, so the build fetches them first when it can
 // (for the chosen archetype too); without them it falls back to reading the cards' text.
 async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
@@ -673,7 +682,71 @@ function renderCmds(){const f=freeMap(),lm=leadMap(),q=norm($('cq').value),cur=$
  const list=Object.keys(f).map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(!q||k.includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n));
  $('cmd').innerHTML=list.map(([k,m])=>`<option value="${esc(k)}"${k==cur?' selected':''}>${esc(m.n)} (${esc(m.ci||'C')})${lm[k]?' · from '+esc(lm[k].join(', ')):''}</option>`).join('')||'<option disabled>No free commanders yet</option>'}
 function cat(c){const r=c.m.roles||'';if(c.land)return'Lands';if(r.includes('R'))return'Ramp';if(r.includes('D'))return'Card draw';if(r.includes('W'))return'Board wipes';if(r.includes('X'))return'Removal';if(/creature/i.test(c.m.t||''))return'Creatures';return'Other spells'}
-function render(){const b=built;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
+// Why a card is in the deck, in a few words, from the same signals the builder scored it on: EDHREC inclusion and synergy,
+// the chosen archetype, creature types the commander cares about, shared or related themes, its job, and the colours a land makes.
+// Nothing at all means it was filler — a good slot to upgrade first.
+function whyCtx(b){const cm=b.cm,th=b.theme?themesFor(cm).find(t=>t.slug==b.theme)||{v:b.theme.replace(/-/g,' '),slug:b.theme}:null;
+ return{cm,nm:String(cm.n).split(' // ')[0].split(', ')[0],ci:cm.ci||'',ctags:new Set(cm.tags||[]),ctypes:tribesOf(cm),th,AR:th?archOf(th):null,E:EDH[slugOf(cm.n)+(b.theme?'/'+b.theme:'')]||EDH[slugOf(cm.n)]}}
+const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
+function whyOf(c,x){if(c.why)return c.why;const m=c.m,k=c.k,out=[],e=x.E?.cards[k];
+ if(e){const p=Math.round(e.inc*100);if(p>=1)out.push(`in ${p}% of ${x.nm}${x.E.theme&&x.th?' '+x.th.v:''} decks`);if(e.syn>=.1)out.push(`synergy +${Math.round(e.syn*100)}%`)}
+ if(c.land){const pm=[...new Set(m.pm||'')].filter(q=>x.ci.includes(q));if(pm.length)out.push('makes '+pm.join('/'));return capF(out.join(' · '))}
+ const ty=x.ctypes.find(t=>ofTribe(m,t));if(x.AR&&fitsArch(m,x.AR)&&!(x.AR.tribe&&x.AR.tribe==ty))out.push(`suits ${x.th.v}`);if(ty)out.push(subtypes(m.t||'').includes(ty)||/changeling/i.test(m.o||'')?`${capF(ty)} for ${x.nm}`:`boosts or makes ${capF(Object.keys(TRIBE).find(p=>TRIBE[p]==ty)||ty+'s')}`);
+ const mt=m.tags||[],ex=mt.filter(t=>x.ctags.has(t));
+ if(ex.length)out.push(ex.slice(0,2).map(t=>TLAB[t]||t).join(' & ')+', like '+x.nm);
+ else{const r=mt.find(t=>(REL[t]||[]).some(y=>x.ctags.has(y)));if(r)out.push(`${TLAB[r]||r} backs up ${x.nm}'s ${(TLAB[REL[r].find(y=>x.ctags.has(y))]||'').toLowerCase()}`)}
+ // its job, unless that's already the heading it's listed under (no "Ramp" under Ramp)
+ const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
+ if(m.gc)out.push('Game Changer');
+ return capF(out.slice(0,4).join(' · '))||(/[RDXWT]/.test(m.roles||'')?'':"Filler: best of what's left")}
+// Deck check: the rules a table will ask about (100 cards, singleton, colour identity, banned cards, bracket limits) and the
+// build's health (lands for its curve, colour sources, early plays, role counts). Bracket rules as of the Oct 2025 update:
+// brackets 1–2 no Game Changers, bracket 3 up to three, brackets 1–3 no mass land denial or chaining extra turns. Combos aren't checked.
+const groupName=ci=>{const k=ciKey(ci);return Object.entries(GROUP).find(([n,g])=>ciKey(g)==k&&!/^(glint|dune|ink|witch|yore|rainbow|domain)$/.test(n))?.[0]||''};
+const nameList=(a,max=4)=>a.slice(0,max).join(', ')+(a.length>max?` and ${a.length-max} more`:'');
+function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics).reduce((a,x)=>a+x,0),total=1+all.length+nBas,ci=ciKey(b.cm.ci),out=[],add=(l,t)=>out.push({l,t});
+ total==100?add('ok','100 cards'):add('bad',`${total} cards: a Commander deck needs exactly 100`);
+ const seen=new Set(),dup=[];for(const c of all){if(seen.has(c.k))dup.push(c.m.n);seen.add(c.k)}
+ dup.length?add('bad','Duplicates (only basic lands can repeat): '+nameList(dup)):add('ok','Singleton');
+ const off=all.filter(c=>!sub(c.m.ci||'',b.cm.ci||''));const cn=ci?(capF(groupName(ci))||ci.split('').map(L=>COLS[L][0].toLowerCase()).join('/')):'colourless';
+ off.length?add('bad',`Outside ${b.cm.n.split(',')[0]}'s colours: `+nameList(off.map(c=>c.m.n))):add('ok',`Every card fits ${cn} colour identity`);
+ const ban=all.filter(c=>c.m.legal===false);ban.length?add('bad','Banned in Commander: '+nameList(ban.map(c=>c.m.n))):add('ok','No banned cards');
+ const gc=all.filter(c=>c.m.gc).map(c=>c.m.n),cap=b.br<=2?0:b.br==3?3:Infinity;
+ gc.length>cap?add('bad',`Bracket ${b.br} allows ${cap?'up to '+cap:'no'} Game Changers; this has ${gc.length}: ${nameList(gc)}`):add('ok',`Bracket ${b.br}: ${gc.length} Game Changer${gc.length==1?'':'s'}${cap<Infinity?(cap?` (limit ${cap})`:' (none allowed)'):''}${gc.length?' — '+nameList(gc,3):''}`);
+ if(b.br<=3){const mld=all.filter(c=>/M/.test(c.m.roles||'')).map(c=>c.m.n),et=all.filter(c=>/E/.test(c.m.roles||'')).map(c=>c.m.n);
+  if(mld.length)add('bad',`Mass land denial isn't allowed in bracket ${b.br}: ${nameList(mld)}`);
+  if(et.length)add('warn',`Extra turns: ${nameList(et)}. Fine on their own, but brackets 1–3 don't allow chaining them`);
+  if(!mld.length&&!et.length)add('ok','No mass land denial or extra turns')}
+ const sp=b.cards,avg=sp.reduce((a,c)=>a+(c.m.cmc||0),0)/(sp.length||1),lands=b.nb.length+nBas,ramp=sp.filter(c=>(c.m.roles||'').includes('R')).length;
+ const lo=(avg<=2.5?33:avg<=3?34:avg<=3.5?35:36)-(ramp>=12?1:0),hi=lo+3;
+ lands<lo?add('warn',`${lands} lands is light for an average mana value of ${avg.toFixed(2)}: aim for ${lo}–${hi}`):lands>hi?add('warn',`${lands} lands is a lot for an average mana value of ${avg.toFixed(2)}: ${lo}–${hi} would free up slots`):add('ok',`${lands} lands suits an average mana value of ${avg.toFixed(2)}`);
+ const cheap=sp.filter(c=>(c.m.cmc||0)<=2).length,top=sp.filter(c=>(c.m.cmc||0)>=6).length;
+ cheap<10?add('warn',`Only ${cheap} plays at 2 mana or less, so opening turns may be slow`):add('ok',`${cheap} plays at 2 mana or less`);
+ if(top>8)add('warn',`${top} cards at 6 mana or more: expect clunky hands`);
+ if(ci.length>=2){const src={};for(const L of ci)src[L]=b.nb.filter(c=>(c.m.pm||'').includes(L)).length+(b.basics[BASIC[L]]||0);const need=ci.length>=3?9:12,weak=ci.split('').filter(L=>src[L]<need);
+  weak.length?add('warn',`Few ${weak.map(L=>COLS[L][0].toLowerCase()).join(' and ')} sources (${weak.map(L=>src[L]).join(', ')} land${weak.length==1&&src[weak[0]]==1?'':'s'}): aim for ${need}+ each`):add('ok','Colour sources: '+ci.split('').map(L=>`${L} ${src[L]}`).join(' · '))}
+ for(const [l,r,t,min] of [['ramp','R',10,8],['card draw','D',10,8],['removal','X',8,6],['board wipes','W',2,1]]){const n=sp.filter(c=>(c.m.roles||'').includes(r)).length;if(n<min)add('warn',`Light on ${l}: ${n} (aim for ${t})`)}
+ return out}
+// How it plays: a few sentences from the commander's text, what this build leans on, its key cards and what to watch out for.
+const PLAN={tokens:'makes tokens',sacrifice:'sacrifices creatures for value',drain:'drains the table',lifegain:'gains life',counters:'grows creatures with +1/+1 counters',artifacts:'leans on artifacts',enchantments:'leans on enchantments',graveyard:'works from the graveyard',spells:'rewards casting instants and sorceries',landfall:'rewards playing lands',equipment:'suits up with Equipment',blink:'flickers creatures for value',mill:'mills',combat:'rewards attacking',flying:'wins in the air',treasure:'makes Treasure',discard:'makes players discard'};
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function playNote(b,X,chk){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,role=r=>sp.filter(c=>(c.m.roles||'').includes(r));
+ const trig=/whenever you attack|whenever [^.]*\battacks\b/i.test(o)?'attack every turn':/whenever you cast/i.test(o)?'cast a spell every turn':/at the beginning of (your|each)/i.test(o)?'stay on the battlefield':/landfall|whenever a land/i.test(o)?'make a land drop every turn':'';
+ const plan=(cm.tags||[]).map(t=>PLAN[t]).filter(Boolean).slice(0,3),tri=X.ctypes.map(t=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==t)||t+'s'));
+ const s1=`${nm}${trig?` wants to ${trig}`:''}${plan.length?(trig?': it ':' ')+andList(plan):(trig?'':' is the engine of this deck')}${tri.length?`, and cares about ${andList(tri)}`:''}.`;
+ const cnt={};for(const c of sp){for(const t of c.m.tags||[])if(X.ctags.has(t))cnt[TLAB[t]||t]=(cnt[TLAB[t]||t]||0)+1;for(const t of X.ctypes)if(ofTribe(c.m,t))cnt[capF(t)+'s']=(cnt[capF(t)+'s']||0)+1;if(X.AR&&fitsArch(c.m,X.AR))cnt[X.th.v]=(cnt[X.th.v]||0)+1}
+ const lean=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,n])=>`${k} (${n} cards)`);
+ const s2=`This build leans on ${lean.length?andList(lean):'good-stuff cards'}, backed by ${role('R').length} ramp, ${role('D').length} card draw and ${role('X').length} removal${role('W').length?` with ${role('W').length} board wipe${role('W').length==1?'':'s'}`:''}.`;
+ const early=role('R').filter(c=>(c.m.cmc||0)<=2).sort((a,b)=>(a.m.cmc||0)-(b.m.cmc||0)).slice(0,2).map(c=>c.m.n),turn=Math.max(2,Math.round((cm.cmc||4)-(role('R').length>=8?1:0)));
+ const s3=`${early.length?`Open with ramp like ${andList(early)}, then cast`:'Cast'} ${nm} around turn ${turn}.`;
+ const keyScore=c=>{const e=E?.cards[c.k];return(e?e.syn*2+e.inc:0)+((c.m.tags||[]).filter(t=>X.ctags.has(t)).length+(X.ctypes.some(t=>ofTribe(c.m,t))?1:0)+(X.AR&&fitsArch(c.m,X.AR)?1:0))*.3};
+ const key=sp.filter(c=>keyScore(c)>.3).sort((a,b)=>keyScore(b)-keyScore(a)).slice(0,3),keyK=new Set(key.map(c=>c.k));
+ const topEnd=sp.filter(c=>(c.m.cmc||0)>=5&&!keyK.has(c.k)&&keyScore(c)>.3&&!/[RX]/.test(c.m.roles||'')).sort((a,b)=>keyScore(b)-keyScore(a)).slice(0,2);
+ const s4=key.length?`Key cards: ${andList(key.map(c=>c.m.n))}.${topEnd.length?` Top end: ${andList(topEnd.map(c=>c.m.n))}.`:''}`:'';
+ const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^Only /,'only ').toLowerCase());
+ const s5=w.length?`Watch out for: ${andList(w)}.`:'';
+ return[s1,s2,s3,s4,s5].filter(Boolean).join(' ')}
+function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
  const groups={};for(const c of all)(groups[cat(c)]=groups[cat(c)]||[]).push(c);
  const order=['Ramp','Card draw','Removal','Board wipes','Creatures','Other spells','Lands'];
  const curve=Array(8).fill(0);for(const c of b.cards)curve[Math.min(7,Math.floor(c.m.cmc||0))]++;const mx=Math.max(...curve,1);
@@ -682,12 +755,15 @@ function render(){const b=built;const all=[...b.cards,...b.nb];const nBas=Object
  const avg=(b.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(b.cards.length||1)).toFixed(2);
  $('out').innerHTML=`<div class="deckhead"><div><h2>${esc(b.cm.n)}</h2><div class="stat">Bracket ${b.br} · avg mana value ${avg}${b.arch?` · <b>${esc(b.arch)}</b>: ${all.filter(c=>c.arch).length} cards ✦ suit it, listed first`:''}</div></div><div class="big">${total}<span class="stat"> / 100</span></div></div>
  ${[b.cmdWarn,...b.warns].filter(Boolean).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
+ <div class="play"><h3>How it plays</h3><p>${esc(playNote(b,X,chk))}</p></div>
+ <details class="check"${nBad||nWarn?' open':''}><summary>Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}${!nBad&&!nWarn?'all good':''}</summary>
+  <ul>${chk.map(x=>`<li class="ck-${x.l}"><span aria-hidden="true">${x.l=='ok'?'✓':x.l=='warn'?'!':'✗'}</span> ${esc(x.t)}</li>`).join('')}</ul><p class="stat">Two-card combos aren't checked. Brackets follow Wizards' October 2025 rules.</p></details>
  <div class="roles">${rolesHtml}</div>
  <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
  ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
- <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button></div>
+ <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
  <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
- ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button></span><span class="c">${c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
+ ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
 const listText=(b=built)=>{return['1 '+b.cm.n,...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n')};
 
 /* ---------- Scryfall link ---------- */
@@ -1049,6 +1125,8 @@ async function fillThemes(){if(themeBusy||!S.scan?.rows)return;themeBusy=true;co
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ak]');if(b)openSheet(b.dataset.ak,b.dataset.arch)});
 $('fScan').addEventListener('click',scan);$('fStop').addEventListener('click',()=>{scanStop=true});
 for(const id of ['fSort','fWho'])$(id).addEventListener('input',()=>{fShow=24;renderFinder()});
+document.addEventListener('change',e=>{if(e.target.id!='shBud')return;const v=parseFloat(e.target.value);if(!(v>0))return;S.opt=S.opt||{};S.opt.budget=Math.round(v*100)/100;save();renderSheet()});
+document.addEventListener('keydown',e=>{if(e.target.id=='shBud'&&e.key=='Enter')e.target.blur()});
 let fqT=0;$('fFind').addEventListener('input',e=>{clearTimeout(fqT);fqT=setTimeout(()=>{FQ=e.target.value;fShow=24;renderFinder()},120)});
 $('fFind').addEventListener('keydown',e=>{if(e.key=='Enter')e.target.blur()});
 $('fSugg').addEventListener('click',e=>{const b=e.target.closest('[data-fq]');if(!b)return;const w=b.dataset.fq,inp=$('fFind'),v=' '+fold(inp.value).replace(/\s+/g,' ')+' ';
@@ -1107,7 +1185,9 @@ function standIns(cm,short,f,E,br,skip){const ci=cm.ci||'',ct=new Set(cm.tags||[
   return{k,n,sub:best.p.k,why}})}
 // The stand-in version of EDHREC's average deck as a builder deck: the cards you have, the stand-ins, then basics to 100.
 function standDeck(){const m=S.meta[SH.k],lm=SH.lm||{},keys=[...SH.siHave.map(x=>x[0]),...SH.si.filter(r=>r.sub).map(r=>r.sub)];
- const items=[...new Set(keys)].filter(k=>S.meta[k]?.ok).map(k=>{const mm=S.meta[k];return{k,m:mm,s:0,land:/land/i.test(mm.t||'')&&!/creature/i.test(mm.t||''),from:lm[k]||null}});
+ const forK={};for(const r of SH.si)if(r.sub)forK[r.sub]=r;const haveK=new Set(SH.siHave.map(x=>x[0]));
+ const items=[...new Set(keys)].filter(k=>S.meta[k]?.ok).map(k=>{const mm=S.meta[k],r=forK[k];return{k,m:mm,s:0,land:/land/i.test(mm.t||'')&&!/creature/i.test(mm.t||''),from:lm[k]||null,
+  why:haveK.has(k)?"In EDHREC's average deck":r?capF(`stands in for ${r.n}`+(r.why?': '+r.why:'')):''}});
  const basics={};for(const [k,c] of Object.entries(SH.avg||{}))if(BASICS.has(k))basics[c.n]=(basics[c.n]||0)+c.q;
  let total=1+items.length+Object.values(basics).reduce((a,b)=>a+b,0);const fill=Object.keys(basics)[0]||BASIC[(m.ci||'C')[0]];
  while(total<100){basics[fill]=(basics[fill]||0)+1;total++}for(const b of Object.keys(basics))while(total>100&&basics[b]>0){basics[b]--;total--}
@@ -1138,8 +1218,11 @@ function renderSheet(){if(!SH)return;const m=S.meta[SH.k],E=shE(),ci=m.ci||'',el
  const cnt=r=>D.cards.filter(c=>(c.m.roles||'').includes(r)).length,nBas=Object.values(D.basics).reduce((a,b)=>a+b,0);
  const ROLE=[['Ramp','R',10],['Draw','D',10],['Removal','X',8],['Wipes','W',2]];
  const ups=upgradesFor(m,E,f,w,inDeck,SH.br);
- const V={best:['Best upgrades',u=>!u.free],b2:['Under £2',u=>!u.free&&u.price>0&&u.price<=2],b10:['£2–10',u=>!u.free&&u.price>2&&u.price<=10],bx:['Over £10',u=>!u.free&&u.price>10],free:['Already yours',u=>u.free]};
- if(!V[SH.view])SH.view='best';const shown=withCuts(ups.filter(V[SH.view][1]).slice(0,25),D,cnt);SH.shown=shown;
+ // Upgrade budget: walk the best upgrades in order and take each one that still fits; unpriced cards are left out.
+ const bud=Math.max(1,+S.opt?.budget||20);let left=bud;const plan=new Set();for(const u of ups){if(u.free||!(u.price>0))continue;if(u.price<=left+1e-9){plan.add(u.k);left-=u.price}}
+ const spent=bud-left;SH.plan=ups.filter(u=>plan.has(u.k));
+ const V={best:['Best upgrades',u=>!u.free],bud:[`Budget £${bud%1?bud.toFixed(2):bud}`,u=>plan.has(u.k)],b2:['Under £2',u=>!u.free&&u.price>0&&u.price<=2],b10:['£2–10',u=>!u.free&&u.price>2&&u.price<=10],bx:['Over £10',u=>!u.free&&u.price>10],free:['Already yours',u=>u.free]};
+ if(!V[SH.view])SH.view='best';const shown=withCuts(ups.filter(V[SH.view][1]).slice(0,SH.view=='bud'?60:25),D,cnt);SH.shown=shown;
  const gaps=ROLE.filter(([,r,t])=>cnt(r)<t-1).map(([l,r,t])=>{const p=ups.filter(u=>!u.free&&(u.m?.roles||'').includes(r)).slice(0,4);
   return`<p class="gap"><b>${l}: ${cnt(r)} of ${t}.</b> ${p.length?'Best fixes: '+p.map(u=>ck(u.k,u.n)+(u.price?` <span class="pct">£${u.price.toFixed(2)}</span>`:'')).join(', '):E?'No EDHREC picks with card data for this role yet.':''}</p>`}).join('');
  // Average deck: what's free, what's sleeved elsewhere, what to buy.
@@ -1177,7 +1260,8 @@ function renderSheet(){if(!SH)return;const m=S.meta[SH.k],E=shE(),ci=m.ci||'',el
  <details data-k="stand"><summary class="stat">Show stand-ins (${SI.length})</summary><div class="ups">${SI.map(siRow).join('')}</div></details>
  <div class="row"><button id="shStandOpen">Open stand-in deck in builder</button><button class="ghost" id="shStandCopy">Copy stand-in decklist</button><button class="ghost" id="shProxy">Copy proxy list (${SI.length})</button></div>`:''}
  <h3 class="sh">Upgrades</h3><p class="hint">${E?`Cards EDHREC players run with ${esc(m.n)} that aren't in this build, ranked by how often they're played and how specific they are to this commander. Each one names a weaker card from the build to swap out.${SH.br<=2?' Game Changers are hidden at this bracket.':''}`:'Upgrades need EDHREC data.'}</p>
- ${ups.length?`<div class="chips">${Object.entries(V).map(([id,[l,fn]])=>{const n=ups.filter(fn).length;return n||id=='best'?`<button class="${SH.view==id?'on':''}" data-sv="${id}" aria-pressed="${SH.view==id}">${l} · ${n}</button>`:''}).join('')}</div>
+ ${ups.length?`<div class="chips">${Object.entries(V).map(([id,[l,fn]])=>{const n=ups.filter(fn).length;return n||id=='best'||id=='bud'?`<button class="${SH.view==id?'on':''}" data-sv="${id}" aria-pressed="${SH.view==id}">${l} · ${n}</button>`:''}).join('')}</div>
+ ${SH.view=='bud'?`<div class="row budget"><label for="shBud">Upgrade budget £</label><input type="number" id="shBud" min="1" step="1" inputmode="decimal" value="${bud}" aria-describedby="shBudSum"><span class="stat" id="shBudSum">${plan.size} upgrade${plan.size==1?'':'s'} for <b>£${spent.toFixed(2)}</b> · £${left.toFixed(2)} left. Best first; unpriced cards are left out.</span>${plan.size?`<button class="ghost" id="shBudCopy">Copy budget list</button>`:''}</div>`:''}
  <div class="ups">${shown.map(upRow).join('')||'<p class="stat">Nothing in this group.</p>'}</div>
  ${shown.some(u=>!u.free)?`<div class="row"><button class="ghost" id="shWish">Wishlist these ${shown.filter(u=>!u.free).length}</button><button class="ghost" id="shWants">Copy for Cardmarket Wants</button></div>`:''}`:''}
  ${A?`<h3 class="sh">Match EDHREC's average deck</h3><p class="hint">The typical ${esc(m.n)} list${SH.theme?' for this theme':''} has ${have.length+lock.length+buy.length} non-basic cards. You have ${have.length} free and ${buy.length} to buy${cost?` for about <b class="price">£${cost.toFixed(2)}</b>${priced<buy.length?` (${buy.length-priced} unpriced)`:''}`:''}.</p>
@@ -1191,6 +1275,7 @@ $('sheet').addEventListener('click',e=>{const t=e.target;if(!SH)return;const D=S
  if(t.id=='shClose'){$('sheet').hidden=true;SH=null;return}
  const th=t.closest('[data-sth]');if(th){SH.theme=th.dataset.sth;loadSheet();return}
  if(t.dataset.sv){SH.view=t.dataset.sv;renderSheet();return}
+ if(t.id=='shBudCopy'){copyText((SH.plan||[]).map(u=>'1 '+u.n).join('\n'),`Budget list copied: ${(SH.plan||[]).length} upgrades`);return}
  if(t.dataset.sw){addWish([[t.dataset.sw,t.dataset.sn,1]]);t.disabled=true;t.textContent='Added';return}
  if(!D)return;
  if(t.id=='shOpen'){edhTheme=SH.theme;built=D;render();if($('refine'))$('refine').hidden=false;if([...$('cmd').options].some(o=>o.value==SH.k))$('cmd').value=SH.k;$('buildStat').textContent=`Pool: ${D.pool} free cards in ${D.cm.ci||'colourless'} identity.`;reveal($('out'))}
@@ -1344,6 +1429,7 @@ $('edhLoad').addEventListener('click',()=>setTimeout(()=>{if(!$('edhPanel').hidd
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
 $('build').addEventListener('click',async()=>{await build();if(built)reveal($('out'))});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
+ if(e.target.id=='whyTog'){S.opt=S.opt||{};S.opt.why=S.opt.why===false;save();render();return}
  if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
 $('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
