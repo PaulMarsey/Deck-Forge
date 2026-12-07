@@ -570,7 +570,12 @@ function fromScry(c){const fs=c.card_faces||[];const o=((c.oracle_text||'')+' '+
  const land=/land/i.test(t);let roles='';for(const [r,x] of Object.entries(RX))if(x.test(o)&&!(land&&(r=='R'||r=='T')))roles+=r;
  return{n:c.name.split(' // ')[0],ok:1,ci:(c.color_identity||[]).join(''),t,cmc:c.cmc||0,mc:c.mana_cost||fs[0]?.mana_cost||'',roles,tags:VOCAB.filter(v=>TX[v].test(o)),gc:!!c.game_changer,legal:c.legalities?.commander!=='banned',cmd:/legendary.*creature/i.test(t)||/can be your commander/.test(o),pm:(c.produced_mana||[]).filter(x=>'WUBRG'.includes(x)).join(''),
   id:c.id,o:(c.oracle_text||fs.map(f=>f.name+': '+(f.oracle_text||'')).join('\n')),pt:c.power!=null?c.power+'/'+c.toughness:(fs[0]?.power!=null?fs[0].power+'/'+fs[0].toughness:''),img:c.image_uris?.normal||fs[0]?.image_uris?.normal||'',img2:!c.image_uris&&fs[1]?.image_uris?.normal||'',lay:c.layout||'',faces:fs.length>1?fs.map(f=>f.name):undefined,uri:c.scryfall_uri||'',eur:c.prices?.eur||c.prices?.eur_foil||'',usd:c.prices?.usd||'',src:'scryfall'}}
-async function scryBatch(names){const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:names.map(name=>({name}))})});
+// Scryfall caps /cards/collection, /cards/search and /cards/named at 2 requests a second, so those calls start at least
+// 520 ms apart, and a 429 (too many requests) waits 2 s and tries once more.
+let scryLast=0;
+async function scryFetch(url,opt){const gate=async()=>{const w=scryLast+520-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));scryLast=Date.now()};
+ await gate();let r=await fetch(url,opt);if(r.status==429){await new Promise(z=>setTimeout(z,2000));await gate();r=await fetch(url,opt)}return r}
+async function scryBatch(names){const r=await scryFetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:names.map(name=>({name}))})});
  if(!r.ok)throw new Error('scryfall '+r.status);const j=await r.json();for(const c of j.data)S.meta[norm(c.name)]=fromScry(c);for(const nf of j.not_found||[])S.meta[norm(nf.name)]={n:nf.name,ok:0}}
 const claudeP=(window.claude&&window.claude.use)?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
 async function claudeBatch(sample,names){
@@ -591,7 +596,7 @@ async function enrich(extra,quiet){const pool=extra||Object.values(S.col).map(c=
  if(!need.length){if(!quiet)toast('All cards already have data');return}
  stopFlag=false;$('enrich').disabled=true;$('stopE').hidden=false;let mode=LIVE?'scry':'claude',sample=LIVE?null:await claudeP;if(!LIVE&&!sample){toast('Card lookup unavailable here');$('enrich').disabled=false;$('stopE').hidden=true;return}
  try{for(let i=0;i<need.length&&!stopFlag;){
-   if(mode=='scry'){try{await scryBatch(need.slice(i,i+75));i+=75;await new Promise(r=>setTimeout(r,120))}catch(e){mode='claude';sample=await claudeP;if(!sample){toast('Scryfall lookup failed: '+e.message);break}continue}}
+   if(mode=='scry'){try{await scryBatch(need.slice(i,i+75));i+=75}catch(e){mode='claude';sample=await claudeP;if(!sample){toast('Scryfall lookup failed: '+e.message);break}continue}}
    else{const b=need.slice(i,i+60);$('metaStat').textContent=`Asking Claude about ${b.length} cards…`;await claudeBatch(sample,b);i+=60}
    save();renderMeta()}}
  catch(e){toast(e.code=='rate_limited'?'Rate limited — wait a minute and press again':'Lookup stopped: '+(e.message||e.code))}
@@ -838,7 +843,7 @@ const fxNote=()=>`Converted at €1 = £${FX.gbp.toFixed(4)}${FX.date?' ('+new D
 async function openCard(k,n){let m=S.meta[k];
  // Fetch from Scryfall when we have no card data, or data from before layouts and back faces were kept.
  if((!m||m.src!='scryfall'||m.lay===undefined)&&LIVE){try{const u=m?.id&&m.src=='scryfall'?'https://api.scryfall.com/cards/'+encodeURIComponent(m.id):'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n||m?.n||k);
-  const r=await fetch(u,{headers:{Accept:'application/json'}});if(r.ok){m=S.meta[k]=fromScry(await r.json());save()}}catch(e){}}
+  const r=await(/\/named/.test(u)?scryFetch:fetch)(u,{headers:{Accept:'application/json'}});if(r.ok){m=S.meta[k]=fromScry(await r.json());save()}}catch(e){}}
  const name=m?.n||n||k;const own=S.col[k]?.q||0,f=freeMap()[k]||0;const inDecks=S.decks.filter(d=>d.cards[k]).map(d=>d.name);
  // How this card turns over: double-faced cards show their other face, Kamigawa flip cards turn upside down, split cards turn sideways.
  const turn=m?.img2?'dfc':m?.lay=='flip'?'flip':/^(split|aftermath)$/.test(m?.lay||'')?'split':'',fn=m?.faces||[];
@@ -1020,10 +1025,17 @@ function renderCards(){const f=freeMap(),h=held(),q=norm($('fq').value),ft=$('ft
  const openAll=rows.length<=200;
  $('cList').innerHTML=keys.map(g=>{const rs=G.get(g),fr=rs.filter(([k])=>f[k]).length,v=rs.reduce((x,[k,c])=>x+gbp(k)*c.q,0),op=openAll||openG.has(g);
   return`<details class="cgrp" data-g="${esc(g)}"${op?' open':''}><summary><b>${esc(g)}</b><span class="pct">${rs.length} card${rs.length==1?'':'s'} · ${fr} free${v?` · £${v.toFixed(2)}`:''}</span></summary>${op?head+rs.slice(0,500).map(row).join('')+(rs.length>500?`<p class="stat">…and ${rs.length-500} more: narrow it with search or a category.</p>`:''):''}</details>`}).join('')}
-function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=tribesOf(m),tfm=tapsForMana(m);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
- for(const k in f){if(k==norm(m.n)||BASICS.has(k))continue;const c=S.meta[k];if(!c||!c.ok||c.legal===false||!sub(c.ci||'',ci))continue;
-  if(/land/i.test(c.t||'')&&!/creature/i.test(c.t||'')){r.l++;continue}r.n++;const ro=c.roles||'';for(const x of 'RDXW')if(ro.includes(x))r[x]++;
-  if((c.tags||[]).some(t=>ct.has(t))||ty.some(x=>ofTribe(c,x))||(tfm&&manaPerm(c)))r.syn++}
+// Support scoring reads every free card once per commander, so each card's colours (as bits), land check, roles, tags and
+// mana check are worked out once per free-card map and shared; creature-type matches are worked out once per type.
+const SUPP=new WeakMap(),CIB={W:1,U:2,B:4,R:8,G:16},ciMask=ci=>{let n=0;for(const x of ci||'')n|=CIB[x]||0;return n};
+function supPrep(f){let P=SUPP.get(f);if(P)return P;P=[];P.tribe={};
+ for(const k in f){if(BASICS.has(k))continue;const c=S.meta[k];if(!c||!c.ok||c.legal===false)continue;
+  P.push({k,c,mask:ciMask(c.ci),land:/land/i.test(c.t||'')&&!/creature/i.test(c.t||''),ro:c.roles||'',tags:c.tags||[],mp:manaPerm(c)})}
+ SUPP.set(f,P);return P}
+const supTribe=(P,x)=>P.tribe[x]||(P.tribe[x]=new Set(P.filter(e=>!e.land&&ofTribe(e.c,x)).map(e=>e.k)));
+function cmdSupport(m,f){const cm=ciMask(m.ci),me=norm(m.n),ct=new Set(m.tags||[]),tfm=tapsForMana(m),P=supPrep(f),TS=tribesOf(m).map(x=>supTribe(P,x));const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
+ for(const e of P){if(e.k==me||(e.mask&~cm))continue;if(e.land){r.l++;continue}r.n++;if(e.ro)for(const x of 'RDXW')if(e.ro.includes(x))r[x]++;
+  if(e.tags.some(t=>ct.has(t))||TS.some(z=>z.has(e.k))||(tfm&&e.mp))r.syn++}
  r.score=Math.round(Math.min(1,r.n/63)*35+(Math.min(1,r.R/10)+Math.min(1,r.D/10)+Math.min(1,r.X/8)+Math.min(1,r.W/2))/4*35+Math.min(1,r.syn/30)*30);return r}
 function renderSup(){const f=freeMap(),lm=leadMap(),h={};for(const d of S.decks)for(const k in d.cards)(h[k]=h[k]||[]).push(d.name);
  const cmds=Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([,m])=>m&&m.ok&&m.cmd&&m.legal!==false);
@@ -1063,11 +1075,11 @@ const cpips=ci=>`<span class="cpip" title="${esc(ci||'Colourless')}">${[...(ci||
 const roleFrac=s=>(Math.min(1,s.R/10)+Math.min(1,s.D/10)+Math.min(1,s.X/8)+Math.min(1,s.W/2))/4;
 const mbar=(l,fr,txt)=>`<div class="mini ${fr<.6?'low':''}" data-l="${l}"><span>${l}</span><div class="bar"><i style="width:${Math.max(0,Math.min(1,fr))*100}%"></i></div><span class="r">${txt}</span></div>`;
 const copyText=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(x){toast('Copy blocked by this view')}};
-let POP=null,scanStop=false,fShow=24;
+let POP=null,scanStop=false,scanning=false,fShow=24;
 // Most-played commanders, from Scryfall's EDHREC ranking (2 pages ≈ 350 cards).
 async function popCommanders(){if(POP)return POP;const out=[];let url='https://api.scryfall.com/cards/search?order=edhrec&unique=cards&q='+encodeURIComponent('is:commander legal:commander game:paper');
- for(let p=0;p<2&&url;p++){const r=await fetch(url,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('Scryfall '+r.status);const j=await r.json();
-  for(const c of j.data||[]){const m=fromScry(c);if(m.cmd&&m.legal!==false)out.push(m)}url=j.has_more?j.next_page:null;if(url)await sleep(150)}
+ for(let p=0;p<2&&url;p++){const r=await scryFetch(url,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('Scryfall '+r.status);const j=await r.json();
+  for(const c of j.data||[]){const m=fromScry(c);if(m.cmd&&m.legal!==false)out.push(m)}url=j.has_more?j.next_page:null}
  return POP=out}
 async function scan(){if(!Object.keys(S.col).length){toast('Import a collection first');return}
  const scope=$('fScope').value,f=freeMap(),w=whereMap(),lm=leadMap();
@@ -1082,23 +1094,26 @@ async function scan(){if(!Object.keys(S.col).length){toast('Import a collection 
   try{const per={};const extra=(await popCommanders()).filter(m=>!S.col[norm(m.n)]).map(m=>({k:norm(m.n),m,sup:cmdSupport(m,f),pop:1}))
     .sort((a,b)=>b.sup.score-a.sup.score).filter(x=>{const c=x.m.ci||'C';per[c]=(per[c]||0)+1;return per[c]<=3}).slice(0,+scope);q.push(...extra)}
   catch(e){toast(netErr(e)?'Scryfall can’t be reached here — checking your own commanders only':'Couldn’t get popular commanders: '+e.message)}}
- const rows=[],t0=Date.now();let blocked=false;
+ const rows=[],t0=Date.now();let blocked=false,next=0,done=0,drawn=0;scanning=true;
  const keep=partial=>{S.scan={v:2,at:Date.now(),rows,blocked,partial};save()};
- for(const [i,x] of q.entries()){if(scanStop)break;
-  const left=i>4?Math.round((Date.now()-t0)/i*(q.length-i)/1000):0;
-  stat(`Checking ${i+1} of ${q.length}: ${x.m.n}${left>20?` · about ${left>90?Math.round(left/60)+' min':left+' s'} left`:''}`);$('fBar').style.width=(i/q.length*100)+'%';
-  const slug=slugOf(x.m.n),cached=slug in AVG;let A=null;
+ // Four commanders are checked at a time; anything EDHREC sent in the last week comes from this device instead.
+ const one=async x=>{let A=null;
   if(!blocked){try{A=await avgFetch(x.m.n,'',true)}catch(e){blocked=true}}
-  if(!A&&x.pop&&!blocked)continue;
+  if(!A&&x.pop&&!blocked)return;
   // Compare with EDHREC's average deck: a card is "had" only if a copy is free; anything else, including copies sleeved in another deck, is to buy.
-  let have=0,lock=0,buy=0;if(A)for(const k in A){if(BASICS.has(k))continue;if(f[k])have++;else{buy++;if(S.col[k])lock++}}
+  const slug=slugOf(x.m.n);let have=0,lock=0,buy=0;if(A)for(const k in A){if(BASICS.has(k))continue;if(f[k])have++;else{buy++;if(S.col[k])lock++}}
   const own=lm[x.k]?'lead':f[x.k]?'free':S.col[x.k]?'held':'buy',s=x.sup;
   rows.push({k:x.k,n:x.m.n,ci:x.m.ci||'',own,where:lm[x.k]||w[x.k]||[],eur:x.m.eur||'',usd:x.m.usd||'',
    sup:{score:s.score,R:s.R,D:s.D,X:s.X,W:s.W,syn:s.syn,n:s.n},have,lock,buy,tot:have+buy,pct:have+buy?have/(have+buy):0,
    need:buy+(own=='held'||own=='buy'?1:0),decks:AVGN[slug]||0,noData:!A,themes:AVGT[slug]?.length?AVGT[slug].slice(0,5):undefined});
   if(!S.meta[x.k])S.meta[x.k]=x.m;
-  if(rows.length%25==0)keep(1);
-  if(!cached&&!blocked)await sleep(200)}
+  if(rows.length%50==0)keep(1)};
+ const worker=async()=>{while(!scanStop&&next<q.length){const i=next++,x=q[i];
+   stat(`Checking ${i+1} of ${q.length}: ${x.m.n}${done>8&&(()=>{const l=Math.round((Date.now()-t0)/done*(q.length-done)/1000);return l>20?` · about ${l>90?Math.round(l/60)+' min':l+' s'} left`:''})()||''}`);
+   await one(x);done++;$('fBar').style.width=(done/q.length*100)+'%';
+   // Results appear while the scan runs, redrawn at most every 1.5 s.
+   if(rows.length&&Date.now()-drawn>1500){drawn=Date.now();S.scan={v:2,at:Date.now(),rows:rows.slice(),blocked,partial:1};renderFinder()}}};
+ try{await Promise.all(Array.from({length:Math.min(4,q.length)},worker))}finally{scanning=false}
  if(rows.length)keep(scanStop?1:0);
  btn.disabled=false;$('fStop').hidden=true;$('fProg').hidden=true;
  stat(blocked?'EDHREC can’t be reached from this view, so commanders are ranked on roles and synergy only. Use the hosted version (GitHub Pages) for the full ranking.':scanStop?`Stopped after ${rows.length} of ${q.length} commanders.`:'');
@@ -1110,13 +1125,11 @@ const artOf=c=>{const f=c.image_uris||c.card_faces?.[0]?.image_uris||{};return /
 async function fetchArt(names){if(!LIVE||artBusy)return;S.art=S.art||{};const need=[...new Set(names)].filter(n=>!S.art[norm(n)]&&!artMiss.has(norm(n)));if(!need.length)return;artBusy=true;
  const redraw=()=>{renderFinder();if(SH)renderSheet();if(!$('vSup').hidden)renderSup()};
  try{for(let i=0;i<need.length;i+=15){const q='is:extendedart ('+need.slice(i,i+15).map(n=>`!"${n.replace(/"/g,'')}"`).join(' or ')+')';
-   try{const r=await fetch('https://api.scryfall.com/cards/search?unique=cards&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
-    if(r.ok)for(const c of (await r.json()).data||[]){const a=artOf(c);if(a)S.art[norm(c.name)]=a}}catch(e){}
-   await sleep(120)}
+   try{const r=await scryFetch('https://api.scryfall.com/cards/search?unique=cards&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
+    if(r.ok)for(const c of (await r.json()).data||[]){const a=artOf(c);if(a)S.art[norm(c.name)]=a}}catch(e){}}
   const rest=need.filter(n=>!S.art[norm(n)]);
-  for(let i=0;i<rest.length;i+=75){try{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:rest.slice(i,i+75).map(name=>({name}))})});
-    if(r.ok)for(const c of (await r.json()).data||[]){const a=artOf(c);if(a)S.art[norm(c.name)]=a}}catch(e){}
-   await sleep(120)}
+  for(let i=0;i<rest.length;i+=75){try{const r=await scryFetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:rest.slice(i,i+75).map(name=>({name}))})});
+    if(r.ok)for(const c of (await r.json()).data||[]){const a=artOf(c);if(a)S.art[norm(c.name)]=a}}catch(e){}}
   for(const n of need)if(!S.art[norm(n)])artMiss.add(norm(n));save()}finally{artBusy=false}
  redraw()}
 // A framed art banner: rank medallion, colour pips, a badge and the artist credit over the card's artwork.
@@ -1135,6 +1148,7 @@ function renderFinder(){const sc=S.scan,el=$('fList'),ok=sc?.v==2&&sc.rows?.leng
   ${r.noData?'':mbar('Owned',r.pct,`${r.have}/${r.tot}`)}${mbar('Roles',rf,perc(rf))}${mbar('Synergy',r.sup.syn/30,r.sup.syn)}
   <p class="pct">${cl}</p>${r.noData?'':`<p class="pct">You have ${r.have} of the ${r.tot} cards in EDHREC's average deck free. ${r.buy} to buy or proxy${r.need>r.buy?', plus the commander':''}.</p>`}
   <div class="row"><button data-sheet="${esc(r.k)}">Build sheet</button></div></div>`}).join('')}</div>${rows.length>fShow?`<div class="row"><button class="ghost" id="fMore">Show all ${rows.length}</button></div>`:''}`:q?`<p class="empty">No commanders match “${esc(q)}”. Try part of a name, a colour such as green or Golgari, or an archetype such as tokens.</p>`:'<p class="empty">No commanders match that filter.</p>'
+ if(scanning)return;
  if(LIVE&&!artBusy&&sc.rows.some(r=>!S.art?.[r.k]&&!artMiss.has(r.k)))setTimeout(()=>fetchArt(sc.rows.map(r=>r.n)))
  if(LIVE&&!themeBusy&&(findNeedsThemes()?sc.rows:rows.slice(0,fShow)).some(r=>!r.themes&&!r.noData&&!themeTried.has(r.k)))setTimeout(fillThemes)}
 // A commander you own only inside your decks isn't a new deck to build from your collection, so it's left out unless the
@@ -1198,12 +1212,21 @@ $('fList').addEventListener('click',e=>{if(e.target.id=='fMore'){fShow=1e9;rende
 
 /* ---------- build sheet ---------- */
 let SH=null;const AVG={},AVGN={},AVGT={};
+// EDHREC average decks are kept on this device (IndexedDB) for a week, or two days when EDHREC had none, so a rescan
+// only downloads what's new or stale. Any storage failure just means a fresh download.
+const IDB=(()=>{let p=null;const db=()=>p=p||new Promise((ok,no)=>{try{const q=indexedDB.open('deckforge',1);q.onupgradeneeded=()=>q.result.createObjectStore('avg');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+ const tx=(mode,fn)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction('avg',mode),r=fn(t.objectStore('avg'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)}));
+ return{get:k=>tx('readonly',st=>st.get(k)).catch(()=>undefined),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{})}})();
+const AVG_DAYS=7,AVG_NONE_DAYS=2;
 const binderOf=k=>{const b=S.col[k]?.b;return b?Object.entries(b).sort((x,y)=>y[1]-x[1])[0][0]:''};
 const shE=()=>EDH[slugOf(S.meta[SH.k].n)+(SH.theme?'/'+SH.theme:'')]||null;
 // EDHREC's average deck for a commander (and theme), as {key:{n,q}} without the commander; null if EDHREC has none.
 // With strict, a network failure throws (so a scan can tell "unreachable" from "no data") instead of returning null.
 async function avgFetch(name,theme,strict){const id=slugOf(name)+(theme?'/'+theme:'');if(id in AVG)return AVG[id];let out=null,r;
- try{r=await fetch(`https://json.edhrec.com/pages/average-decks/${id}.json`,{headers:{Accept:'application/json'}})}catch(e){if(strict)throw e;return null}
+ const hit=await IDB.get(id);if(id in AVG)return AVG[id];
+ if(hit&&Date.now()-hit.t<(hit.o?AVG_DAYS:AVG_NONE_DAYS)*864e5){AVGN[id]=hit.n||0;AVGT[id]=hit.th||[];return AVG[id]=hit.o||null}
+ const get=()=>fetch(`https://json.edhrec.com/pages/average-decks/${id}.json`,{headers:{Accept:'application/json'}});
+ try{r=await get();if(r.status==429){await new Promise(z=>setTimeout(z,3000));r=await get()}}catch(e){if(strict)throw e;return null}
  try{if(r.ok){const j=await r.json(),o={};AVGN[id]=+j.container?.json_dict?.card?.num_decks||+j.num_decks||0;AVGT[id]=(j.panels?.taglinks||[]).filter(t=>t?.slug&&t.value).slice(0,8).map(t=>({v:t.value,slug:t.slug,c:+t.count||0}));
    const add=(n,q)=>{if(!n||typeof n!='string')return;const k=norm(n);o[k]=o[k]||{n:n.split(' // ')[0],q:0};o[k].q+=Math.max(1,parseInt(q)||1)};
    const one=e=>{if(Array.isArray(e))add(e[0],e[1]);else if(typeof e=='string'){const mm=e.match(/^(\d+)x?\s+(.+)$/);mm?add(mm[2],mm[1]):add(e,1)}else if(e)add(e.name,e.quantity??e.qty??1)};
@@ -1211,6 +1234,7 @@ async function avgFetch(name,theme,strict){const id=slugOf(name)+(theme?'/'+them
    else if(dc&&typeof dc=='object')for(const v of Object.values(dc)){if(Array.isArray(v))v.forEach(one);else if(v&&typeof v=='object')for(const [n,q] of Object.entries(v))add(n,q)}
    if(!Object.keys(o).length)for(const L of j.container?.json_dict?.cardlists||[])for(const v of L.cardviews||[])add(v.name,1);
    delete o[norm(name)];if(Object.keys(o).length)out=o}}catch(e){}
+ if(r.ok||r.status==404)IDB.set(id,{t:Date.now(),o:out,n:AVGN[id]||0,th:AVGT[id]||[]});
  return AVG[id]=out}
 async function openSheet(k,theme=''){const m=S.meta[k];if(!m||!m.ok){toast('Look up card data for that commander first');return}
  SH={k,theme,br:+$('bracket').value,view:'best',deck:null};const el=$('sheet');el.hidden=false;showIn(el);await loadSheet()}
