@@ -600,18 +600,20 @@ const sub=(a,b)=>[...a].every(x=>b.includes(x));
 const subtypes=t=>(t.split('—')[1]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
 function candidates(cm,br){const f=freeMap(),lm=leadMap(),pen=deckUse()=='cmd'?3:0,out=[];
  // With an archetype chosen, your cards that suit it get a boost so they go in first.
- const th=edhTheme?themesFor(cm).find(t=>t.slug==edhTheme)||{v:edhTheme.replace(/-/g,' '),slug:edhTheme}:null,AR=th?archOf(th):null;const ci=cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),AT=AR?.tribe||'',E=curEdh(cm);
+ const th=edhTheme?themesFor(cm).find(t=>t.slug==edhTheme)||{v:edhTheme.replace(/-/g,' '),slug:edhTheme}:null,AR=th?archOf(th):null;const ci=cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=curEdh(cm);
  const gcCap=br<=2?0:br==3?3:99;
  for(const k of Object.keys(f)){const m=S.meta[k];if(!m||!m.ok||m.legal===false||k==norm(cm.n)||BASICS.has(k))continue;if(!sub(m.ci||'',ci))continue;
   if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue;
   const mt=m.tags||[],ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))?.5:0;
-  const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0);
+  const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0)+(tfm&&manaPerm(m)?1:0);
   const ro=m.roles||'',cre=/creature/i.test(m.t||'')&&!/land/i.test(m.t||''),fit=!!(AR&&fitsArch(m,AR)),e=E?.cards[k];
   // A creature that does nothing for this commander (no shared theme, no ramp/draw/removal, not in EDHREC's lists) is poor filler.
   const idle=cre&&!syn&&!fit&&!e&&!ro?(E?1.5:1):0;
   // With a creature-type archetype (Soldiers, Elves…) creatures of other types sink, unless EDHREC's players of that theme run them.
-  const offT=AT&&cre&&!ofTribe(m,AT)&&!(e&&e.syn>0)?2:0;const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT;
+  const offT=AT&&cre&&!ofTribe(m,AT)&&!(e&&e.syn>0)?2:0;
+  // Creatures of a type the commander works against (Humans for Kinnan) sink, unless EDHREC's players run them anyway.
+  const antiP=anti.length&&cre&&anti.some(x=>isType(m,x))&&!(e&&e.syn>0)?2:0;const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP;
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
   out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
@@ -686,12 +688,13 @@ function cat(c){const r=c.m.roles||'';if(c.land)return'Lands';if(r.includes('R')
 // the chosen archetype, creature types the commander cares about, shared or related themes, its job, and the colours a land makes.
 // Nothing at all means it was filler — a good slot to upgrade first.
 function whyCtx(b){const cm=b.cm,th=b.theme?themesFor(cm).find(t=>t.slug==b.theme)||{v:b.theme.replace(/-/g,' '),slug:b.theme}:null;
- return{cm,nm:String(cm.n).split(' // ')[0].split(', ')[0],ci:cm.ci||'',ctags:new Set(cm.tags||[]),ctypes:tribesOf(cm),th,AR:th?archOf(th):null,E:EDH[slugOf(cm.n)+(b.theme?'/'+b.theme:'')]||EDH[slugOf(cm.n)]}}
+ return{cm,nm:String(cm.n).split(' // ')[0].split(', ')[0],ci:cm.ci||'',ctags:new Set(cm.tags||[]),ctypes:tribesOf(cm),anti:antiTribesOf(cm),tfm:tapsForMana(cm),th,AR:th?archOf(th):null,E:EDH[slugOf(cm.n)+(b.theme?'/'+b.theme:'')]||EDH[slugOf(cm.n)]}}
 const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
 function whyOf(c,x){if(c.why)return c.why;const m=c.m,k=c.k,out=[],e=x.E?.cards[k];
  if(e){const p=Math.round(e.inc*100);if(p>=1)out.push(`in ${p}% of ${x.nm}${x.E.theme&&x.th?' '+x.th.v:''} decks`);if(e.syn>=.1)out.push(`synergy +${Math.round(e.syn*100)}%`)}
  if(c.land){const pm=[...new Set(m.pm||'')].filter(q=>x.ci.includes(q));if(pm.length)out.push('makes '+pm.join('/'));return capF(out.join(' · '))}
  const ty=x.ctypes.find(t=>ofTribe(m,t));if(x.AR&&fitsArch(m,x.AR)&&!(x.AR.tribe&&x.AR.tribe==ty))out.push(`suits ${x.th.v}`);if(ty)out.push(subtypes(m.t||'').includes(ty)||/changeling/i.test(m.o||'')?`${capF(ty)} for ${x.nm}`:`boosts or makes ${capF(Object.keys(TRIBE).find(p=>TRIBE[p]==ty)||ty+'s')}`);
+ if(x.tfm&&manaPerm(m))out.push(`taps for mana, so ${x.nm} adds more`);
  const mt=m.tags||[],ex=mt.filter(t=>x.ctags.has(t));
  if(ex.length)out.push(ex.slice(0,2).map(t=>TLAB[t]||t).join(' & ')+', like '+x.nm);
  else{const r=mt.find(t=>(REL[t]||[]).some(y=>x.ctags.has(y)));if(r)out.push(`${TLAB[r]||r} backs up ${x.nm}'s ${(TLAB[REL[r].find(y=>x.ctags.has(y))]||'').toLowerCase()}`)}
@@ -732,9 +735,10 @@ const PLAN={tokens:'makes tokens',sacrifice:'sacrifices creatures for value',dra
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 function playNote(b,X,chk){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,role=r=>sp.filter(c=>(c.m.roles||'').includes(r));
  const trig=/whenever you attack|whenever [^.]*\battacks\b/i.test(o)?'attack every turn':/whenever you cast/i.test(o)?'cast a spell every turn':/at the beginning of (your|each)/i.test(o)?'stay on the battlefield':/landfall|whenever a land/i.test(o)?'make a land drop every turn':'';
- const plan=(cm.tags||[]).map(t=>PLAN[t]).filter(Boolean).slice(0,3),tri=X.ctypes.map(t=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==t)||t+'s'));
- const s1=`${nm}${trig?` wants to ${trig}`:''}${plan.length?(trig?': it ':' ')+andList(plan):(trig?'':' is the engine of this deck')}${tri.length?`, and cares about ${andList(tri)}`:''}.`;
- const cnt={};for(const c of sp){for(const t of c.m.tags||[])if(X.ctags.has(t))cnt[TLAB[t]||t]=(cnt[TLAB[t]||t]||0)+1;for(const t of X.ctypes)if(ofTribe(c.m,t))cnt[capF(t)+'s']=(cnt[capF(t)+'s']||0)+1;if(X.AR&&fitsArch(c.m,X.AR))cnt[X.th.v]=(cnt[X.th.v]||0)+1}
+ const plan=[...(tapsForMana(cm)?['adds extra mana from rocks and mana creatures']:[]),...(cm.tags||[]).map(t=>PLAN[t]).filter(Boolean)].slice(0,3),tri=X.ctypes.map(t=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==t)||t+'s'));
+ const anti=antiTribesOf(cm).map(t=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==t)||t+'s'));
+ const s1=`${nm}${trig?` wants to ${trig}`:''}${plan.length?(trig?': it ':' ')+andList(plan):(trig?'':' is the engine of this deck')}${tri.length?`, and cares about ${andList(tri)}`:''}.${anti.length?` Its ability skips ${andList(anti)}, so they're kept to a minimum.`:''}`;
+ const cnt={},tfm=tapsForMana(cm);for(const c of sp){if(tfm&&manaPerm(c.m))cnt['mana rocks and creatures']=(cnt['mana rocks and creatures']||0)+1;for(const t of c.m.tags||[])if(X.ctags.has(t))cnt[TLAB[t]||t]=(cnt[TLAB[t]||t]||0)+1;for(const t of X.ctypes)if(ofTribe(c.m,t))cnt[capF(t)+'s']=(cnt[capF(t)+'s']||0)+1;if(X.AR&&fitsArch(c.m,X.AR))cnt[X.th.v]=(cnt[X.th.v]||0)+1}
  const lean=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,n])=>`${k} (${n} cards)`);
  const s2=`This build leans on ${lean.length?andList(lean):'good-stuff cards'}, backed by ${role('R').length} ramp, ${role('D').length} card draw and ${role('X').length} removal${role('W').length?` with ${role('W').length} board wipe${role('W').length==1?'':'s'}`:''}.`;
  const early=role('R').filter(c=>(c.m.cmc||0)<=2).sort((a,b)=>(a.m.cmc||0)-(b.m.cmc||0)).slice(0,2).map(c=>c.m.n),turn=Math.max(2,Math.round((cm.cmc||4)-(role('R').length>=8?1:0)));
@@ -839,7 +843,15 @@ const AROLE=[[/control/,'XW'],[/ramp|big-mana|landfall/,'R'],[/card-draw|group-h
 const TRIBE={elves:'elf',wolves:'wolf',dwarves:'dwarf',faeries:'faerie',zombies:'zombie',sphinxes:'sphinx',foxes:'fox',merfolk:'merfolk',humans:'human',werewolves:'werewolf',slivers:'sliver',allies:'ally'};
 // Creature types a commander actually cares about: its own types that its rules text names. Caesar makes Soldier tokens, so Soldier
 // counts; he's also a Human but never mentions Humans, so Human doesn't. Plurals included (elf/elves, wolf/wolves).
-const typeRx=x=>new RegExp('\\b('+[x,x+'s',x+'es',...Object.keys(TRIBE).filter(p=>TRIBE[p]==x)].join('|')+')\\b','i');
+// "non-Human" is the opposite of caring about Humans, so a type straight after "non-" never counts.
+const typeRx=x=>new RegExp('(?<!non-?)\\b('+[x,x+'s',x+'es',...Object.keys(TRIBE).filter(p=>TRIBE[p]==x)].join('|')+')\\b','i');
+// Creature types a commander works against: Kinnan's "non-Human creature card" means Humans whiff his ability.
+// Only capitalised words after "non-" (types), never "nonland" or "noncreature". Changelings are every type, so they count too.
+const antiTribesOf=cm=>[...new Set([...String(cm.o||'').matchAll(/\bnon-([A-Z][a-z]+)\b/g)].map(m=>m[1].toLowerCase()).map(w=>TRIBE[w]||w.replace(/s$/,'')))];
+const isType=(m,x)=>subtypes(m.t||'').includes(x)||/changeling/i.test(m.o||'');
+// Commanders that reward tapping nonland permanents for mana (Kinnan) want mana rocks and mana creatures.
+const tapsForMana=cm=>/tap (?:a|an untapped) nonland permanent for mana|nonland permanents? (?:you control )?(?:is|are|becomes?) tapped for mana/i.test(cm.o||'');
+const manaPerm=m=>/\b(artifact|creature|enchantment)\b/i.test(m.t||'')&&!/\bland\b/i.test(m.t||'')&&/\{T\}(?:,[^:]*)?: Add\b/.test(m.o||'');
 const tribesOf=cm=>subtypes(cm.t||'').filter(x=>x.length>2&&typeRx(x).test(cm.o||''));
 // A card belongs to a tribe if it is one, is a changeling, or its text names the type (lords, token makers: "Soldiers you control", "Soldier tokens").
 const ofTribe=(m,x)=>subtypes(m.t||'').includes(x)||/changeling/i.test(m.o||'')||typeRx(x).test(m.o||'');
@@ -957,10 +969,10 @@ function renderCards(){const f=freeMap(),h=held(),q=norm($('fq').value),ft=$('ft
  const openAll=rows.length<=200;
  $('cList').innerHTML=keys.map(g=>{const rs=G.get(g),fr=rs.filter(([k])=>f[k]).length,v=rs.reduce((x,[k,c])=>x+gbp(k)*c.q,0),op=openAll||openG.has(g);
   return`<details class="cgrp" data-g="${esc(g)}"${op?' open':''}><summary><b>${esc(g)}</b><span class="pct">${rs.length} card${rs.length==1?'':'s'} · ${fr} free${v?` · £${v.toFixed(2)}`:''}</span></summary>${op?head+rs.slice(0,500).map(row).join('')+(rs.length>500?`<p class="stat">…and ${rs.length-500} more: narrow it with search or a category.</p>`:''):''}</details>`}).join('')}
-function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=tribesOf(m);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
+function cmdSupport(m,f){const ci=m.ci||'',ct=new Set(m.tags||[]),ty=tribesOf(m),tfm=tapsForMana(m);const r={n:0,l:0,R:0,D:0,X:0,W:0,syn:0};
  for(const k in f){if(k==norm(m.n)||BASICS.has(k))continue;const c=S.meta[k];if(!c||!c.ok||c.legal===false||!sub(c.ci||'',ci))continue;
   if(/land/i.test(c.t||'')&&!/creature/i.test(c.t||'')){r.l++;continue}r.n++;const ro=c.roles||'';for(const x of 'RDXW')if(ro.includes(x))r[x]++;
-  if((c.tags||[]).some(t=>ct.has(t))||ty.some(x=>ofTribe(c,x)))r.syn++}
+  if((c.tags||[]).some(t=>ct.has(t))||ty.some(x=>ofTribe(c,x))||(tfm&&manaPerm(c)))r.syn++}
  r.score=Math.round(Math.min(1,r.n/63)*35+(Math.min(1,r.R/10)+Math.min(1,r.D/10)+Math.min(1,r.X/8)+Math.min(1,r.W/2))/4*35+Math.min(1,r.syn/30)*30);return r}
 function renderSup(){const f=freeMap(),lm=leadMap(),h={};for(const d of S.decks)for(const k in d.cards)(h[k]=h[k]||[]).push(d.name);
  const cmds=Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([,m])=>m&&m.ok&&m.cmd&&m.legal!==false);
