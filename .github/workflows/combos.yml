@@ -1,0 +1,47 @@
+# Refreshes combos.json from Commander Spellbook's bulk export once a week, so the deck check and builder know the
+# current two-card combos. Run it by hand from the Actions tab (Update combos → Run workflow) whenever you like.
+name: Update combos
+
+on:
+  schedule:
+    - cron: '37 4 * * 1'   # Mondays, 04:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: combos
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install ijson
+      - run: python scripts/build_combos.py
+      - name: Commit if changed
+        id: commit
+        run: |
+          if git diff --quiet -- combos.json && git ls-files --error-unmatch combos.json >/dev/null 2>&1; then
+            echo "No change"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add combos.json
+          git commit -m "Update combos from Commander Spellbook"
+          git pull --rebase origin main
+          git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      # A push made by this workflow may not start a Pages build on its own, so ask for one.
+      - name: Rebuild the site
+        if: steps.commit.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request failed; the next push will publish it"
