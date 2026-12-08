@@ -25,8 +25,8 @@ class CollectionQueryNotifier extends Notifier<String> {
   @override
   String build() => '';
 
-  /// Sets the search text.
-  void search(String query) => state = query;
+  /// The search text.
+  set query(String value) => state = value;
 }
 
 /// The cards to show: the collection filtered by the search, A to Z.

@@ -1,6 +1,6 @@
 import 'package:deckforge/app/launch_options.dart';
 import 'package:deckforge/features/intro/intro_overlay.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows the opening over the app once each time the app starts.
 class IntroGate extends StatefulWidget {

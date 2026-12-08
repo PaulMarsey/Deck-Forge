@@ -1,7 +1,7 @@
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
 import 'package:deckforge/theme/lab_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A slab: the pale lab-table surface that content sits on.
 ///

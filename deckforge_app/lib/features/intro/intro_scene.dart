@@ -1,4 +1,5 @@
 import 'package:deckforge/theme/lab_colors.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 
 /// Everything the opening painter needs: the theme's colours, snapshotted

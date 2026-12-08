@@ -18,7 +18,7 @@ const shots = [
   ['desktop-intro-072', '?intro=0.72', desktop],
 ];
 
-mkdirSync('shots', { recursive: true });
+mkdirSync('shots/small', { recursive: true });
 const log = [];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [name, query, device] of shots) {
@@ -34,6 +34,8 @@ for (const [name, query, device] of shots) {
     .catch(() => log.push(`[${name}] the Flutter view never appeared`));
   await page.waitForTimeout(3500);
   await page.screenshot({ path: `shots/${name}.png` });
+  // A small copy for the job log, at CSS-pixel size.
+  await page.screenshot({ path: `shots/small/${name}.jpg`, type: 'jpeg', quality: 72, scale: 'css' });
   await context.close();
 }
 writeFileSync('shots/console.txt', log.length ? log.join('\n') : 'No console errors or warnings.\n');

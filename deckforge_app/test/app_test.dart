@@ -2,7 +2,6 @@ import 'package:deckforge/app/app.dart';
 import 'package:deckforge/app/launch_options.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
 import 'package:deckforge/features/collection/data/sample_collection.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -2,7 +2,7 @@ import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:deckforge/shared/ui/header_scene_painter.dart';
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The steel header band: the name, a quiet lab corner and, on wide
 /// screens, the nav bar.
@@ -57,7 +57,10 @@ class LabHeader extends StatelessWidget {
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(AppLocalizations.of(context).appTitle, style: title),
+                    child: Text(
+                      AppLocalizations.of(context).appTitle,
+                      style: title,
+                    ),
                   ),
                   const Spacer(),
                   ?navBar,

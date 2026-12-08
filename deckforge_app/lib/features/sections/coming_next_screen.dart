@@ -1,6 +1,6 @@
 import 'package:deckforge/shared/ui/coming_next_slab.dart';
 import 'package:deckforge/shared/ui/lab_slab.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A section that hasn't moved into the app yet, saying what it will do.
 class ComingNextScreen extends StatelessWidget {

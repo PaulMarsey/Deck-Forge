@@ -5,9 +5,9 @@ import 'package:deckforge/features/collection/presentation/collection_screen.dar
 import 'package:deckforge/features/collection/presentation/upload_screen.dart';
 import 'package:deckforge/features/sections/coming_next_screen.dart';
 import 'package:deckforge/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's one router. Each section keeps its own place when you switch
 /// away and back.

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/rendering.dart';
 
 /// Everything the header scene needs: colours snapshotted from the theme
@@ -88,10 +89,25 @@ class HeaderScenePainter extends CustomPainter {
     final h = size.height;
     final unitX = w - 132;
     _darkCable.color = scene.strap;
-    _cable(canvas, Offset(w + 8, h * 0.9), Offset(unitX + 40, h * 0.62), _darkCable);
-    _cable(canvas, Offset(w + 8, h * 0.2), Offset(unitX + 52, h * 0.38), _darkCable);
+    _cable(
+      canvas,
+      Offset(w + 8, h * 0.9),
+      Offset(unitX + 40, h * 0.62),
+      _darkCable,
+    );
+    _cable(
+      canvas,
+      Offset(w + 8, h * 0.2),
+      Offset(unitX + 52, h * 0.38),
+      _darkCable,
+    );
     _blueCable.color = scene.cable;
-    _cable(canvas, Offset(w + 8, h * 0.55), Offset(unitX + 46, h * 0.5), _blueCable);
+    _cable(
+      canvas,
+      Offset(w + 8, h * 0.55),
+      Offset(unitX + 46, h * 0.5),
+      _blueCable,
+    );
     final unit = RRect.fromRectAndRadius(
       Rect.fromLTWH(unitX, h * 0.24, 52, h * 0.52),
       const Radius.circular(5),

@@ -5,9 +5,9 @@ import 'package:deckforge/shared/ui/console_nav_bar.dart';
 import 'package:deckforge/shared/ui/lab_header.dart';
 import 'package:deckforge/theme/lab_haptics.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The frame around every section: the header, and the nav bar along the
 /// bottom on a phone or in the header on a wide screen.
@@ -34,7 +34,8 @@ class ShellScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= LabShapes.of(context).wideBreakpoint;
+        final wide =
+            constraints.maxWidth >= LabShapes.of(context).wideBreakpoint;
         final nav = ConsoleNavBar(
           destinations: destinations,
           selectedIndex: shell.currentIndex,

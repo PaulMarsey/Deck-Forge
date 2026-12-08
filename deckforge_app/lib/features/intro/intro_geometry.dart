@@ -147,12 +147,48 @@ class IntroGeometry {
 
   void _buildCables() {
     const specs = <(Offset, Offset, Offset, Offset, bool)>[
-      (Offset(-20, 470), Offset(50, 520), Offset(110, 476), Offset(140, 439), false),
-      (Offset(380, 140), Offset(330, 190), Offset(340, 250), Offset(304, 300), false),
-      (Offset(196, 680), Offset(204, 610), Offset(236, 540), Offset(226, 480), false),
-      (Offset(-20, 236), Offset(40, 262), Offset(64, 300), Offset(105, 300), true),
-      (Offset(380, 516), Offset(330, 470), Offset(300, 424), Offset(255, 384), true),
-      (Offset(60, -20), Offset(70, 70), Offset(120, 150), Offset(138, 229), true),
+      (
+        Offset(-20, 470),
+        Offset(50, 520),
+        Offset(110, 476),
+        Offset(140, 439),
+        false,
+      ),
+      (
+        Offset(380, 140),
+        Offset(330, 190),
+        Offset(340, 250),
+        Offset(304, 300),
+        false,
+      ),
+      (
+        Offset(196, 680),
+        Offset(204, 610),
+        Offset(236, 540),
+        Offset(226, 480),
+        false,
+      ),
+      (
+        Offset(-20, 236),
+        Offset(40, 262),
+        Offset(64, 300),
+        Offset(105, 300),
+        true,
+      ),
+      (
+        Offset(380, 516),
+        Offset(330, 470),
+        Offset(300, 424),
+        Offset(255, 384),
+        true,
+      ),
+      (
+        Offset(60, -20),
+        Offset(70, 70),
+        Offset(120, 150),
+        Offset(138, 229),
+        true,
+      ),
     ];
     for (final (a, b, c, d, blue) in specs) {
       final path = Path()

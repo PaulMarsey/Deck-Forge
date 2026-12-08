@@ -1,5 +1,5 @@
 import 'package:deckforge/theme/primitives.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shape, spacing and elevation tokens.
 ///

@@ -5,9 +5,9 @@ import 'package:deckforge/shared/ui/lab_slab.dart';
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
 import 'package:deckforge/theme/lab_theme.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Every card you own, searchable.
 class CollectionScreen extends ConsumerWidget {
@@ -62,7 +62,7 @@ class _CollectionList extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final shapes = LabShapes.of(context);
     final cards = ref.watch(visibleCardsProvider);
-    final query = ref.read(collectionQueryProvider.notifier);
+    final search = ref.read(collectionQueryProvider.notifier);
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -79,7 +79,7 @@ class _CollectionList extends ConsumerWidget {
                     ),
                   ),
                   TextField(
-                    onChanged: query.search,
+                    onChanged: (text) => search.query = text,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),

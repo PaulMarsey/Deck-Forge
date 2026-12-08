@@ -3,7 +3,7 @@ import 'package:deckforge/theme/lab_haptics.dart';
 import 'package:deckforge/theme/lab_motion.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
 import 'package:deckforge/theme/lab_typography.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The two themes the app uses.
 ///

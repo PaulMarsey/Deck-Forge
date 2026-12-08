@@ -94,7 +94,9 @@ class ManaBoxDeck {
 
   @override
   bool operator ==(Object other) =>
-      other is ManaBoxDeck && other.name == name && mapEquals(other.cards, cards);
+      other is ManaBoxDeck &&
+      other.name == name &&
+      mapEquals(other.cards, cards);
 
   @override
   int get hashCode => Object.hash(

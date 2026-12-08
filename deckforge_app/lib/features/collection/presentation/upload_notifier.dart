@@ -72,7 +72,7 @@ class UploadNotifier extends Notifier<UploadState> {
     state = const UploadWorking();
     final String? text;
     try {
-      text = await ref.read(csvFilePickerProvider).pickCsvText();
+      text = await ref.read(csvFilePickerProvider)();
     } on FormatException {
       state = const UploadFailed(ImportFailure.unreadable);
       return;

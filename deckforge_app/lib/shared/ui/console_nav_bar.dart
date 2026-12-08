@@ -1,7 +1,7 @@
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_motion.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One place the nav bar can go.
 @immutable
@@ -62,10 +62,15 @@ class ConsoleNavBar extends StatelessWidget {
     final row = Row(
       mainAxisSize: inline ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        for (final item in items) inline ? item : Expanded(child: item),
+        for (final item in items)
+          if (inline) item else Expanded(child: item),
       ],
     );
-    final labelled = Semantics(container: true, label: semanticLabel, child: row);
+    final labelled = Semantics(
+      container: true,
+      label: semanticLabel,
+      child: row,
+    );
     if (inline) return labelled;
     return _BottomConsole(child: labelled);
   }

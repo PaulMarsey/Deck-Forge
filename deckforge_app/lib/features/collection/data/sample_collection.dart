@@ -25,7 +25,7 @@ Wishlist,list,Rhystic Study,1,common
 
 /// A collection store that keeps its text in memory and never saves it.
 class MemoryCollectionStore implements CollectionStore {
-  /// Creates a store holding [text].
+  /// Creates a store holding the given text, or nothing.
   MemoryCollectionStore([this._text]);
 
   /// A store holding the sample collection.

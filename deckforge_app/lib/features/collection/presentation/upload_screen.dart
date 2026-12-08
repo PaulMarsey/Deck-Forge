@@ -9,8 +9,8 @@ import 'package:deckforge/shared/ui/lab_slab.dart';
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_haptics.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Where a collection comes in: a ManaBox export, or the website's data.
 class UploadScreen extends ConsumerWidget {

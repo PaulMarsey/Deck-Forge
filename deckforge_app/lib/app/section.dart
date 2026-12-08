@@ -1,5 +1,5 @@
 import 'package:deckforge/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's six sections, in nav-bar order.
 enum Section {

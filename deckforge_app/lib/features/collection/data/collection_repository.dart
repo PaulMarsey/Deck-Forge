@@ -53,7 +53,7 @@ class PreferencesCollectionStore implements CollectionStore {
 /// Every change is saved first and only then published, so a watcher never
 /// sees a collection that isn't on disk.
 class CollectionRepository {
-  /// Creates a repository over [store], loading what it holds.
+  /// Creates a repository over a store, loading what it holds.
   CollectionRepository(this._store)
     : _current = decodeCollection(_store.read()) ?? Collection.empty;
 

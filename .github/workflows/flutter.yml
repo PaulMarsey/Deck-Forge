@@ -13,6 +13,10 @@
 #
 # What CI can't prove: how the opening feels on a real phone, haptics, and real
 # installs. Those get checked by hand on the APK.
+#
+# The format fix, the resolved lockfile and small JPEG copies of the screenshots
+# are also printed into the job logs, base64-encoded between "@@BEGIN <name>" and
+# "@@END" lines, for tools that can read logs but not download artifacts.
 name: Flutter app
 
 on:
@@ -35,8 +39,8 @@ defaults:
     working-directory: deckforge_app
 
 env:
-  # VERIFY: pin to the exact stable version the first run reports.
-  FLUTTER_VERSION: '3.x'
+  # The stable release the first run resolved. Bump it in a change of its own.
+  FLUTTER_VERSION: '3.50.2'
 
 jobs:
   format:
@@ -56,6 +60,9 @@ jobs:
           dart format lib test
           if ! git diff --quiet -- lib test; then
             git diff -- lib test > "$GITHUB_WORKSPACE/format.patch"
+            echo "@@BEGIN format.patch.gz"
+            gzip -c "$GITHUB_WORKSPACE/format.patch" | base64 -w 1000
+            echo "@@END"
             echo "::error::Code isn't dart-formatted. Apply the format-patch artifact and commit it."
             exit 1
           fi
@@ -83,6 +90,11 @@ jobs:
           flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey . > /dev/null
           rm -f test/widget_test.dart
       - run: flutter pub get
+      - name: Print the resolved lockfile
+        run: |
+          echo "@@BEGIN pubspec.lock.gz"
+          gzip -c pubspec.lock | base64 -w 1000
+          echo "@@END"
       - run: flutter analyze --fatal-infos
       - run: flutter test --test-randomize-ordering-seed random --reporter expanded
       - name: Keep the resolved lockfile
@@ -122,6 +134,17 @@ jobs:
           python3 -m http.server 8080 --directory ../build/web > /dev/null 2>&1 &
           sleep 2
           node screenshots.mjs
+      - name: Print the screenshots
+        if: always()
+        working-directory: deckforge_app/tool
+        run: |
+          cat shots/console.txt || true
+          for f in shots/small/*.jpg; do
+            [ -e "$f" ] || continue
+            echo "@@BEGIN $(basename "$f")"
+            base64 -w 1000 "$f"
+            echo "@@END"
+          done
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

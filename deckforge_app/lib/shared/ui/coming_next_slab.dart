@@ -1,7 +1,7 @@
 import 'package:deckforge/shared/ui/lab_slab.dart';
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A slab saying what a section will do once it moves into the app.
 class ComingNextSlab extends StatelessWidget {

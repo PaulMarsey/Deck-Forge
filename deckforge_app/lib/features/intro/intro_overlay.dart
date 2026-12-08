@@ -7,7 +7,7 @@ import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_motion.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The opening sequence, covering the app until it finishes.
 ///
@@ -58,7 +58,7 @@ class _IntroOverlayState extends State<IntroOverlay>
       _run.value = 1;
     } else {
       _run.duration = motion.intro;
-      unawaited(_run.forward());
+      _run.forward();
     }
   }
 

@@ -14,14 +14,19 @@ extension on IntroPainter {
     _fill.color = scene.shadow.withValues(alpha: 0.5 * beats.slab);
     canvas.drawRRect(slab.shift(const Offset(6, 10)), _fill);
     _fill.color = Color.lerp(scene.floor, scene.slab, beats.slab)!;
-    canvas.drawRRect(slab, _fill);
     canvas
+      ..drawRRect(slab, _fill)
       ..save()
       ..clipRRect(slab);
     _fill.color = scene.slabShade.withValues(alpha: 0.45 * beats.slab);
     final shade = slab.outerRect;
     canvas.drawRect(
-      Rect.fromLTRB(shade.left, shade.top + shade.height * 0.68, shade.right, shade.bottom),
+      Rect.fromLTRB(
+        shade.left,
+        shade.top + shade.height * 0.68,
+        shade.right,
+        shade.bottom,
+      ),
       _fill,
     );
     _stroke
@@ -32,9 +37,11 @@ extension on IntroPainter {
       ..restore();
     _fill.color = scene.rim.withValues(alpha: beats.slab);
     final rect = slab.outerRect.deflate(10);
-    for (final corner in [rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight]) {
-      canvas.drawCircle(corner, 3, _fill);
-    }
+    canvas
+      ..drawCircle(rect.topLeft, 3, _fill)
+      ..drawCircle(rect.topRight, 3, _fill)
+      ..drawCircle(rect.bottomLeft, 3, _fill)
+      ..drawCircle(rect.bottomRight, 3, _fill);
   }
 
   void _paintCables(Canvas canvas, IntroBeats beats) {
@@ -59,7 +66,9 @@ extension on IntroPainter {
       final charged = _pulseAt(beats, blueIndex++);
       if (charged > 0) {
         _light
-          ..color = scene.glow.withValues(alpha: 0.35 * math.min(1, charged * 1.5))
+          ..color = scene.glow.withValues(
+            alpha: 0.35 * math.min(1, charged * 1.5),
+          )
           ..strokeWidth = 2;
         canvas.drawPath(cable.path, _light);
       }
@@ -139,9 +148,15 @@ extension on IntroPainter {
       ..save()
       ..clipRRect(card);
     _glow.color = scene.glow.withValues(alpha: 0.12);
-    canvas.drawRect(Rect.fromLTRB(card.left, scanY - 26, card.right, scanY), _glow);
+    canvas.drawRect(
+      Rect.fromLTRB(card.left, scanY - 26, card.right, scanY),
+      _glow,
+    );
     _glow.color = scene.glow.withValues(alpha: 0.35);
-    canvas.drawRect(Rect.fromLTRB(card.left, scanY - 5, card.right, scanY), _glow);
+    canvas.drawRect(
+      Rect.fromLTRB(card.left, scanY - 5, card.right, scanY),
+      _glow,
+    );
     _light
       ..color = scene.glowCore
       ..strokeWidth = 1.5;
@@ -156,9 +171,15 @@ extension on IntroPainter {
     for (final y in IntroGeometry.strapRows) {
       const half = IntroGeometry.strapHeight / 2;
       _fill.color = scene.shadow;
-      canvas.drawRect(Rect.fromLTRB(18 + shift, y - half + 4, 342 + shift, y + half + 4), _fill);
+      canvas.drawRect(
+        Rect.fromLTRB(18 + shift, y - half + 4, 342 + shift, y + half + 4),
+        _fill,
+      );
       _fill.color = scene.strap;
-      canvas.drawRect(Rect.fromLTRB(18 + shift, y - half, 342 + shift, y + half), _fill);
+      canvas.drawRect(
+        Rect.fromLTRB(18 + shift, y - half, 342 + shift, y + half),
+        _fill,
+      );
       _stroke
         ..color = scene.rim.withValues(alpha: 0.55)
         ..strokeWidth = 1;
@@ -178,7 +199,10 @@ extension on IntroPainter {
         ..strokeWidth = 1.5;
       canvas.drawRRect(buckle, _stroke);
       _fill.color = scene.floor;
-      canvas.drawRect(Rect.fromCenter(center: Offset(270 + shift, y), width: 10, height: 16), _fill);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset(270 + shift, y), width: 10, height: 16),
+        _fill,
+      );
     }
   }
 
@@ -206,7 +230,11 @@ extension on IntroPainter {
       ..color = scene.glow.withValues(alpha: 0.35 + 0.65 * beats.charge)
       ..strokeWidth = 2.5;
     canvas
-      ..drawLine(Offset(head.left + 8, head.top + 12), Offset(head.right - 8, head.top + 12), _light)
+      ..drawLine(
+        Offset(head.left + 8, head.top + 12),
+        Offset(head.right - 8, head.top + 12),
+        _light,
+      )
       ..restore();
   }
 
@@ -217,7 +245,9 @@ extension on IntroPainter {
     for (final tip in IntroGeometry.tips) {
       final at = tip + offset;
       for (var ring = 4; ring >= 1; ring--) {
-        _glow.color = scene.glow.withValues(alpha: 0.10 * charge * (5 - ring) / 4);
+        _glow.color = scene.glow.withValues(
+          alpha: 0.10 * charge * (5 - ring) / 4,
+        );
         canvas.drawCircle(at, 3 + ring * 5 * charge, _glow);
       }
       _glow.color = scene.glowCore.withValues(alpha: charge);
@@ -294,8 +324,10 @@ extension on IntroPainter {
       final speed = _geometry.sparkSpeed[i];
       final vx = math.cos(_geometry.sparkAngle[i]) * speed;
       final vy = math.sin(_geometry.sparkAngle[i]) * speed + gravity * age;
-      final at = origin +
-          Offset(vx * age, math.sin(_geometry.sparkAngle[i]) * speed * age + gravity * age * age / 2);
+      final dy =
+          math.sin(_geometry.sparkAngle[i]) * speed * age +
+          gravity * age * age / 2;
+      final at = origin + Offset(vx * age, dy);
       final length = math.sqrt(vx * vx + vy * vy);
       _light
         ..color = scene.glowCore.withValues(alpha: 1 - age / life)

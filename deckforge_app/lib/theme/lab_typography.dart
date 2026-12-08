@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The display face: Chakra Petch, squared like machined parts.
 const String labDisplayFamily = 'ChakraPetch';
