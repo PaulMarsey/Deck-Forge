@@ -158,7 +158,9 @@ class ContentColumn extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: LabShapes.of(context).contentMaxWidth,
         ),
-        child: child,
+        // Full width up to the cap, so headings line up with the slabs
+        // rather than centring on their own.
+        child: SizedBox(width: double.infinity, child: child),
       ),
     );
   }
