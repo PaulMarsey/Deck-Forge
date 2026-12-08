@@ -71,14 +71,15 @@ const Set<String> basicLandKeys = {
 /// Mythics and rares come first, since that's where most commanders are,
 /// so on a big collection they show up in the deck finder soonest.
 List<String> namesToLookUp(Collection collection, CardBook book) {
-  final cards = [
-    for (final card in collection.cards.values)
-      if (!book.hasLookedUp(card.key) && !basicLandKeys.contains(card.key))
-        card,
-  ]..sort((a, b) {
-      final byRarity = _rarityRank(a.rarity).compareTo(_rarityRank(b.rarity));
-      return byRarity != 0 ? byRarity : a.name.compareTo(b.name);
-    });
+  final cards =
+      [
+        for (final card in collection.cards.values)
+          if (!book.hasLookedUp(card.key) && !basicLandKeys.contains(card.key))
+            card,
+      ]..sort((a, b) {
+        final byRarity = _rarityRank(a.rarity).compareTo(_rarityRank(b.rarity));
+        return byRarity != 0 ? byRarity : a.name.compareTo(b.name);
+      });
   return [for (final card in cards) card.name];
 }
 

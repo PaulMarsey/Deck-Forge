@@ -216,8 +216,7 @@ String _string(Object? value) => value is String ? value : '';
 
 double _double(Object? value) => value is num ? value.toDouble() : 0;
 
-List<Object?> _list(Object? value) =>
-    value is List<Object?> ? value : const [];
+List<Object?> _list(Object? value) => value is List<Object?> ? value : const [];
 
 Map<String, Object?>? _map(Object? value) =>
     value is Map<String, Object?> ? value : null;

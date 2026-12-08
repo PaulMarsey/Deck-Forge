@@ -104,11 +104,7 @@ const List<CardData> sampleCards = [
     colorIdentity: 'UB',
     typeLine: 'Land — Island Swamp',
   ),
-  CardData(
-    name: "Lim-Dûl's Vault",
-    colorIdentity: 'UB',
-    typeLine: 'Instant',
-  ),
+  CardData(name: "Lim-Dûl's Vault", colorIdentity: 'UB', typeLine: 'Instant'),
 ];
 
 /// A stand-in for Scryfall that answers from [sampleCards] and knows no
@@ -122,9 +118,7 @@ class SampleScryfallClient implements ScryfallClient {
     List<String> names,
   ) async {
     final byKey = {for (final card in sampleCards) card.key: card};
-    final found = [
-      for (final name in names) ?byKey[cardKey(name)],
-    ];
+    final found = [for (final name in names) ?byKey[cardKey(name)]];
     return Ok(
       ScryfallBatch(
         found: found,

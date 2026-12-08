@@ -61,10 +61,7 @@ class LookupStatusSlab extends ConsumerWidget {
         ),
       ],
     };
-    return Semantics(
-      liveRegion: true,
-      child: LabSlab(children: children),
-    );
+    return Semantics(liveRegion: true, child: LabSlab(children: children));
   }
 }
 

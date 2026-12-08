@@ -99,8 +99,7 @@ class _FinderList extends ConsumerWidget {
       for (final option in visible)
         if (!option.isFree) option,
     ];
-    final filtered =
-        ref.watch(finderFilterProvider) != const FinderFilter();
+    final filtered = ref.watch(finderFilterProvider) != const FinderFilter();
     return CustomScrollView(
       slivers: [
         _Padded(
@@ -112,9 +111,7 @@ class _FinderList extends ConsumerWidget {
         if (showStatus) const _Padded(child: LookupStatusSlab()),
         if (visible.isEmpty)
           _Padded(
-            child: _Note(
-              text: filtered ? l.finderNoMatches : l.finderNoneYet,
-            ),
+            child: _Note(text: filtered ? l.finderNoMatches : l.finderNoneYet),
           ),
         if (free.isNotEmpty) ...[
           _Padded(child: _SectionHeading(title: l.finderFreeHeading)),
@@ -244,9 +241,8 @@ class _Note extends StatelessWidget {
     final colors = LabColors.of(context);
     return Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium?.copyWith(color: colors.onFloorMuted),
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: colors.onFloorMuted),
     );
   }
 }

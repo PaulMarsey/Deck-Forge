@@ -36,7 +36,7 @@ CardBook? decodeCardBook(String? text) {
     cards: Map.unmodifiable({
       if (cards is Map<String, Object?>)
         for (final MapEntry(:key, :value) in cards.entries)
-          if (cardDataFromJson(value) case final card?) key: card,
+          key: ?cardDataFromJson(value),
     }),
     unknown: Set.unmodifiable({
       if (unknown is List<Object?>) ...unknown.whereType<String>(),

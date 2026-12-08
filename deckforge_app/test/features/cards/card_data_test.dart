@@ -124,9 +124,10 @@ void main() {
     });
 
     test('a card that turns up stops being unknown', () {
-      final book = CardBook.empty
-          .adding(const [], const ['sol ring'])
-          .adding(const [CardData(name: 'Sol Ring')], const []);
+      final book = CardBook.empty.adding(const [], const ['sol ring']).adding(
+        const [CardData(name: 'Sol Ring')],
+        const [],
+      );
       expect(book.unknown, isEmpty);
       expect(book.hasLookedUp('sol ring'), isTrue);
     });
