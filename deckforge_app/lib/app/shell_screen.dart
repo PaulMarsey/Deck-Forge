@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:deckforge/app/section.dart';
 import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:deckforge/shared/feedback/haptics.dart';
@@ -34,8 +36,11 @@ class ShellScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Larger text needs a wider screen before the nav fits up top.
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
         final wide =
-            constraints.maxWidth >= LabShapes.of(context).wideBreakpoint;
+            constraints.maxWidth >=
+            LabShapes.of(context).wideBreakpoint * math.max(1, textScale);
         final nav = ConsoleNavBar(
           destinations: destinations,
           selectedIndex: shell.currentIndex,

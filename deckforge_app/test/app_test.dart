@@ -6,10 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _screens = [('phone', Size(390, 844)), ('desktop', Size(1280, 800))];
+
 Future<void> _pumpApp(
   WidgetTester tester, {
+  required Size size,
   LaunchOptions launch = const LaunchOptions(introOff: true),
 }) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
@@ -28,24 +35,32 @@ Future<void> _pumpApp(
 }
 
 void main() {
-  testWidgets('opens on the collection and switches tabs', (tester) async {
-    await _pumpApp(tester);
+  for (final (screen, size) in _screens) {
+    testWidgets('on a $screen, opens on the collection and switches tabs', (
+      tester,
+    ) async {
+      await _pumpApp(tester, size: size);
 
-    expect(find.text('Arcane Signet'), findsOneWidget);
+      expect(find.text('Arcane Signet'), findsOneWidget);
 
-    await tester.tap(find.text('Upload'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Import ManaBox CSV'), findsOneWidget);
+      await tester.tap(find.text('Upload'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Import ManaBox CSV'), findsOneWidget);
 
-    await tester.tap(find.text('Finder'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Deck finder moves here next'), findsOneWidget);
-  });
+      await tester.tap(find.text('Finder'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Deck finder moves here next'), findsOneWidget);
+    });
+  }
 
   testWidgets('the opening covers the app and a tap skips it', (tester) async {
-    await _pumpApp(tester, launch: const LaunchOptions());
+    await _pumpApp(
+      tester,
+      size: _screens.first.$2,
+      launch: const LaunchOptions(),
+    );
 
     expect(find.bySemanticsLabel(RegExp('Tap to skip')), findsOneWidget);
 

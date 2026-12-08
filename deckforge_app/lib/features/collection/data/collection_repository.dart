@@ -65,9 +65,26 @@ class CollectionRepository {
   Collection get current => _current;
 
   /// The collection now, then every change after it.
-  Stream<Collection> watch() async* {
-    yield _current;
-    yield* _changes.stream;
+  ///
+  /// The listener is subscribed to changes the moment it starts listening,
+  /// so a change made straight afterwards can't slip past it.
+  Stream<Collection> watch() {
+    StreamSubscription<Collection>? changes;
+    late final StreamController<Collection> controller;
+    controller = StreamController<Collection>(
+      onListen: () {
+        controller.add(_current);
+        changes = _changes.stream.listen(
+          controller.add,
+          onDone: () => unawaited(controller.close()),
+        );
+      },
+      onCancel: () async {
+        await changes?.cancel();
+        await controller.close();
+      },
+    );
+    return controller.stream;
   }
 
   /// Replaces the collection with a ManaBox export's contents.

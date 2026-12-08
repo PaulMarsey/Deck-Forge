@@ -63,8 +63,18 @@ class LabHeader extends StatelessWidget {
                         style: title,
                       ),
                     ),
-                    const Spacer(),
-                    ?navBar,
+                    // On a narrow wide screen, or with large text, the nav
+                    // scrolls rather than overflowing.
+                    if (navBar != null)
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: navBar,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

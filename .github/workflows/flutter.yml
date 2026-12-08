@@ -173,6 +173,24 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - name: Fetch Maven Central artifacts through Google's mirror
+        run: |
+          # Maven Central rate-limits shared runners (HTTP 429). Google's
+          # mirror of it is tried first; the usual repositories follow.
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri(mirror) }
+              gradlePluginPortal()
+            }
+          }
+          allprojects {
+            buildscript.repositories { maven { url = uri(mirror) } }
+            repositories { maven { url = uri(mirror) } }
+          }
+          EOF
       - name: Cache Gradle downloads
         uses: actions/cache@v4
         with:

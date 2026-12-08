@@ -178,33 +178,48 @@ class CardRow extends StatelessWidget {
           top: first ? corner : Radius.zero,
           bottom: last ? corner : Radius.zero,
         ),
+        // Rim-coloured sides only: Flutter can't round a border whose
+        // sides differ in colour, so the hairline between rows is its own
+        // strip below.
         border: Border(
           left: rim,
           right: rim,
           top: first ? rim : BorderSide.none,
-          bottom: last ? rim : BorderSide(color: colors.slabHairline),
+          bottom: last ? rim : BorderSide.none,
         ),
       ),
-      child: Padding(
-        padding: EdgeInsetsDirectional.symmetric(
-          horizontal: shapes.slabPadding,
-          vertical: shapes.gap,
-        ),
-        child: Row(
-          spacing: shapes.gap,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(card.name, style: text.bodyLarge),
-                  if (details.isNotEmpty) Text(details, style: text.bodySmall),
-                ],
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsetsDirectional.symmetric(
+              horizontal: shapes.slabPadding,
+              vertical: shapes.gap,
             ),
-            Text(l.collectionCopies(card.copies), style: text.titleMedium),
-          ],
-        ),
+            child: Row(
+              spacing: shapes.gap,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(card.name, style: text.bodyLarge),
+                      if (details.isNotEmpty)
+                        Text(details, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                Text(l.collectionCopies(card.copies), style: text.titleMedium),
+              ],
+            ),
+          ),
+          if (!last)
+            SizedBox(
+              height: shapes.rimWidth,
+              child: ColoredBox(color: colors.slabHairline),
+            ),
+        ],
       ),
     );
   }
