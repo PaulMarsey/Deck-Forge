@@ -67,7 +67,7 @@ void main() {
       expect(lines.cards, ['Sol Ring', 'Swords to Plowshares', 'Opt']);
       final views = parseAverageDeck(
         '{"container": {"json_dict": {"cardlists": '
-        '[{"cardviews": [{"name": "Ponder"}]}]}}}',
+            '[{"cardviews": [{"name": "Ponder"}]}]}}}',
         'Talrand, Sky Summoner',
       );
       expect(views.cards, ['Ponder']);

@@ -62,10 +62,7 @@ void main() {
     final subscription = repository.watch().listen(published.add);
     addTearDown(subscription.cancel);
 
-    final result = await repository.check([
-      ..._commanders(25),
-      'No Page Here',
-    ]);
+    final result = await repository.check([..._commanders(25), 'No Page Here']);
     await Future<void>.delayed(Duration.zero);
 
     expect(result, isA<Ok<int, EdhrecFailure>>());

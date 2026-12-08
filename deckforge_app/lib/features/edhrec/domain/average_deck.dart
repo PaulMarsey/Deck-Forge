@@ -69,11 +69,12 @@ class AverageDeck {
 /// A commander's name as EDHREC writes it in addresses, the same way the
 /// website works it out: front face, no accents, lower case, letters,
 /// digits and hyphens only.
-String edhrecSlug(String name) => plainLower(frontFace(name))
-    .replaceAll(RegExp(r'[^a-z0-9\s-]'), '')
-    .trim()
-    .replaceAll(RegExp(r'\s+'), '-')
-    .replaceAll(RegExp('-+'), '-');
+String edhrecSlug(String name) =>
+    plainLower(frontFace(name))
+        .replaceAll(RegExp(r'[^a-z0-9\s-]'), '')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '-')
+        .replaceAll(RegExp('-+'), '-');
 
 /// Reads EDHREC's average-deck page for [commander].
 ///
@@ -140,13 +141,17 @@ AverageDeck parseAverageDeck(String body, String commander) {
   return AverageDeck(
     cards: List.unmodifiable(names.values),
     deckCount: _int(card?['num_decks']) ?? _int(decoded['num_decks']) ?? 0,
-    themes: List.unmodifiable([
-      if (taglinks is List<Object?>)
-        for (final link in taglinks.whereType<Map<String, Object?>>())
-          if ((link['value'], link['slug'])
-              case (final String name, final String slug))
-            EdhrecTheme(name: name, slug: slug),
-    ].take(5)),
+    themes: List.unmodifiable(
+      [
+        if (taglinks is List<Object?>)
+          for (final link in taglinks.whereType<Map<String, Object?>>())
+            if ((link['value'], link['slug']) case (
+              final String name,
+              final String slug,
+            ))
+              EdhrecTheme(name: name, slug: slug),
+      ].take(5),
+    ),
   );
 }
 

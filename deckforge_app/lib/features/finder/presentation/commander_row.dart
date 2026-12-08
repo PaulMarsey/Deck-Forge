@@ -75,9 +75,8 @@ class CommanderRow extends StatelessWidget {
                   Text(l.finderNoAverageDeck, style: text.bodySmall),
                 if (themes.isNotEmpty)
                   Text(
-                    [for (final theme in themes.take(3)) theme.name].join(
-                      ' · ',
-                    ),
+                    [for (final theme in themes.take(3)) theme.name]
+                        .join(' · '),
                     style: text.bodySmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

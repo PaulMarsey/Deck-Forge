@@ -53,8 +53,7 @@ class FinderFilter {
       other.sort == sort;
 
   @override
-  int get hashCode =>
-      Object.hash(text, Object.hashAllUnordered(colours), sort);
+  int get hashCode => Object.hash(text, Object.hashAllUnordered(colours), sort);
 }
 
 /// The deck finder's filter.
@@ -117,7 +116,7 @@ final visibleCommandersProvider = Provider<List<RankedCommander>>((ref) {
           query.matches(
             commander.option,
             themes: [
-              for (final theme in commander.deck?.themes ?? const [])
+              for (final theme in commander.deck?.themes ?? const <Never>[])
                 theme.name,
             ],
           ))

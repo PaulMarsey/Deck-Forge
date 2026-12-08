@@ -6,13 +6,12 @@ import 'package:deckforge/features/finder/domain/commanders.dart';
 import 'package:deckforge/features/finder/domain/ranking.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CommanderOption _option(String name, {bool free = true}) =>
-    CommanderOption(
-      card: CollectionCard(key: name.toLowerCase(), name: name, copies: 1),
-      data: CardData(name: name, canCommand: true),
-      freeCopies: free ? 1 : 0,
-      decks: free ? const [] : const ['A deck'],
-    );
+CommanderOption _option(String name, {bool free = true}) => CommanderOption(
+  card: CollectionCard(key: name.toLowerCase(), name: name, copies: 1),
+  data: CardData(name: name, canCommand: true),
+  freeCopies: free ? 1 : 0,
+  decks: free ? const [] : const ['A deck'],
+);
 
 final DateTime _at = DateTime.utc(2026, 12, 8);
 
@@ -54,10 +53,7 @@ void main() {
       // Alpha: 1 of 3 owned, 2 to buy.
       'alpha': _deck(['Sol Ring', 'Brainstorm', 'Ponder'], decks: 50),
       // Bravo: 2 of 4 owned, 2 to buy.
-      'bravo': _deck(
-        ['Sol Ring', 'Counterspell', 'Opt', 'Ponder'],
-        decks: 900,
-      ),
+      'bravo': _deck(['Sol Ring', 'Counterspell', 'Opt', 'Ponder'], decks: 900),
       // Charlie: EDHREC has no average deck.
       'charlie': EdhrecEntry(checkedAt: _at),
       // Delta: not checked. Echo: 3 of 3 owned, but the commander's in a
@@ -65,13 +61,7 @@ void main() {
       'echo': _deck(['Sol Ring', 'Arcane Signet', 'Counterspell']),
     });
     List<String> order(FinderSort sort) => [
-      for (final commander in rankCommanders(
-        options,
-        book,
-        free,
-        owned,
-        sort,
-      ))
+      for (final commander in rankCommanders(options, book, free, owned, sort))
         commander.option.card.name,
     ];
 

@@ -151,25 +151,22 @@ List<RankedCommander> rankCommanders(
     return switch (sort) {
       FinderSort.name => byName(a, b),
       FinderSort.fewestToBuy when data != 0 => data,
-      FinderSort.fewestToBuy =>
-        _first([
-          a.toBuy.compareTo(b.toBuy),
-          (b.match?.owned.length ?? 0).compareTo(a.match?.owned.length ?? 0),
-          byName(a, b),
-        ]),
+      FinderSort.fewestToBuy => _first([
+        a.toBuy.compareTo(b.toBuy),
+        (b.match?.owned.length ?? 0).compareTo(a.match?.owned.length ?? 0),
+        byName(a, b),
+      ]),
       FinderSort.mostOwned when data != 0 => data,
-      FinderSort.mostOwned =>
-        _first([
-          (b.match?.ownedShare ?? 0).compareTo(a.match?.ownedShare ?? 0),
-          a.toBuy.compareTo(b.toBuy),
-          byName(a, b),
-        ]),
-      FinderSort.popular =>
-        _first([
-          (b.deck?.deckCount ?? 0).compareTo(a.deck?.deckCount ?? 0),
-          data,
-          byName(a, b),
-        ]),
+      FinderSort.mostOwned => _first([
+        (b.match?.ownedShare ?? 0).compareTo(a.match?.ownedShare ?? 0),
+        a.toBuy.compareTo(b.toBuy),
+        byName(a, b),
+      ]),
+      FinderSort.popular => _first([
+        (b.deck?.deckCount ?? 0).compareTo(a.deck?.deckCount ?? 0),
+        data,
+        byName(a, b),
+      ]),
     };
   }
 
@@ -177,7 +174,5 @@ List<RankedCommander> rankCommanders(
 }
 
 /// The first comparison that isn't a tie.
-int _first(List<int> comparisons) => comparisons.firstWhere(
-  (comparison) => comparison != 0,
-  orElse: () => 0,
-);
+int _first(List<int> comparisons) =>
+    comparisons.firstWhere((comparison) => comparison != 0, orElse: () => 0);

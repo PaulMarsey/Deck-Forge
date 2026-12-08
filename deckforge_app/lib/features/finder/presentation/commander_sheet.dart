@@ -115,7 +115,10 @@ class CommanderSheet extends StatelessWidget {
         title: l.finderToBuyList(match.toBuy.length),
         names: [
           for (final name in match.toBuy)
-            match.inYourDecks.contains(name) ? l.finderInADeck(name) : name,
+            if (match.inYourDecks.contains(name))
+              l.finderInADeck(name)
+            else
+              name,
         ],
       ),
     ];

@@ -109,7 +109,7 @@ typedef CheckProgress = void Function(int done, int total);
 /// watcher never sees EDHREC data that isn't on the device.
 class EdhrecRepository {
   /// Creates a repository over a store and EDHREC, loading what the store
-  /// holds, with [now] telling the time.
+  /// holds, with a clock for when each answer came.
   EdhrecRepository(this._store, this._edhrec, this._now)
     : _book = decodeEdhrecBook(_store.read()) ?? EdhrecBook.empty;
 

@@ -297,9 +297,8 @@ class _Note extends StatelessWidget {
     final colors = LabColors.of(context);
     return Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium?.copyWith(color: colors.onFloorMuted),
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: colors.onFloorMuted),
     );
   }
 }
