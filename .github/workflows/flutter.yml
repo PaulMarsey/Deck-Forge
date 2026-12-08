@@ -26,6 +26,11 @@ on:
       - 'deckforge_app/**'
       - '.github/workflows/flutter.yml'
   workflow_dispatch:
+    inputs:
+      print_apk:
+        description: Also print a 64-bit ARM APK into the Android job's log
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -230,3 +235,15 @@ jobs:
         with:
           name: deckforge-android
           path: deckforge_app/build/app/outputs/flutter-apk/app-release.apk
+      # On request only: the universal APK is too big to print, so this
+      # builds one for 64-bit ARM phones (nearly all of them) and prints it.
+      - name: Print a 64-bit ARM APK into the log
+        if: ${{ inputs.print_apk }}
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          ls -l "$apk"
+          sha256sum "$apk"
+          echo "@@BEGIN Deckforge-arm64.apk"
+          base64 -w 1000 "$apk"
+          echo "@@END"
