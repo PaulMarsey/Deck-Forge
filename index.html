@@ -182,6 +182,15 @@ a{color:var(--glow)}input[type=range],input[type=checkbox]{accent-color:var(--br
 .sc p.pct,.sc .hd .pct{white-space:normal}.sc p.pct{margin:4px 0 0}.ok{color:var(--verd)}
 .sh{font:600 15px Inter;color:var(--brass);margin:22px 0 6px;border-bottom:1px solid light-dark(#cdbf9c,#3b3424);padding-bottom:4px}
 .ups{border-top:1px solid var(--line)}
+.swaps{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:6px}
+.swaps li{border:1px solid var(--line);border-radius:12px;padding:8px 10px;transition:opacity .15s}.swaps li.off{opacity:.5}
+.swaps label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;margin:0;cursor:pointer;font-weight:500}
+.swaps input{width:20px;height:20px;min-height:0;margin:3px 0 0;padding:0;accent-color:var(--brass)}
+.swaps .o,.swaps .i{display:block;font-size:15px;line-height:1.35}.swaps .i{margin-top:4px}
+.swaps .o>b,.swaps .i>b{display:inline-block;width:34px;font:700 11px Inter;letter-spacing:.06em;text-transform:uppercase}
+.swaps .o>b{color:var(--warn)}.swaps .i>b{color:var(--verd,#3f9a55)}
+.swaps small{display:block;margin-left:34px;color:var(--mute);font-size:13px;line-height:1.35}
+.swaps .ck{text-align:left}
 .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .up .sub{font-size:13px;color:var(--mute);margin-top:1px}.up .r{display:flex;gap:8px;align-items:center;white-space:nowrap}.up .r button{min-height:34px;padding:0 10px;font-size:13px}
 .tag{font-size:11px;font-weight:600;border:1px solid var(--brass);color:var(--brass);border-radius:6px;padding:0 5px;vertical-align:1px;white-space:nowrap}
@@ -224,7 +233,7 @@ summary{cursor:pointer}
    The full lab scene shows on Upload; the other tabs get a slim title bar so the cards get the room. */
 .wrap{display:block}
 .tab{display:none;grid-template-columns:minmax(0,1fr);gap:0 20px;align-items:start}
-body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-tab=collection],body[data-tab=finder] .tab[data-tab=finder],body[data-tab=build] .tab[data-tab=build]{display:grid}
+body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-tab=collection],body[data-tab=finder] .tab[data-tab=finder],body[data-tab=build] .tab[data-tab=build],body[data-tab=upgrade] .tab[data-tab=upgrade]{display:grid}
 .tab.two .side{display:contents}
 .tab[data-tab=upload] .panel:has(#metaBar){order:3}
 .tab[data-tab=build] #out{order:2}.tab[data-tab=build] #edhPanel{order:3}.tab[data-tab=build] .panel:has(#ilist){order:4}
@@ -384,6 +393,7 @@ html.dfi-on{overflow:hidden}
  <a href="#/collection" data-t="collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9"/></svg><span>Collection</span></a>
  <a href="#/finder" data-t="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5"/></svg><span>Finder</span></a>
  <a href="#/build" data-t="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 13.5 11.5"/><path d="m11 5 3-3 8 8-3 3zM9.5 6.5l8 8"/></svg><span>Build</span></a>
+ <a href="#/upgrade" data-t="upgrade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Upgrade</span></a>
  <a href="life.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
 </nav>
 <main class="wrap">
@@ -483,6 +493,31 @@ html.dfi-on{overflow:hidden}
  <div class="side b">
  <div class="panel" id="out"><div class="empty">Import a collection, look up card data, pick a commander and build.<br>Try the sample to see it work.</div></div>
  <div class="panel" id="edhPanel" hidden><h2>EDHREC for this commander</h2><div id="edh" class="edh"></div></div>
+ </div>
+</section>
+<section class="tab two" data-tab="upgrade" id="t-upgrade" aria-label="Upgrade a deck">
+ <div class="side a">
+ <div class="panel"><h2>Upgrade a deck</h2>
+  <p class="hint">Paste a deck that's already being played (Moxfield, Archidekt, ManaBox or plain text). Deckforge scores every card for its commander the way the builder does, then suggests swaps from a collection: cards that break a rule first, then any job the deck is short of, then clear upgrades like for like.</p>
+  <label for="uList">Decklist</label><textarea id="uList" placeholder="Commander&#10;1 Alela, Artful Provocateur&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Bitterblossom"></textarea>
+  <div class="grid2">
+   <div><label for="uCmd">Commander</label><select id="uCmd"><option value="">Read a list first</option></select></div>
+   <div><label for="uCmd2">Partner (optional)</label><select id="uCmd2"><option value="">None</option></select></div></div>
+  <label for="uIntent">What should the deck do? (optional)</label>
+  <input id="uIntent" placeholder="e.g. drain the table, more removal, win with Elves" autocomplete="off" enterkeyhint="done" aria-describedby="uIntentRead">
+  <p class="stat" id="uIntentRead" aria-live="polite"></p>
+  <div class="grid2">
+   <div><label for="uBr">Bracket</label><select id="uBr"><option value="1">1 – Exhibition</option><option value="2">2 – Core</option><option value="3" selected>3 – Upgraded</option><option value="4">4 – Optimised</option><option value="5">5 – cEDH</option></select></div>
+   <div><label for="uFrom">Suggest cards from</label><select id="uFrom"><option value="mine">My free cards</option><option value="theirs">Someone else's collection</option></select></div></div>
+  <div id="uOther" hidden>
+   <p class="hint">Import their ManaBox CSV (the whole collection). It's kept on this device separately from yours and never mixed into your collection, decks or wishlist. Cards in their ManaBox decks are left out, like yours.</p>
+   <div class="row"><label class="file">Import their CSV<input type="file" id="uCsv" accept=".csv,text/csv"></label><button class="ghost" id="uOtClear" hidden>Remove it</button></div>
+   <p class="stat" id="uOtStat" aria-live="polite">No other collection loaded.</p></div>
+  <div class="row"><button id="uGo">Suggest upgrades</button></div>
+  <p class="stat" id="uStat" aria-live="polite"></p></div>
+ </div>
+ <div class="side b">
+ <div class="panel" id="uOut"><div class="empty">Paste a decklist and press Suggest upgrades. Works with your own collection, or import a friend's ManaBox export to suggest from theirs.</div></div>
  </div>
 </section>
 </main>
@@ -635,13 +670,16 @@ const REL={sacrifice:['drain','tokens'],tokens:['sacrifice','drain','combat'],dr
  artifacts:['treasure','equipment'],treasure:['artifacts'],equipment:['combat','artifacts'],combat:['equipment','tokens']};
 const sub=(a,b)=>[...a].every(x=>b.includes(x));
 const subtypes=t=>(t.split('—')[1]||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
-function candidates(cm,br,X={}){const f=freeMap(),lm=leadMap(),pen=deckUse()=='cmd'?3:0,out=[];
+// X can also score a given pool (X.pool: key → copies, with card data from X.meta first), skip keys (X.skip), keep cards the
+// bracket or colours rule out (X.all, for scoring a pasted deck as it stands), and set the EDHREC data, archetype and colour
+// identity directly (X.E, X.theme, X.ci). X.noRar leaves rarity out, so a pasted deck and a collection score alike.
+function candidates(cm,br,X={}){const f=X.pool||freeMap(),lm=X.pool?{}:leadMap(),pen=deckUse()=='cmd'?3:0,out=[],MM=X.meta||null;
  const sc=X.sk&&S.meta[X.sk]?.ok?S.meta[X.sk]:null,sk=sc?X.sk:'',IT=X.it||null,S2=sc?{tags:new Set(sc.tags||[]),types:tribesOf(sc),anti:antiTribesOf(sc),tfm:tapsForMana(sc),E:EDH[slugOf(sc.n)]||null}:null;
  // With an archetype chosen, your cards that suit it get a boost so they go in first.
- const th=edhTheme?themesFor(cm).find(t=>t.slug==edhTheme)||{v:edhTheme.replace(/-/g,' '),slug:edhTheme}:null,AR=th?archOf(th):null;const ci=cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=curEdh(cm);
+ const tS=X.theme!==undefined?X.theme:edhTheme,th=tS?themesFor(cm).find(t=>t.slug==tS)||{v:tS.replace(/-/g,' '),slug:tS}:null,AR=th?archOf(th):null;const ci=X.ci!==undefined?X.ci:cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=X.E!==undefined?X.E:curEdh(cm);
  const gcCap=br<=2?0:br==3?3:99;
- for(const k of Object.keys(f)){const m=S.meta[k];if(!m||!m.ok||m.legal===false||k==norm(cm.n)||BASICS.has(k))continue;if(!sub(m.ci||'',ci))continue;
-  if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue;
+ for(const k of Object.keys(f)){const m=MM?.[k]||S.meta[k];if(!m||!m.ok||k==norm(cm.n)||BASICS.has(k)||X.skip?.has(k))continue;
+  if(!X.all){if(m.legal===false||!sub(m.ci||'',ci))continue;if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue}
   const mt=m.tags||[],ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))?.5:0;
   const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0)+(tfm&&manaPerm(m)?1:0);
   const ro=m.roles||'',cre=/creature/i.test(m.t||'')&&!/land/i.test(m.t||''),fit=!!(AR&&fitsArch(m,AR)),e=E?.cards[k];
@@ -653,8 +691,8 @@ function candidates(cm,br,X={}){const f=freeMap(),lm=leadMap(),pen=deckUse()=='c
   // A creature that does nothing for this commander (no shared theme, no ramp/draw/removal, not in EDHREC's lists) is poor filler.
   const idle=cre&&!syn&&!fit&&!e&&!ro&&!syn2&&!e2&&!im?(E?1.5:1):0;
   // Creatures of a type the commander works against (Humans for Kinnan) sink, unless EDHREC's players run them anyway.
-  const antiP=cre&&[...anti,...(S2?.anti||[])].some(x=>isType(m,x))&&!(e&&e.syn>0)&&!(e2&&e2.syn>0)?2:0;const rar={mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+edhBoost(cm,k)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
+  const antiP=cre&&[...anti,...(S2?.anti||[])].some(x=>isType(m,x))&&!(e&&e.syn>0)&&!(e2&&e2.syn>0)?2:0;const rar=X.noRar?0:{mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+(E?(e?e.inc*7+Math.max(0,e.syn)*5:-.6):0)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
   out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
@@ -734,10 +772,10 @@ function cat(c){const r=c.m.roles||'';if(c.land)return'Lands';if(r.includes('R')
 // Nothing at all means it was filler — a good slot to upgrade first.
 function whyCtx(b){const cm=b.cm,th=b.theme?themesFor(cm).find(t=>t.slug==b.theme)||{v:b.theme.replace(/-/g,' '),slug:b.theme}:null;
  const sc=b.secret?S.meta[b.secret]:null;
- return{sk:b.secret||'',sc,nm2:sc?String(sc.n).split(' // ')[0].split(', ')[0]:'',ctags2:new Set(sc?.tags||[]),ctypes2:sc?tribesOf(sc):[],tfm2:sc?tapsForMana(sc):false,E2:sc?EDH[slugOf(sc.n)]:null,IT:b.it||null,
+ return{sk:b.secret||'',sc,pt:!!b.partner,nm2:sc?String(sc.n).split(' // ')[0].split(', ')[0]:'',ctags2:new Set(sc?.tags||[]),ctypes2:sc?tribesOf(sc):[],tfm2:sc?tapsForMana(sc):false,E2:sc?EDH[slugOf(sc.n)]:null,IT:b.it||null,
   cm,nm:String(cm.n).split(' // ')[0].split(', ')[0],ci:cm.ci||'',ctags:new Set(cm.tags||[]),ctypes:tribesOf(cm),anti:antiTribesOf(cm),tfm:tapsForMana(cm),th,AR:th?archOf(th):null,E:EDH[slugOf(cm.n)+(b.theme?'/'+b.theme:'')]||EDH[slugOf(cm.n)]}}
 const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
-function whyOf(c,x){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return 'Secret commander';const m=c.m,k=c.k,out=[],e=x.E?.cards[k];
+function whyOf(c,x,allRoles){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return x.pt?'Partner commander':'Secret commander';const m=c.m,k=c.k,out=[],e=x.E?.cards[k];
  if(e){const p=Math.round(e.inc*100);if(p>=1)out.push(`in ${p}% of ${x.nm}${x.E.theme&&x.th?' '+x.th.v:''} decks`);if(e.syn>=.1)out.push(`synergy +${Math.round(e.syn*100)}%`)}
  if(c.land){const pm=[...new Set(m.pm||'')].filter(q=>x.ci.includes(q));if(pm.length)out.push('makes '+pm.join('/'));return capF(out.join(' · '))}
  const ty=x.ctypes.find(t=>ofTribe(m,t));if(x.AR&&fitsArch(m,x.AR)&&!(x.AR.tribe&&x.AR.tribe==ty))out.push(`suits ${x.th.v}`);if(ty)out.push(subtypes(m.t||'').includes(ty)||/changeling/i.test(m.o||'')?`${capF(ty)} for ${x.nm}`:`boosts or makes ${capF(Object.keys(TRIBE).find(p=>TRIBE[p]==ty)||ty+'s')}`);
@@ -751,7 +789,7 @@ function whyOf(c,x){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return 'Secret comm
  if(r2.length){if(synN)out.unshift(`suits both ${x.nm} and ${x.nm2}`);const said=new Set(out.map(t=>t.toLowerCase().split(x.nm.toLowerCase()).join('@')));out.push(...r2.filter(t=>!said.has(t.toLowerCase().split(x.nm2.toLowerCase()).join('@'))))}
  const hits=intentHits(m,x.IT);if(hits.length)out.unshift('matches your plan: '+hits.slice(0,2).join(', '));
  // its job, unless that's already the heading it's listed under (no "Ramp" under Ramp)
- const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
+ const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=allRoles?'':cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
  if(m.gc)out.push('Game Changer');
  return capF(out.slice(0,4).join(' · '))||(/[RDXWT]/.test(m.roles||'')?'':"Filler: best of what's left")}
 // Deck check: the rules a table will ask about (100 cards, singleton, colour identity, banned cards, bracket limits) and the
@@ -759,9 +797,9 @@ function whyOf(c,x){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return 'Secret comm
 // brackets 1–2 no Game Changers, bracket 3 up to three, brackets 1–3 no mass land denial or chaining extra turns. Combos aren't checked.
 const groupName=ci=>{const k=ciKey(ci);return Object.entries(GROUP).find(([n,g])=>ciKey(g)==k&&!/^(glint|dune|ink|witch|yore|rainbow|domain)$/.test(n))?.[0]||''};
 const nameList=(a,max=4)=>a.slice(0,max).join(', ')+(a.length>max?` and ${a.length-max} more`:'');
-function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics).reduce((a,x)=>a+x,0),total=1+all.length+nBas,ci=ciKey(b.cm.ci),out=[],add=(l,t)=>out.push({l,t});
+function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics).reduce((a,x)=>a+x,0),total=1+all.length+nBas+(b.extra||0),ci=ciKey(b.cm.ci),out=[],add=(l,t)=>out.push({l,t});
  total==100?add('ok','100 cards'):add('bad',`${total} cards: a Commander deck needs exactly 100`);
- if(b.secret&&S.meta[b.secret]){const n=S.meta[b.secret].n;all.some(c=>c.k==b.secret)?add('ok',`Secret commander ${n} is in the 99`):add('warn',`Secret commander ${n} isn't in the list: you'll need a free copy (buy or proxy)`)}
+ if(b.secret&&!b.partner&&S.meta[b.secret]){const n=S.meta[b.secret].n;all.some(c=>c.k==b.secret)?add('ok',`Secret commander ${n} is in the 99`):add('warn',`Secret commander ${n} isn't in the list: you'll need a free copy (buy or proxy)`)}
  const seen=new Set(),dup=[];for(const c of all){if(seen.has(c.k))dup.push(c.m.n);seen.add(c.k)}
  dup.length?add('bad','Duplicates (only basic lands can repeat): '+nameList(dup)):add('ok','Singleton');
  const off=all.filter(c=>!sub(c.m.ci||'',b.cm.ci||''));const cn=ci?(capF(groupName(ci))||ci.split('').map(L=>COLS[L][0].toLowerCase()).join('/')):'colourless';
@@ -794,16 +832,16 @@ function playNote(b,X,chk){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,rol
  const cnt={},tfm=tapsForMana(cm);for(const c of sp){if(tfm&&manaPerm(c.m))cnt['mana rocks and creatures']=(cnt['mana rocks and creatures']||0)+1;for(const t of c.m.tags||[])if(X.ctags.has(t))cnt[TLAB[t]||t]=(cnt[TLAB[t]||t]||0)+1;for(const t of X.ctypes)if(ofTribe(c.m,t))cnt[capF(t)+'s']=(cnt[capF(t)+'s']||0)+1;if(X.AR&&fitsArch(c.m,X.AR))cnt[X.th.v]=(cnt[X.th.v]||0)+1}
  const lean=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,n])=>`${k} (${n} cards)`);
 const sx=X.sc?(()=>{const sh=[...X.ctags].filter(t=>X.ctags2.has(t)).map(t=>(TLAB[t]||t).toLowerCase()),nb=sp.filter(c=>/suits both/i.test(whyOf(c,X))).length;
-  return`${X.nm2} rides along in the 99 as a secret commander${sh.length?`, sharing ${andList(sh)} with ${nm}`:''}; ${nb} card${nb==1?'':'s'} here work${nb==1?'s':''} for both.`})():'';
+  return`${X.nm2} ${X.pt?'is the partner commander':'rides along in the 99 as a secret commander'}${sh.length?`, sharing ${andList(sh)} with ${nm}`:''}; ${nb} card${nb==1?'':'s'} here work${nb==1?'s':''} for both.`})():'';
  const si=b.it?(()=>{const n=sp.filter(c=>intentHits(c.m,b.it).length).length;return`You asked for ${andList(b.it.labels)}: ${n} card${n==1?' does':'s do'} that.`})():'';
- const s2=`This build leans on ${lean.length?andList(lean):'good-stuff cards'}, backed by ${role('R').length} ramp, ${role('D').length} card draw and ${role('X').length} removal${role('W').length?` with ${role('W').length} board wipe${role('W').length==1?'':'s'}`:''}.`;
+ const s2=`${b.pasted?'This deck':'This build'} leans on ${lean.length?andList(lean):'good-stuff cards'}, backed by ${role('R').length} ramp, ${role('D').length} card draw and ${role('X').length} removal${role('W').length?` with ${role('W').length} board wipe${role('W').length==1?'':'s'}`:''}.`;
  const early=role('R').filter(c=>(c.m.cmc||0)<=2).sort((a,b)=>(a.m.cmc||0)-(b.m.cmc||0)).slice(0,2).map(c=>c.m.n),turn=Math.max(2,Math.round((cm.cmc||4)-(role('R').length>=8?1:0)));
  const s3=`${early.length?`Open with ramp like ${andList(early)}, then cast`:'Cast'} ${nm} around turn ${turn}.`;
  const keyScore=c=>{const e=E?.cards[c.k];return(e?e.syn*2+e.inc:0)+((c.m.tags||[]).filter(t=>X.ctags.has(t)).length+(X.ctypes.some(t=>ofTribe(c.m,t))?1:0)+(X.AR&&fitsArch(c.m,X.AR)?1:0))*.3};
  const key=sp.filter(c=>keyScore(c)>.3).sort((a,b)=>keyScore(b)-keyScore(a)).slice(0,3),keyK=new Set(key.map(c=>c.k));
  const topEnd=sp.filter(c=>(c.m.cmc||0)>=5&&!keyK.has(c.k)&&keyScore(c)>.3&&!/[RX]/.test(c.m.roles||'')).sort((a,b)=>keyScore(b)-keyScore(a)).slice(0,2);
  const s4=key.length?`Key cards: ${andList(key.map(c=>c.m.n))}.${topEnd.length?` Top end: ${andList(topEnd.map(c=>c.m.n))}.`:''}`:'';
- const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^Only /,'only ').toLowerCase());
+ const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^./,ch=>ch.toLowerCase()));
  const s5=w.length?`Watch out for: ${andList(w)}.`:'';
  return[s1,sx,si,s2,s3,s4,s5].filter(Boolean).join(' ')}
 function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
@@ -1214,9 +1252,10 @@ $('fList').addEventListener('click',e=>{if(e.target.id=='fMore'){fShow=1e9;rende
 let SH=null;const AVG={},AVGN={},AVGT={};
 // EDHREC average decks are kept on this device (IndexedDB) for a week, or two days when EDHREC had none, so a rescan
 // only downloads what's new or stale. Any storage failure just means a fresh download.
-const IDB=(()=>{let p=null;const db=()=>p=p||new Promise((ok,no)=>{try{const q=indexedDB.open('deckforge',1);q.onupgradeneeded=()=>q.result.createObjectStore('avg');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
- const tx=(mode,fn)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction('avg',mode),r=fn(t.objectStore('avg'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)}));
- return{get:k=>tx('readonly',st=>st.get(k)).catch(()=>undefined),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{})}})();
+const idbStore=(name,store)=>{let p=null;const db=()=>p=p||new Promise((ok,no)=>{try{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+ const tx=(mode,fn)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)}));
+ return{get:k=>tx('readonly',st=>st.get(k)).catch(()=>undefined),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>{}),del:k=>tx('readwrite',st=>st.delete(k)).catch(()=>{})}};
+const IDB=idbStore('deckforge','avg');
 const AVG_DAYS=7,AVG_NONE_DAYS=2;
 const binderOf=k=>{const b=S.col[k]?.b;return b?Object.entries(b).sort((x,y)=>y[1]-x[1])[0][0]:''};
 const shE=()=>EDH[slugOf(S.meta[SH.k].n)+(SH.theme?'/'+SH.theme:'')]||null;
@@ -1484,6 +1523,167 @@ Reliquary Tower|C|Land|0||||||
 Evolving Wilds|C|Land|0|||landfall||0|BG
 Terramorphic Expanse|C|Land|0|||landfall||0|BG
 Myriad Landscape|C|Land|0|||landfall||0|BG`;
+/* ---------- upgrade a deck ---------- */
+// Paste a deck and Deckforge scores every card in it for its commander with the builder's own scoring (EDHREC inclusion and
+// synergy, shared themes and creature types, roles, the plan box), then pairs the weakest with better cards from a collection.
+// The collection is your free cards, or someone else's ManaBox export kept apart from yours (its own IndexedDB database,
+// with its own card data, so it never fills the browser storage your collection lives in).
+
+// Decklists: Moxfield, Archidekt, ManaBox, MTGA and plain "1 Card" text. A Commander heading, *CMDR* or an Archidekt
+// [Commander] tag marks the commander. Sideboard, maybeboard and token sections (and Archidekt's {noDeck} or Maybeboard tags) are left out, except that a sideboard of one
+// or two legends under a 97–99 card main deck is read as the commander (that's how MTGO-style exports carry it).
+function parseDeck(t){const main={},side={},cmds=[];let sec='';
+ for(const raw of String(t||'').split(/\r?\n/)){let l=raw.trim();if(!l){if(sec=='cmd')sec='';continue}
+  const hd=l.replace(/^(\/\/|#+)\s*/,'').replace(/\s*\(\d+\)\s*$/,'').replace(/:\s*$/,'').trim().toLowerCase();
+  if(/^(commanders?|command zone)$/.test(hd)){sec='cmd';continue}
+  if(/^(sideboard|maybeboard|maybe|considering|tokens?|companions?|attractions|stickers)$/.test(hd)){sec='side';continue}
+  if(/^(deck|main ?deck|mainboard|main|lands?|creatures?|instants?|sorcer(y|ies)|artifacts?|enchantments?|planeswalkers?|battles?|spells?|other|ramp|draw|card draw|removal|board wipes?)$/.test(hd)){sec='main';continue}
+  const sb=/^SB:\s*/i.test(l);if(sb)l=l.replace(/^SB:\s*/i,'');if(/^(\/\/|#)/.test(l))continue;
+  const p=parseList(l),k=Object.keys(p)[0];if(!k)continue;const v=p[k],to=sb||sec=='side'||/\[[^\]]*(\{noDeck\}|maybeboard|sideboard|considering)/i.test(l)?side:main;
+  (to[k]=to[k]||{n:v.n,q:0}).q+=v.q;if((sec=='cmd'||v.cmd||/\*CMDR\*/i.test(l))&&!cmds.includes(k))cmds.push(k)}
+ return{main,side,cmds}}
+
+// Someone else's collection: {name, at, col: key → {n, q, b}, meta: key → card data, held}.
+const OTS=idbStore('deckforge-other','col');let OT=null,otBusy=false;
+const upMeta=k=>S.meta[k]||OT?.meta?.[k];
+function renderOther(){const has=!!OT&&Object.keys(OT.col).length;$('uOtClear').hidden=!has;
+ if(!has){$('uOtStat').textContent='No other collection loaded.';return}
+ const ks=Object.keys(OT.col).filter(k=>!BASICS.has(k)),got=ks.filter(k=>upMeta(k)).length;
+ $('uOtStat').textContent=`${OT.name}: ${ks.length} cards${OT.held?`, plus ${OT.held} in their ManaBox decks (left out)`:''} · imported ${new Date(OT.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}${got<ks.length?` · ${got} of ${ks.length} looked up`:''}.`}
+async function importOther(text,fname){const rows=parseCSV(text),h=(rows.shift()||[]).map(x=>x.trim().toLowerCase()),ix=n=>h.indexOf(n);
+ const iN=ix('name'),iQ=ix('quantity'),iB=ix('binder name'),iT=ix('binder type');if(iN<0){toast('No “Name” column — is this a ManaBox CSV?');return}
+ const col={};let held=0;
+ for(const r of rows){const n=r[iN];if(!n)continue;const ty=iT>=0?r[iT]||'':'',q=parseInt(r[iQ])||1;if(/list/i.test(ty))continue;if(/deck/i.test(ty)){held+=q;continue}
+  const k=norm(n),bn=iB>=0?(r[iB]||'').trim():'',c=col[k]=col[k]||{n:n.split(' // ')[0].trim(),q:0};c.q+=q;if(bn&&!c.b)c.b=bn}
+ OT={name:String(fname||'Their collection').replace(/\.csv$/i,'').replace(/[_-]+/g,' ').trim()||'Their collection',at:Date.now(),col,meta:OT?.meta||{},held};
+ await OTS.set('c',OT);renderOther();toast(`Imported ${Object.keys(col).length} unique cards for ${OT.name}`);await lookOther();if(UP&&$('uFrom').value=='theirs')upRun()}
+// Their card data, straight from Scryfall in batches of 75 (paced like every other lookup); cards you already have data for are reused.
+async function lookOther(){if(!OT||otBusy)return;await liveP;const need=Object.keys(OT.col).filter(k=>!BASICS.has(k)&&!upMeta(k));if(!need.length){renderOther();return}
+ if(!LIVE){$('uOtStat').textContent='Their card data needs Scryfall, which this view can’t reach.';return}
+ otBusy=true;try{for(let i=0;i<need.length;i+=75){$('uOtStat').textContent=`Looking up their cards: ${i} of ${need.length}…`;const b=need.slice(i,i+75);
+   const r=await scryFetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:b.map(k=>({name:OT.col[k].n}))})});
+   if(!r.ok)throw new Error('Scryfall '+r.status);const j=await r.json();for(const c of j.data||[])OT.meta[norm(c.name)]=fromScry(c);for(const nf of j.not_found||[])OT.meta[norm(nf.name)]={n:nf.name,ok:0};
+   for(const k of b)if(!OT.meta[k]&&!S.meta[k])OT.meta[k]={n:OT.col[k].n,ok:0}}
+  await OTS.set('c',OT)}catch(e){toast('Lookup stopped: '+e.message)}otBusy=false;renderOther()}
+
+const otName=()=>/collection$/i.test(OT?.name||'')?OT.name:(OT?.name||'their')+"'s collection";
+// EDHREC Recs: EDHREC's suggestions for this exact list, the same call its Recs page makes (POST edhrec.com/api/recs/).
+// It returns up to 100 cards to add, each scored 0–100, and a score for every card in the list (higher = more unusual with
+// that commander, so a better cut). Kept for a day per list. If EDHREC doesn't answer, or won't answer this site,
+// the Upgrade tab carries on with Deckforge's own scoring and says so; it tries again next time the app opens.
+const RECS={};let recsOff=false,recsCT='';
+async function upRecs(cmds,cards){if(recsOff)return{off:1};
+ const key=cmds.join('+')+'|'+[...cards].sort().join('|');let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;const id='recs:'+h;
+ if(RECS[id])return RECS[id];const hit=await IDB.get(id);if(hit&&Date.now()-hit.t<864e5)return RECS[id]=hit.r;
+ const body=JSON.stringify({commanders:cmds,cards,name:''});
+ const go=ct=>Promise.race([fetch('https://edhrec.com/api/recs/',{method:'POST',headers:{'Content-Type':ct,Accept:'application/json'},body}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),12000))]);
+ // JSON first (what the Recs page sends); if the browser blocks that, plain text skips the cross-site pre-check.
+ let r=null;for(const ct of recsCT?[recsCT]:['application/json','text/plain']){try{r=await go(ct);if(r.ok){recsCT=ct;break}}catch(e){r=null}}
+ if(!r){recsOff=true;return{off:1}}if(!r.ok)return{off:1,status:r.status};
+ let j;try{j=await r.json()}catch(e){return{off:1}}
+ const map=a=>{const o={};for(const x of Array.isArray(a)?a:[]){const n=x?.name||x?.n,sc=+x?.score;if(n&&isFinite(sc))o[norm(n)]={k:norm(n),n:String(n).split(' // ')[0],s:Math.round(sc),t:x.primary_type||'',salt:x.salt}}return o};
+ const res={in:map(j.inRecs||j.in_recs),out:map(j.outRecs||j.out_recs)};if(!Object.keys(res.in).length&&!Object.keys(res.out).length)return{off:1};
+ RECS[id]=res;IDB.set(id,{t:Date.now(),r:res});return res}
+let UP=null;
+const upIntent=()=>{const v=$('uIntent').value,I=parseIntent(v);$('uIntentRead').textContent=I?'Understood: '+I.labels.join(' · ')+'.':v.trim()?"Nothing recognised yet. Try words like tokens, flying, steal, counterspells, graveyard or a creature type.":''};
+const upSave=()=>{S.opt=S.opt||{};S.opt.up={list:$('uList').value,cmd:$('uCmd').value,cmd2:$('uCmd2').value,br:+$('uBr').value,intent:$('uIntent').value.trim(),from:$('uFrom').value};save()};
+async function upRead(){const P=parseDeck($('uList').value),n=Object.keys(P.main).length;if(!n){toast('Paste a decklist first');return}
+ $('uGo').disabled=true;$('uStat').textContent=`Looking up ${n} cards…`;
+ try{await liveP;await enrich([...Object.values(P.main),...Object.values(P.side)].map(c=>c.n),true)}catch(e){}
+ $('uGo').disabled=false;
+ let cmds=P.cmds.filter(k=>upMeta(k)?.ok);
+ if(!cmds.length){const sk=Object.keys(P.side).filter(k=>upMeta(k)?.cmd),tot=Object.values(P.main).reduce((a,c)=>a+c.q,0);if(sk.length&&sk.length<=2&&tot>=97&&tot<=99)cmds=sk}
+ if(!cmds.length){const L=Object.keys(P.main).filter(k=>upMeta(k)?.cmd),was=S.opt?.up?.cmd;if(L.length==1)cmds=L;else if(was&&L.includes(was))cmds=[was]}
+ for(const k of cmds)if(!P.main[k])P.main[k]=P.side[k]||{n:upMeta(k).n,q:1};
+ const legends=Object.keys(P.main).filter(k=>upMeta(k)?.ok&&upMeta(k).cmd).sort((a,b)=>(cmds.includes(b)-cmds.includes(a))||upMeta(a).n.localeCompare(upMeta(b).n));
+ const opt=(k,sel)=>`<option value="${esc(k)}"${sel?' selected':''}>${esc(upMeta(k).n)}</option>`;
+ $('uCmd').innerHTML=legends.length?(cmds[0]?'':'<option value="">Pick the commander</option>')+legends.map(k=>opt(k,k==cmds[0])).join(''):'<option value="">No legendary creature found in the list</option>';
+ $('uCmd2').innerHTML='<option value="">None</option>'+legends.map(k=>opt(k,k==cmds[1])).join('');
+ UP={P};upRun()}
+// Score the deck, then pick swaps. Rules first, then missing roles, then like-for-like upgrades with a clear gain.
+async function upRun(){if(!UP)return;const ck=$('uCmd').value,cm=S.meta[ck];
+ if(!cm){$('uOut').innerHTML='<div class="empty">Pick the deck’s commander to see suggestions. If it isn’t listed, add it to the list under a “Commander” line.</div>';$('uStat').textContent='';return}
+ const k2=$('uCmd2').value&&$('uCmd2').value!=ck?$('uCmd2').value:'',c2=k2?S.meta[k2]:null,br=+$('uBr').value,text=$('uIntent').value.trim(),it=parseIntent(text),theirs=$('uFrom').value=='theirs';
+ upSave();
+ const recP=upRecs([cm.n,...(c2?[c2.n]:[])],Object.entries(UP.P.main).filter(([k])=>k!=ck&&k!=k2&&!BASICS.has(k)).map(([,c])=>c.n));
+ if(LIVE)for(const c of [cm,c2].filter(Boolean))if(!EDH[slugOf(c.n)]){$('uStat').textContent=`Checking EDHREC for ${c.n}…`;try{await edhFetch(c.n)}catch(e){}if($('uCmd').value!=ck)return}
+ if(theirs&&!OT){$('uOut').innerHTML='<div class="empty">Import their ManaBox CSV first (under “Suggest cards from”).</div>';$('uStat').textContent='';return}
+ const P=UP.P,ci=ciKey((cm.ci||'')+(c2?.ci||'')),cmX=c2?{...cm,ci}:cm,E=EDH[slugOf(cm.n)]||null;
+ const deckK=Object.keys(P.main).filter(k=>k!=ck&&!BASICS.has(k)),unk=deckK.filter(k=>!upMeta(k)?.ok);
+ const X0={E,theme:'',ci,noRar:1,it,sk:k2};
+ const D=candidates(cmX,br,{...X0,pool:Object.fromEntries(deckK.map(k=>[k,1])),all:1,meta:OT?.meta}).list;
+ const A=candidates(cmX,br,{...X0,pool:theirs?Object.fromEntries(Object.entries(OT.col).map(([k,c])=>[k,c.q])):undefined,meta:theirs?OT.meta:undefined,skip:new Set([...deckK,ck])}).list;
+ $('uStat').textContent='Asking EDHREC Recs about this list…';const RC=await recP;if($('uCmd').value!=ck)return;const recOn=RC&&!RC.off;
+ if(recOn){for(const c of A){const x=RC.in[c.k];if(x){c.s+=x.s/100*4;c.rin=x.s}}A.sort((a,b)=>b.s-a.s);for(const c of D){const x=RC.out[c.k];if(x&&c.k!=k2){c.s-=x.s/100*3;c.rout=x.s}}}
+ const cards=[],basics={};for(const c of D)if(!c.land)for(let i=0;i<(P.main[c.k]?.q||1);i++)cards.push(c);
+ for(const [k,c] of Object.entries(P.main))if(BASICS.has(k))basics[c.n]=(basics[c.n]||0)+c.q;
+ const b={cm:cmX,ck,br,cards,nb:D.filter(c=>c.land),basics,warns:[],cmdWarn:'',notes:'',secret:k2,partner:!!k2,it,plan:text,extra:unk.reduce((a,k)=>a+P.main[k].q,0),pasted:1,theme:''};
+ if(unk.length)b.warns.push(`${unk.length} card${unk.length==1?'':'s'} couldn't be looked up, so ${unk.length==1?"it's":"they're"} counted but not scored: ${nameList(unk.map(k=>P.main[k].n),6)}. Check the spelling.`);
+ const X=whyCtx(b),sw=upSwaps(b,A,X);
+ UP.R={b,X,sw,A,theirs,cmds:[ck,...(k2?[k2]:[])],E,RC:recOn?RC:null};upRender();
+ $('uStat').textContent=`Scored ${D.length} cards in the deck against ${A.length} ${theirs?`cards from ${otName()}`:'of your free cards'} in ${ci||'colourless'} colours.${it?` Plan: ${it.labels.join(', ')}.`:''}${recOn?` EDHREC Recs: ${Object.keys(RC.in).length} cards to add, ${Object.keys(RC.out).length} rated for cutting.`:` EDHREC Recs didn't answer${RC?.status?` (error ${RC.status})`:''}, so this uses Deckforge's scoring only.`}`}
+function upSwaps(b,A,X,max=15){const br=b.br,ci=b.cm.ci||'',sk=b.secret,seen=new Set();
+ const sp=b.cards.filter(c=>c.k!=sk&&!seen.has(c.k)&&seen.add(c.k));
+ const cap=br<=2?0:br==3?3:Infinity,gcs=sp.filter(c=>c.m.gc).sort((x,y)=>x.s-y.s),over=new Set(gcs.slice(0,Math.max(0,gcs.length-cap)).map(c=>c.k));
+ const flag=c=>c.m.legal===false?'banned in Commander':!sub(c.m.ci||'',ci)?`outside ${X.nm}'s colours`:br<=3&&/M/.test(c.m.roles||'')?`mass land denial isn't allowed in bracket ${br}`:over.has(c.k)?`over bracket ${br}'s Game Changer limit`:'';
+ const cnt={},MIN={R:8,D:8,X:6,W:br<=1?0:1};for(const r in MIN)cnt[r]=sp.filter(c=>(c.m.roles||'').includes(r)).length;
+ const cuts=sp.map(c=>({c,f:flag(c)})).sort((x,y)=>(!!y.f-!!x.f)||x.c.s-y.c.s),adds=A.filter(c=>!c.land);
+ const usedC=new Set(),usedA=new Set(),out=[];let gcIn=gcs.length-over.size;
+ const okAdd=a=>!usedA.has(a.k)&&!(a.m.gc&&gcIn>=cap);
+ // A card doing a job the deck is already at its minimum for only goes for a card that does the same job.
+ const canCut=(c,a)=>[...(c.m.roles||'')].every(r=>MIN[r]==null||cnt[r]>MIN[r]||(a.m.roles||'').includes(r));
+ const take=(cu,a,kind,role)=>{usedC.add(cu.c.k);if(a){usedA.add(a.k);for(const r of a.m.roles||'')if(r in cnt)cnt[r]++;if(a.m.gc)gcIn++}
+  for(const r of cu.c.m.roles||'')if(r in cnt)cnt[r]--;if(cu.c.m.gc&&!over.has(cu.c.k))gcIn--;out.push({cut:cu.c,add:a,flag:cu.f,kind,role,on:true})};
+ const flex=g=>g=='Creatures'||g=='Other spells';
+ for(const cu of cuts.filter(x=>x.f)){const g=cat(cu.c);take(cu,adds.find(a=>okAdd(a)&&cat(a)==g)||adds.find(okAdd)||null,'rule')}
+ for(const r of 'RDXW')while(cnt[r]<MIN[r]&&out.length<max){const a=adds.find(a=>okAdd(a)&&(a.m.roles||'').includes(r));if(!a)break;
+  const cu=cuts.find(x=>!usedC.has(x.c.k)&&!/[RDXW]/.test(x.c.m.roles||'')&&x.c.s<a.s);if(!cu)break;take(cu,a,'role',r)}
+ for(const a of adds){if(out.length>=max)break;if(!okAdd(a))continue;const g=cat(a);
+  const cu=cuts.find(x=>!usedC.has(x.c.k)&&(cat(x.c)==g||(flex(g)&&flex(cat(x.c))))&&canCut(x.c,a));if(cu&&a.s-cu.c.s>=1.5)take(cu,a,'better')}
+ // Lands: dual lands in the deck's colours for basics, keeping a few basics for fetches and basic-matters cards. Tapped lands rank lower.
+ if(ci.length>=2){const bas={...b.basics};let left=Object.values(bas).reduce((x,y)=>x+y,0)-(ci.length>=3?6:8),nl=0;
+  const L=A.filter(c=>c.land&&!usedA.has(c.k)).map(c=>({c,n:[...new Set(c.m.pm||'')].filter(x=>ci.includes(x)).length-(/enters (the battlefield )?tapped/i.test(c.m.o||'')&&!/unless|if you control/i.test(c.m.o||'')?.5:0)})).filter(x=>x.n>=1.5).sort((x,y)=>y.n-x.n||y.c.s-x.c.s);
+  for(const x of L){if(left<=0||nl>=4)break;const bn=Object.entries(bas).filter(([,q])=>q>0).sort((p,q)=>q[1]-p[1])[0];if(!bn)break;
+   bas[bn[0]]--;left--;nl++;usedA.add(x.c.k);out.push({cut:{basic:bn[0]},add:x.c,kind:'land',on:true})}}
+ return out}
+function cutWhy(o,X){if(o.flag)return capF(o.flag);if(o.cut.basic)return'A basic land';const c=o.cut,m=c.m,e=X.E?.cards[c.k],r=[];if(c.rout>=50)r.push(`EDHREC Recs rates it ${c.rout}/100 to cut`);
+ const ty=/creature/i.test(m.t||'')&&X.anti.find(t=>isType(m,t));if(ty)r.push(`a ${capF(ty)}, which ${X.nm} skips`);
+ if(X.E){if(!e)r.push(`not in EDHREC's ${X.nm} lists`);else if(e.inc<.08)r.push(`in only ${Math.max(1,Math.round(e.inc*100))}% of ${X.nm} decks`)}
+ const w=whyOf(c,X);if(!w||/^Filler/.test(w))r.push(`no shared theme with ${X.nm}`);
+ if((m.cmc||0)>=6)r.push(`costs ${m.cmc}`);
+ return capF(r.slice(0,2).join(' · '))||`Weakest ${cat(c).toLowerCase().replace(/s$/,'')} here`}
+const upLoc=c=>UP.R.theirs?OT.col[c.k]?.b||'Their collection':c.from?`From your ${c.from.join(', ')} deck`:binderOf(c.k)||'Your collection';
+function upRender(){const R=UP.R,{b,X,sw}=R,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;
+ const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0),total=1+b.cards.length+b.nb.length+nBas+b.extra,avg=(b.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(b.cards.length||1)).toFixed(2);
+ const cnt=r=>b.cards.filter(c=>(c.m.roles||'').includes(r)).length;
+ const roles=[['Ramp','R',10],['Draw','D',10],['Removal','X',8],['Wipes','W',2]].map(([l,r,t])=>`<div class="${cnt(r)<t-2?'low':''}"><b>${cnt(r)}</b>${l} · aim ${t}</div>`).join('')+`<div><b>${b.nb.length+nBas}</b>Lands</div><div><b>${b.cards.filter(c=>c.m.gc).length}</b>Game Changers</div>`;
+ const RN={R:'ramp',D:'card draw',X:'removal',W:'a board wipe'};
+ const row=(o,i)=>{const inWhy=o.add?(o.kind=='role'?`Adds ${RN[o.role]}, which the deck is short of`:o.kind=='land'?`Makes ${[...new Set(o.add.m.pm||'')].filter(x=>b.cm.ci.includes(x)).join('/')}`:whyOf(o.add,X,1))||capF(cat(o.add).toLowerCase()):'';const inWhy2=o.add?.rin?`EDHREC Recs ${o.add.rin}/100 · `+inWhy.replace(/^./,ch=>ch.toLowerCase()):inWhy;
+  return`<li class="${o.on?'':'off'}"><label><input type="checkbox" data-us="${i}"${o.on?' checked':''}><span>
+  <span class="o"><b>Out</b>${o.cut.basic?esc('1 '+o.cut.basic):ck(o.cut.k,o.cut.m.n)}<small>${esc(cutWhy(o,X))}</small></span>
+  <span class="i"><b>In</b>${o.add?ck(o.add.k,o.add.m.n)+`<small>${esc(inWhy2)} · ${esc(upLoc(o.add))}</small>`:`<i>nothing suitable in ${R.theirs?'their':'your'} collection</i><small>Buy or proxy a replacement</small>`}</span></span></label></li>`};
+ const f=R.theirs?Object.fromEntries(Object.entries(OT.col).map(([k,c])=>[k,c.q])):freeMap(),inDeck=new Set([...Object.keys(UP.P.main)]);
+ const recBuy=R.RC?Object.values(R.RC.in).filter(x=>!inDeck.has(x.k)&&!f[x.k]&&!/land/i.test(x.t)).sort((a,b)=>b.s-a.s).slice(0,8):[];
+ const buy=recBuy.length?[]:upgradesFor(b.cm,R.E,f,{},inDeck,b.br).filter(u=>!u.free&&!u.land).slice(0,8);
+ const recRow=x=>`<div class="up"><div>${ck(x.k,x.n)}<div class="sub">EDHREC Recs ${x.s}/100${x.t?' · '+esc(x.t.toLowerCase()):''}${!R.theirs&&S.col[x.k]?' · your copy is in a deck':''}</div></div><div class="r">${gbp(x.k)?`<span class="price">£${gbp(x.k).toFixed(2)}</span>`:''}${R.theirs?'':`<button class="ghost" data-sw="${esc(x.k)}" data-sn="${esc(x.n)}">+ Wishlist</button>`}</div></div>`;
+ const on=sw.filter(o=>o.on).length;
+ $('uOut').innerHTML=`<div class="deckhead"><div><h2>${esc(b.cm.n)}${b.partner?' + '+esc(S.meta[b.secret].n):''}</h2><div class="stat">Bracket ${b.br} · avg mana value ${avg}</div></div><div class="big">${total}<span class="stat"> / 100</span></div></div>
+ ${b.warns.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
+ <div class="play"><h3>How it plays now</h3><p>${esc(playNote(b,X,chk))}</p></div>
+ <details class="check"${nBad||nWarn?' open':''}><summary>Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}${!nBad&&!nWarn?'all good':''}</summary>
+  <ul>${chk.map(x=>`<li class="ck-${x.l}"><span aria-hidden="true">${x.l=='ok'?'✓':x.l=='warn'?'!':'✗'}</span> ${esc(x.t)}</li>`).join('')}</ul><p class="stat">Two-card combos aren't checked. Brackets follow Wizards' October 2025 rules.</p></details>
+ <div class="roles">${roles}</div>
+ <h3 style="margin-top:18px">Suggested swaps (${sw.length})</h3>
+ ${sw.length?`<p class="hint">From ${R.theirs?esc(otName()):'your free cards'}, best first${R.RC?', blending Deckforge\'s scoring with EDHREC Recs for this exact list':''}. Untick any you don't want, then copy the new list.</p><ol class="swaps">${sw.map(row).join('')}</ol>
+ <div class="row"><button id="uCopy">Copy updated list</button><button class="ghost" id="uPull">Copy pull list</button><button class="ghost" id="uCuts">Copy cuts</button></div><p class="stat" id="uOn">${on} of ${sw.length} swaps ticked.</p>`
+ :!R.A.length?`<p class="hint">${R.theirs?`${esc(capF(otName()))} has no cards in these colours yet${otBusy?' (still looking them up)':''}.`:`You have no free cards in these colours. Import your collection on the <a href="#/upload">Upload</a> tab, or suggest from someone else's collection.`}</p>`
+ :`<p class="hint">Nothing in ${R.theirs?esc(otName()):'your free cards'} clearly beats what's already here for this commander${X.IT?' and plan':''}. The deck's well tuned for what that collection can offer.</p>`}
+ ${recBuy.length?`<h3 style="margin-top:18px">Worth buying or proxying next</h3><p class="hint">EDHREC Recs' top picks for this exact list that aren't in ${R.theirs?'their':'your free'} collection.</p>${recBuy.map(recRow).join('')}<div class="row"><button class="ghost" id="uBuy">Copy buy list</button></div>`:''}
+ ${buy.length?`<h3 style="margin-top:18px">Worth buying or proxying next</h3><p class="hint">EDHREC's most-played cards for ${esc(X.nm)} that aren't in the deck or ${R.theirs?'their':'your free'} collection.</p>${buy.map(u=>upRow(R.theirs?{...u,free:true,lead:null}:u).replace(R.theirs?'<span class="pct">yours</span>':'\u0000','')).join('')}<div class="row"><button class="ghost" id="uBuy">Copy buy list</button></div>`:''}`}
+const upText=()=>{const R=UP.R,on=R.sw.filter(o=>o.on),cut={},bas={...R.b.basics};for(const o of on)o.cut.basic?bas[o.cut.basic]--:cut[o.cut.k]=(cut[o.cut.k]||0)+1;
+ const L=R.cmds.map(k=>'1 '+S.meta[k].n);
+ for(const [k,c] of Object.entries(UP.P.main)){if(R.cmds.includes(k)||BASICS.has(k))continue;const q=c.q-(cut[k]||0);if(q>0)L.push(q+' '+c.n)}
+ for(const o of on)if(o.add)L.push('1 '+o.add.m.n);for(const [n,q] of Object.entries(bas))if(q>0)L.push(q+' '+n);return L.join('\n')};
 function loadSample(){const col={},meta={};
  for(const l of SAMPLE.split('\n')){const [n,ci,t,cmc,mc,roles,tags,gc,cmd,pm]=l.split('|');const k=norm(n);
   col[k]={n,q:1,r:/Tutor|Library|Gitrog|Yawgmoth|Living Death|Deed|Toxic/.test(n)?'rare':'uncommon'};
@@ -1526,6 +1726,28 @@ $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox
 $('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
 let wipeArm=0;$('wipe').addEventListener('click',e=>{if(!wipeArm){wipeArm=1;e.target.textContent='Tap again to clear';setTimeout(()=>{wipeArm=0;e.target.textContent='Clear all'},3000);return}S={col:{},decks:[],meta:{},wish:{},scan:null,opt:{deckUse:'none',v:2},imp:null};built=null;$('sheet').hidden=true;SH=null;save();renderWish();renderAll();$('out').innerHTML='<div class="empty">Cleared.</div>';wipeArm=0;e.target.textContent='Clear all'});
 claudeP.then(s=>{if(!s&&$('refine'))$('refine').remove()});
+// Upgrade a deck
+$('uGo').addEventListener('click',upRead);
+for(const id of ['uCmd','uCmd2','uBr'])$(id).addEventListener('change',()=>{if(UP)upRun();else upSave()});
+$('uFrom').addEventListener('change',()=>{$('uOther').hidden=$('uFrom').value!='theirs';if($('uFrom').value=='theirs')renderOther();UP?upRun():upSave()});
+$('uIntent').addEventListener('input',upIntent);$('uIntent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}});
+$('uIntent').addEventListener('change',()=>{UP?upRun():upSave()});
+let upT=0;$('uList').addEventListener('input',()=>{clearTimeout(upT);upT=setTimeout(upSave,800)});
+$('uCsv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importOther(r.result,f.name);r.readAsText(f);e.target.value=''});
+let otArm=0;$('uOtClear').addEventListener('click',async e=>{if(!otArm){otArm=1;e.target.textContent='Tap again to remove';setTimeout(()=>{otArm=0;e.target.textContent='Remove it'},3000);return}
+ otArm=0;e.target.textContent='Remove it';OT=null;await OTS.del('c');renderOther();if(UP)upRun()});
+$('uOut').addEventListener('change',e=>{const i=e.target.dataset.us;if(i==null||!UP?.R)return;const o=UP.R.sw[+i];o.on=e.target.checked;e.target.closest('li').classList.toggle('off',!o.on);
+ const n=UP.R.sw.filter(x=>x.on).length;$('uOn').textContent=`${n} of ${UP.R.sw.length} swaps ticked.`});
+$('uOut').addEventListener('click',e=>{const t=e.target;if(!UP?.R)return;const on=UP.R.sw.filter(o=>o.on);
+ if(t.id=='uCopy'){const gap=on.filter(o=>!o.add).length;copyText(upText(),`Updated list copied with ${on.length} swap${on.length==1?'':'s'}${gap?` · ${gap} slot${gap==1?'':'s'} still to fill`:''}`)}
+ if(t.id=='uPull'){const g={};for(const o of on)if(o.add)(g[upLoc(o.add)]=g[upLoc(o.add)]||[]).push(o.add.m.n);
+  copyText(Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n'),'Pull list copied, grouped by binder')}
+ if(t.id=='uCuts')copyText(on.map(o=>'1 '+(o.cut.basic||o.cut.m.n)).join('\n'),`${on.length} cut${on.length==1?'':'s'} copied`);
+ if(t.id=='uBuy')copyText([...$('uOut').querySelectorAll('.up .ck')].map(b=>'1 '+b.dataset.n).join('\n'),'Buy list copied — paste into Cardmarket → Wants → Add Deck List');
+ if(t.dataset.sw){addWish([[t.dataset.sw,t.dataset.sn,1]]);t.disabled=true;t.textContent='Added'}});
+{const u=S.opt?.up;if(u){$('uList').value=u.list||'';if(u.br)$('uBr').value=u.br;$('uIntent').value=u.intent||'';if(u.from)$('uFrom').value=u.from;$('uOther').hidden=$('uFrom').value!='theirs';upIntent()}}
+OTS.get('c').then(v=>{OT=v||null;renderOther();if(OT)lookOther()});
+
 /* ---------- installable app ---------- */
 // The service worker lets the installed app open offline; Chrome and Edge then offer "Install", which this button triggers.
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -1540,9 +1762,9 @@ const liveP=detect();
 if(S.decks.some(d=>!('cmds' in d))){detectCmds();save()}
 if(migrateOpt())save();
 /* ---------- sections ---------- */
-// One tab at a time. Addresses are #/upload, #/collection, #/finder and #/build, so the phone's back gesture steps back through tabs,
+// One tab at a time. Addresses are #/upload, #/collection, #/finder, #/build and #/upgrade, so the phone's back gesture steps back through tabs,
 // and each tab keeps its own scroll position. The last tab used opens next time.
-const TABS=['upload','collection','finder','build'],SCR={};let TAB='';
+const TABS=['upload','collection','finder','build','upgrade'],SCR={};let TAB='';
 function tabOf(el){return el?.closest?.('.tab')?.dataset.tab||''}
 function showTab(t){if(!TABS.includes(t))t='upload';if(t==TAB)return false;if(TAB)SCR[TAB]=scrollY;TAB=t;
  for(const a of document.querySelectorAll('#nav [data-t]'))a.dataset.t==t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
