@@ -185,10 +185,21 @@ jobs:
               maven { url = uri(mirror) }
               gradlePluginPortal()
             }
+            settings.dependencyResolutionManagement.repositories {
+              maven { url = uri(mirror) }
+            }
           }
-          allprojects {
-            buildscript.repositories { maven { url = uri(mirror) } }
-            repositories { maven { url = uri(mirror) } }
+          // Builds that allow project repositories (the app's own) get the
+          // mirror ahead of theirs too; Flutter's own Gradle build forbids
+          // them, so it's left with the settings repositories above.
+          settingsEvaluated { settings ->
+            def mode = settings.dependencyResolutionManagement.repositoriesMode.get()
+            if (mode.name() == 'PREFER_PROJECT') {
+              settings.gradle.allprojects { project ->
+                project.buildscript.repositories { maven { url = uri(mirror) } }
+                project.repositories { maven { url = uri(mirror) } }
+              }
+            }
           }
           EOF
       - name: Cache Gradle downloads

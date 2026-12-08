@@ -1,3 +1,5 @@
+import 'dart:ui' show Size;
+
 import 'package:deckforge/app/app.dart';
 import 'package:deckforge/app/launch_options.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
@@ -6,7 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _screens = [('phone', Size(390, 844)), ('desktop', Size(1280, 800))];
+const List<(String, Size)> _screens = [
+  ('phone', Size(390, 844)),
+  ('desktop', Size(1280, 800)),
+];
 
 Future<void> _pumpApp(
   WidgetTester tester, {
