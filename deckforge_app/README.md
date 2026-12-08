@@ -11,6 +11,14 @@ screenshots, and an Android APK. Download the APK from the run's
 **deckforge-android** artifact and install it on your phone (allow installs
 from your browser or files app when asked).
 
+For now each build is signed with a throwaway debug key, so Android won't
+install a newer build over an older one: uninstall the old one first. A
+fixed signing key comes before anything is kept in the app that matters.
+
+The job logs also carry the format fix, the resolved `pubspec.lock` and
+small screenshots, base64-encoded between `@@BEGIN <name>` and `@@END`
+lines.
+
 To build locally with Flutter installed:
 
 ```sh
