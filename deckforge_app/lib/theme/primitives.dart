@@ -69,6 +69,24 @@ abstract final class Primitives {
   /// Green printed on the slab.
   static const Color green47 = Color(0xFF1F6B3A);
 
+  /// White mana: a cream pip.
+  static const Color cream94 = Color(0xFFF4ECCB);
+
+  /// Blue mana: a sky pip.
+  static const Color sky67 = Color(0xFF4C9BE6);
+
+  /// Black mana: a plum-black pip.
+  static const Color plum34 = Color(0xFF3A3440);
+
+  /// Red mana: a coral pip.
+  static const Color coral69 = Color(0xFFF0705A);
+
+  /// Green mana: a leaf pip.
+  static const Color leaf68 = Color(0xFF4DB06A);
+
+  /// Colourless: a stone pip.
+  static const Color stone78 = Color(0xFFBDB7AE);
+
   /// Pure black at a third, for drop shadows under slabs.
   static const Color shadow = Color(0x55000000);
 }

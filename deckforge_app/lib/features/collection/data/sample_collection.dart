@@ -7,6 +7,7 @@ import 'package:deckforge/features/collection/domain/manabox_csv.dart';
 const String sampleManaBoxCsv = '''
 Binder Name,Binder Type,Name,Quantity,Rarity
 Esper Box,binder,"Alela, Artful Provocateur",1,mythic
+Esper Box,binder,"Atraxa, Praetors' Voice",1,mythic
 Esper Box,binder,Bitterblossom,1,mythic
 Esper Box,binder,Spellstutter Sprite,2,common
 Esper Box,binder,Faerie Mastermind,1,rare
@@ -17,6 +18,8 @@ Bulk,binder,Swords to Plowshares,2,uncommon
 Bulk,binder,Counterspell,4,common
 Bulk,binder,Watery Grave,1,rare
 Bulk,binder,Lim-Dûl's Vault,1,uncommon
+Bulk,binder,"Talrand, Sky Summoner",1,rare
+Bulk,binder,Meren of Clan Nel Toth,1,mythic
 Kinnan Deck,deck,"Kinnan, Bonder Prodigy",1,mythic
 Kinnan Deck,deck,Basalt Monolith,1,uncommon
 Kinnan Deck,deck,Sol Ring,1,uncommon

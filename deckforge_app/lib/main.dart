@@ -1,5 +1,7 @@
 import 'package:deckforge/app/app.dart';
 import 'package:deckforge/app/launch_options.dart';
+import 'package:deckforge/features/cards/data/card_data_repository.dart';
+import 'package:deckforge/features/cards/data/sample_cards.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
 import 'package:deckforge/features/collection/data/sample_collection.dart';
 import 'package:flutter/foundation.dart';
@@ -19,10 +21,17 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        if (launch.demo)
+        if (launch.demo) ...[
           collectionRepositoryProvider.overrideWith(
             (ref) => CollectionRepository(MemoryCollectionStore.sample()),
           ),
+          cardDataRepositoryProvider.overrideWith(
+            (ref) => CardDataRepository(
+              MemoryCardDataStore(),
+              const SampleScryfallClient(),
+            ),
+          ),
+        ],
       ],
       child: DeckforgeApp(launch: launch),
     ),

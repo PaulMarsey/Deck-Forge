@@ -141,3 +141,25 @@ class LabPage extends StatelessWidget {
     );
   }
 }
+
+/// Centres [child] and caps its width on big screens, for content placed
+/// straight into a scroll view rather than a [LabPage].
+class ContentColumn extends StatelessWidget {
+  /// Creates the column around [child].
+  const ContentColumn({required this.child, super.key});
+
+  /// What it holds.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: LabShapes.of(context).contentMaxWidth,
+        ),
+        child: child,
+      ),
+    );
+  }
+}

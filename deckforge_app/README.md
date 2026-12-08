@@ -32,7 +32,8 @@ flutter run
 
 - `?intro=off` skips the opening
 - `?intro=0.6` holds the opening at that point on its 0–1 timeline
-- `?demo=1` shows a sample collection that isn't saved
+- `?demo=1` shows a sample collection that isn't saved, with its card
+  data built in, so nothing is looked up online
 
 ## Layout
 
@@ -43,6 +44,12 @@ flutter run
   seeded lightning builder and a painter that allocates nothing per frame.
 - `lib/features/collection/` ManaBox import, copying from the website's
   saved data, and the collection list.
+- `lib/features/cards/` card data from Scryfall: looked up 75 cards at a
+  time (at most two requests a second), saved on the device, and only
+  rules text and pictures for cards that can be a commander.
+- `lib/features/finder/` the deck finder: every commander in the
+  collection, free ones first, with the website's search (names, creature
+  types, colour words, guild and shard names).
 
 ## Fonts
 

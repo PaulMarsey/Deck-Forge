@@ -2,6 +2,8 @@ import 'dart:ui' show Size;
 
 import 'package:deckforge/app/app.dart';
 import 'package:deckforge/app/launch_options.dart';
+import 'package:deckforge/features/cards/data/card_data_repository.dart';
+import 'package:deckforge/features/cards/data/sample_cards.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
 import 'package:deckforge/features/collection/data/sample_collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +33,12 @@ Future<void> _pumpApp(
         collectionRepositoryProvider.overrideWith(
           (ref) => CollectionRepository(MemoryCollectionStore.sample()),
         ),
+        cardDataRepositoryProvider.overrideWith(
+          (ref) => CardDataRepository(
+            MemoryCardDataStore(),
+            const SampleScryfallClient(),
+          ),
+        ),
       ],
       child: DeckforgeApp(launch: launch),
     ),
@@ -54,9 +62,13 @@ void main() {
       expect(find.text('Import ManaBox CSV'), findsOneWidget);
 
       await tester.tap(find.text('Finder'));
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('Deck finder moves here next'), findsOneWidget);
+      // The finder looks its cards up as it opens, then lists commanders.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Deck finder'), findsOneWidget);
+      expect(find.text('Alela, Artful Provocateur'), findsOneWidget);
+      expect(find.text('Free to build around'), findsOneWidget);
     });
   }
 

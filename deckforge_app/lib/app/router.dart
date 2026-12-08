@@ -3,6 +3,7 @@ import 'package:deckforge/app/shell_screen.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
 import 'package:deckforge/features/collection/presentation/collection_screen.dart';
 import 'package:deckforge/features/collection/presentation/upload_screen.dart';
+import 'package:deckforge/features/finder/presentation/finder_screen.dart';
 import 'package:deckforge/features/sections/coming_next_screen.dart';
 import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,11 +42,7 @@ Widget _screenFor(BuildContext context, Section section) {
   return switch (section) {
     Section.upload => const UploadScreen(),
     Section.collection => const CollectionScreen(),
-    Section.finder => ComingNextScreen(
-      icon: section.icon,
-      title: l.finderTitle,
-      body: l.finderBody,
-    ),
+    Section.finder => const FinderScreen(),
     Section.build => ComingNextScreen(
       icon: section.icon,
       title: l.buildTitle,

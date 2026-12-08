@@ -1,5 +1,6 @@
 import 'package:deckforge/theme/lab_colors.dart';
 import 'package:deckforge/theme/lab_haptics.dart';
+import 'package:deckforge/theme/lab_mana.dart';
 import 'package:deckforge/theme/lab_motion.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
 import 'package:deckforge/theme/lab_typography.dart';
@@ -85,6 +86,7 @@ abstract final class LabThemes {
         LabShapes.standard,
         LabMotion.standard,
         LabHaptics.standard,
+        LabMana.standard,
       ],
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

@@ -4,10 +4,13 @@
 /// Matches the Deckforge website's keys, so data copied from it lines up.
 /// Dart has no Unicode normaliser, so accented Latin letters are mapped
 /// directly; that covers every accent used in Magic card names.
-String cardKey(String name) {
-  final front = name.split(' // ').first.trim().toLowerCase();
+String cardKey(String name) => plainLower(name.split(' // ').first.trim());
+
+/// [text] in lower case with accents removed from Latin letters, for
+/// comparing names and searches without caring about either.
+String plainLower(String text) {
   final buffer = StringBuffer();
-  for (final rune in front.runes) {
+  for (final rune in text.toLowerCase().runes) {
     final char = String.fromCharCode(rune);
     buffer.write(_plain[char] ?? char);
   }

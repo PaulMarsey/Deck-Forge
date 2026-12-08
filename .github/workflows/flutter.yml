@@ -219,6 +219,7 @@ jobs:
         run: |
           flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey . > /dev/null
           rm -f test/widget_test.dart
+          bash tool/patch_android.sh
       - run: flutter pub get
       - name: Build the APK
         run: |

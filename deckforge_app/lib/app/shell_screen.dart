@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:deckforge/app/section.dart';
+import 'package:deckforge/features/cards/presentation/card_lookup_notifier.dart';
+import 'package:deckforge/features/collection/domain/collection.dart';
+import 'package:deckforge/features/collection/presentation/collection_notifier.dart';
 import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:deckforge/shared/feedback/haptics.dart';
 import 'package:deckforge/shared/ui/console_nav_bar.dart';
@@ -23,6 +27,15 @@ class ShellScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    // A new import starts looking up its cards straight away, whichever
+    // section is showing.
+    ref.listen(collectionProvider, (previous, next) {
+      if (previous is AsyncData<Collection> &&
+          next is AsyncData<Collection> &&
+          previous.value != next.value) {
+        unawaited(ref.read(cardLookupProvider.notifier).lookUpMissing());
+      }
+    });
     final destinations = [
       for (final section in Section.values)
         ConsoleNavDestination(icon: section.icon, label: section.label(l)),

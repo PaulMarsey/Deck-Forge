@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:deckforge/theme/lab_colors.dart';
+import 'package:deckforge/theme/lab_mana.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _contrast(Color a, Color b) {
@@ -37,5 +38,16 @@ void main() {
     expect(_contrast(c.glow, c.floor), greaterThanOrEqualTo(3));
     expect(_contrast(c.danger, c.floor), greaterThanOrEqualTo(3));
     expect(_contrast(c.warning, c.floor), greaterThanOrEqualTo(3));
+  });
+
+  test('every mana pip letter reads on its pip', () {
+    const mana = LabMana.standard;
+    for (final letter in const ['W', 'U', 'B', 'R', 'G', 'C']) {
+      expect(
+        _contrast(mana.inkOn(letter), mana.fill(letter)),
+        greaterThanOrEqualTo(4.5),
+        reason: letter,
+      );
+    }
   });
 }

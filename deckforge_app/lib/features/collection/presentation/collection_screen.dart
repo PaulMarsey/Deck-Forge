@@ -2,7 +2,7 @@ import 'package:deckforge/features/collection/domain/collection.dart';
 import 'package:deckforge/features/collection/presentation/collection_notifier.dart';
 import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:deckforge/shared/ui/lab_slab.dart';
-import 'package:deckforge/theme/lab_colors.dart';
+import 'package:deckforge/shared/ui/slab_strip.dart';
 import 'package:deckforge/theme/lab_shapes.dart';
 import 'package:deckforge/theme/lab_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -161,64 +161,29 @@ class CardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final colors = LabColors.of(context);
     final shapes = LabShapes.of(context);
-    final corner = Radius.circular(shapes.slabRadius);
-    final rim = BorderSide(color: colors.consoleEdge, width: shapes.rimWidth);
     final details = [
       if (card.typeLine.isNotEmpty) card.typeLine,
       if (card.binders.isNotEmpty) card.binders.keys.join(', '),
       if (decks > 0) l.collectionInDecks(decks),
     ].join(' · ');
     final text = LabThemes.slab.textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.slab,
-        borderRadius: BorderRadius.vertical(
-          top: first ? corner : Radius.zero,
-          bottom: last ? corner : Radius.zero,
-        ),
-        // Rim-coloured sides only: Flutter can't round a border whose
-        // sides differ in colour, so the hairline between rows is its own
-        // strip below.
-        border: Border(
-          left: rim,
-          right: rim,
-          top: first ? rim : BorderSide.none,
-          bottom: last ? rim : BorderSide.none,
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SlabStrip(
+      first: first,
+      last: last,
+      child: Row(
+        spacing: shapes.gap,
         children: [
-          Padding(
-            padding: EdgeInsetsDirectional.symmetric(
-              horizontal: shapes.slabPadding,
-              vertical: shapes.gap,
-            ),
-            child: Row(
-              spacing: shapes.gap,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(card.name, style: text.bodyLarge),
-                      if (details.isNotEmpty)
-                        Text(details, style: text.bodySmall),
-                    ],
-                  ),
-                ),
-                Text(l.collectionCopies(card.copies), style: text.titleMedium),
+                Text(card.name, style: text.bodyLarge),
+                if (details.isNotEmpty) Text(details, style: text.bodySmall),
               ],
             ),
           ),
-          if (!last)
-            SizedBox(
-              height: shapes.rimWidth,
-              child: ColoredBox(color: colors.slabHairline),
-            ),
+          Text(l.collectionCopies(card.copies), style: text.titleMedium),
         ],
       ),
     );

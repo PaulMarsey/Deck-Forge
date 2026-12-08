@@ -15,6 +15,7 @@ const shots = [
   ['tab-upload', '?demo=1&intro=off#/upload', phone],
   ['tab-finder', '?demo=1&intro=off#/finder', phone],
   ['desktop-collection', '?demo=1&intro=off#/collection', desktop],
+  ['desktop-finder', '?demo=1&intro=off#/finder', desktop],
   ['desktop-intro-072', '?intro=0.72', desktop],
 ];
 

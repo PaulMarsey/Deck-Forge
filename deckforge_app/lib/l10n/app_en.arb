@@ -16,7 +16,9 @@
   "uploadDone": "{count, plural, =1{Imported 1 card} other{Imported {count} cards}}",
   "@uploadDone": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "uploadFailedNoName": "That file has no Name column. Export the whole collection from ManaBox as CSV and try again.",
@@ -34,8 +36,12 @@
   "collectionSummary": "{unique} cards · {copies} copies",
   "@collectionSummary": {
     "placeholders": {
-      "unique": {"type": "int"},
-      "copies": {"type": "int"}
+      "unique": {
+        "type": "int"
+      },
+      "copies": {
+        "type": "int"
+      }
     }
   },
   "collectionEmptyTitle": "Nothing on the slab yet",
@@ -45,17 +51,97 @@
   "collectionCopies": "{count}×",
   "@collectionCopies": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "collectionInDecks": "{count, plural, =1{1 ManaBox deck} other{{count} ManaBox decks}}",
   "@collectionInDecks": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
-  "finderTitle": "Deck finder moves here next",
-  "finderBody": "Ranks every commander you own by how much of a deck your free cards already make, the same way the website does.",
+  "finderHeading": "Deck finder",
+  "finderIntro": "Every card in your collection that can lead a Commander deck. A free one has a copy outside your decks, so you can build around it now.",
+  "finderSummary": "{total, plural, =1{1 commander} other{{total} commanders}} · {free} free to build around",
+  "@finderSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "free": {
+        "type": "int"
+      }
+    }
+  },
+  "finderSearch": "Search name, creature type or colour",
+  "finderColours": "Filter by colour",
+  "finderNoMatches": "No commanders match that. Try part of a name, a creature type, or a colour such as green or Golgari.",
+  "finderNoneYet": "No commanders among the cards looked up so far.",
+  "finderFreeHeading": "Free to build around",
+  "finderInDecksHeading": "Only in your decks",
+  "finderInDecksNote": "Every copy of these is in one of your decks, so building around one means moving it.",
+  "finderFreeCopies": "{count, plural, =1{1 free copy} other{{count} free copies}}",
+  "@finderFreeCopies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finderInDeck": "In {decks}",
+  "@finderInDeck": {
+    "placeholders": {
+      "decks": {
+        "type": "String"
+      }
+    }
+  },
+  "finderLookingUp": "Looking up your cards on Scryfall: {done} of {total}",
+  "@finderLookingUp": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "finderStop": "Stop",
+  "finderUnlooked": "{count, plural, =0{Every card has been looked up.} =1{1 card hasn't been looked up yet, so a commander could be missing.} other{{count} cards haven't been looked up yet, so some commanders could be missing.}}",
+  "@finderUnlooked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finderLookUp": "Look them up",
+  "finderOffline": "Scryfall couldn't be reached. Check your connection and try again.",
+  "finderRefused": "Scryfall turned the lookup down. Wait a minute and try again.",
+  "finderStorage": "This device wouldn't save the card data. Free up some space and try again.",
+  "finderRetry": "Try again",
+  "finderEmptyTitle": "No collection yet",
+  "finderEmptyBody": "Import your ManaBox export first. The deck finder works everything out from it.",
+  "finderNext": "Next: ranking these by how much of each commander's deck you already own.",
+  "finderArtBy": "Art: {artist}",
+  "@finderArtBy": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "colourWhite": "White",
+  "colourBlue": "Blue",
+  "colourBlack": "Black",
+  "colourRed": "Red",
+  "colourGreen": "Green",
+  "colourColourless": "Colourless",
   "buildTitle": "The builder moves here next",
   "buildBody": "Builds a full deck for a commander from your free cards, with reasons for every card, the deck check and combo checks.",
   "upgradeTitle": "Upgrades move here next",
