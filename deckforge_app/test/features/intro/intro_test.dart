@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:deckforge/features/intro/intro_bolt.dart';
+import 'package:deckforge/features/intro/intro_geometry.dart';
 import 'package:deckforge/features/intro/intro_painter.dart';
 import 'package:deckforge/features/intro/intro_scene.dart';
 import 'package:deckforge/features/intro/intro_timeline.dart';
@@ -43,6 +44,38 @@ void main() {
     test('clamps times outside the timeline', () {
       expect(IntroBeats(-1).t, 0);
       expect(IntroBeats(2).t, 1);
+    });
+  });
+
+  group('IntroGeometry', () {
+    final geometry = IntroGeometry(7);
+    final card = IntroGeometry.card.outerRect.shift(IntroGeometry.cardCentre);
+
+    bool leavesAnyScreen(ui.Rect bounds) =>
+        bounds.left < -400 ||
+        bounds.top < -400 ||
+        bounds.right > introCanvas.width + 400 ||
+        bounds.bottom > introCanvas.height + 400;
+
+    test('every cable plugs into the edge of the resting card', () {
+      for (final cable in geometry.cables) {
+        final end = cable.end;
+        final onSide =
+            (end.dx - card.left).abs() < 0.5 ||
+            (end.dx - card.right).abs() < 0.5;
+        final onTopOrBottom =
+            (end.dy - card.top).abs() < 0.5 ||
+            (end.dy - card.bottom).abs() < 0.5;
+        expect(onSide || onTopOrBottom, isTrue, reason: '$end');
+        expect(card.inflate(0.5).contains(end), isTrue, reason: '$end');
+      }
+    });
+
+    test('cables and the arm run off the screen, never ending in view', () {
+      for (final cable in geometry.cables) {
+        expect(leavesAnyScreen(cable.path.getBounds()), isTrue);
+      }
+      expect(leavesAnyScreen(geometry.armBeam.getBounds()), isTrue);
     });
   });
 

@@ -49,22 +49,24 @@ class LabHeader extends StatelessWidget {
                   ),
                 ),
               ),
-            Padding(
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: shapes.gutter,
-              ),
-              child: Row(
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      AppLocalizations.of(context).appTitle,
-                      style: title,
+            Positioned.fill(
+              child: Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: shapes.gutter,
+                ),
+                child: Row(
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        AppLocalizations.of(context).appTitle,
+                        style: title,
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  ?navBar,
-                ],
+                    const Spacer(),
+                    ?navBar,
+                  ],
+                ),
               ),
             ),
           ],

@@ -132,14 +132,7 @@ class HeaderScenePainter extends CustomPainter {
     _path
       ..reset()
       ..moveTo(from.dx, from.dy)
-      ..cubicTo(
-        from.dx - 40,
-        from.dy,
-        to.dx + 50,
-        to.dy,
-        to.dx,
-        to.dy,
-      );
+      ..cubicTo(from.dx - 40, from.dy, to.dx + 50, to.dy, to.dx, to.dy);
     canvas.drawPath(_path, paint);
   }
 

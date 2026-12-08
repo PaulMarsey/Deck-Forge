@@ -5,30 +5,31 @@
 /// Dart has no Unicode normaliser, so accented Latin letters are mapped
 /// directly; that covers every accent used in Magic card names.
 String cardKey(String name) {
-  final front = name.split(' // ').first;
+  final front = name.split(' // ').first.trim().toLowerCase();
   final buffer = StringBuffer();
   for (final rune in front.runes) {
     final char = String.fromCharCode(rune);
     buffer.write(_plain[char] ?? char);
   }
-  return buffer.toString().trim().toLowerCase();
+  return buffer.toString();
 }
 
 /// The front face of [name], trimmed, as shown to people.
 String frontFace(String name) => name.split(' // ').first.trim();
 
-const Map<String, String> _plain = {
-  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a',
-  'À': 'A', 'Á': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A',
-  'ç': 'c', 'Ç': 'C',
-  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',
-  'È': 'E', 'É': 'E', 'Ê': 'E', 'Ë': 'E',
-  'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i',
-  'Ì': 'I', 'Í': 'I', 'Î': 'I', 'Ï': 'I',
-  'ñ': 'n', 'Ñ': 'N',
-  'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-  'Ò': 'O', 'Ó': 'O', 'Ô': 'O', 'Õ': 'O', 'Ö': 'O',
-  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u',
-  'Ù': 'U', 'Ú': 'U', 'Û': 'U', 'Ü': 'U',
-  'ý': 'y', 'ÿ': 'y', 'Ý': 'Y',
+/// Accented letters, grouped under the plain letter each becomes.
+const Map<String, String> _accented = {
+  'a': 'àáâãäå',
+  'c': 'ç',
+  'e': 'èéêë',
+  'i': 'ìíîï',
+  'n': 'ñ',
+  'o': 'òóôõö',
+  'u': 'ùúûü',
+  'y': 'ýÿ',
+};
+
+final Map<String, String> _plain = {
+  for (final MapEntry(key: plain, value: letters) in _accented.entries)
+    for (final letter in letters.split('')) letter: plain,
 };

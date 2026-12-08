@@ -126,9 +126,9 @@ class _ConsoleNavItem extends StatelessWidget {
         highlightColor: colors.glow.withValues(alpha: 0.12),
         borderRadius: shapes.control,
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: inline ? shapes.gap : shapes.tightGap,
-          ),
+          // Along the bottom the six items share the width evenly, so they
+          // get no side padding of their own: "Collection" needs it all.
+          padding: EdgeInsets.symmetric(horizontal: inline ? shapes.gap : 0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: shapes.tightGap,

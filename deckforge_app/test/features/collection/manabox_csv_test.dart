@@ -7,7 +7,7 @@ const _header =
     'Binder Name,Binder Type,Name,Set code,Quantity,Rarity,Language';
 
 /// A double-faced card, written as ManaBox writes it.
-final _delverRow = [
+final String _delverRow = [
   'Bulk',
   'binder',
   'Delver of Secrets // Insectile Aberration',
@@ -63,9 +63,7 @@ void main() {
     });
 
     test('keys double-faced cards by their front face', () {
-      final collection = _parse(
-        '$_header\n$_delverRow\n',
-      );
+      final collection = _parse('$_header\n$_delverRow\n');
       expect(collection.cards['delver of secrets']!.name, 'Delver of Secrets');
     });
 

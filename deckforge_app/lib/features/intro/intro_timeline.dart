@@ -83,9 +83,8 @@ class IntroBeats {
   static double easeOutCubic(double x) => 1 - math.pow(1 - x, 3).toDouble();
 
   /// Gentle start and stop.
-  static double easeInOutCubic(double x) => x < 0.5
-      ? 4 * x * x * x
-      : 1 - math.pow(-2 * x + 2, 3).toDouble() / 2;
+  static double easeInOutCubic(double x) =>
+      x < 0.5 ? 4 * x * x * x : 1 - math.pow(-2 * x + 2, 3).toDouble() / 2;
 
   /// Overshoots past 1, then settles.
   static double easeOutBack(double x) {

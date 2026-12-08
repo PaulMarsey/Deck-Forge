@@ -9,16 +9,28 @@ const Size introCanvas = Size(360, 640);
 /// running a pulse up it without building paths per frame.
 class IntroCable {
   /// Creates a cable.
-  IntroCable({required this.path, required this.points, required this.blue});
+  IntroCable({
+    required this.path,
+    required this.points,
+    required this.blue,
+    required this.end,
+    required this.angle,
+  });
 
-  /// The cable's path.
+  /// The cable's path, which starts far enough out to leave any screen.
   final Path path;
 
-  /// Points along it from the edge of the screen to its end.
+  /// Points along its visible curve, ending where it plugs into the card.
   final List<Offset> points;
 
   /// Whether it's a blue tube (carries pulses) rather than a dark cable.
   final bool blue;
+
+  /// Where it plugs into the card's edge.
+  final Offset end;
+
+  /// The direction it runs into the card, in radians.
+  final double angle;
 }
 
 /// The opening's fixed geometry in logical units, built once per painter.
@@ -65,6 +77,12 @@ class IntroGeometry {
   /// The heights the two straps cross the slab at.
   static const List<double> strapRows = [262, 412];
 
+  /// Where a strap starts: wrapped round the slab's left edge.
+  static const double strapLeft = 31;
+
+  /// Where a strap ends: wrapped round the slab's right edge.
+  static const double strapRight = 329;
+
   /// A strap's thickness.
   static const double strapHeight = 20;
 
@@ -81,6 +99,13 @@ class IntroGeometry {
     Offset(182, 318),
     Offset(212, 292),
   ];
+
+  /// A cable's plug, drawn along the positive x axis up to its tip at the
+  /// origin.
+  static final RRect plug = RRect.fromRectAndRadius(
+    const Rect.fromLTRB(-13, -4.5, 1, 4.5),
+    const Radius.circular(2),
+  );
 
   /// How many sparks fly from the strikes.
   static const int sparkCount = 28;
@@ -157,15 +182,15 @@ class IntroGeometry {
       (
         Offset(380, 140),
         Offset(330, 190),
-        Offset(340, 250),
-        Offset(304, 300),
+        Offset(300, 290),
+        Offset(255, 300),
         false,
       ),
       (
         Offset(196, 680),
         Offset(204, 610),
-        Offset(236, 540),
-        Offset(226, 480),
+        Offset(232, 520),
+        Offset(226, 439),
         false,
       ),
       (
@@ -191,19 +216,32 @@ class IntroGeometry {
       ),
     ];
     for (final (a, b, c, d, blue) in specs) {
+      // A straight lead runs back from the curve's start, so the cable
+      // leaves the screen whatever shape the screen is.
+      final heading = b - a;
+      final from = a - heading / heading.distance * 1200;
       final path = Path()
-        ..moveTo(a.dx, a.dy)
+        ..moveTo(from.dx, from.dy)
+        ..lineTo(a.dx, a.dy)
         ..cubicTo(b.dx, b.dy, c.dx, c.dy, d.dx, d.dy);
       cables.add(
-        IntroCable(path: path, points: _sample(a, b, c, d, 40), blue: blue),
+        IntroCable(
+          path: path,
+          points: _sample(a, b, c, d, 40),
+          blue: blue,
+          end: d,
+          angle: (d - c).direction,
+        ),
       );
     }
   }
 
   void _buildArm() {
-    const far = Offset(430, -170);
-    final along = far - armJoint;
+    // The beam runs far past the top of the screen, whatever its shape.
+    const heading = Offset(430, -170);
+    final along = heading - armJoint;
     final unit = along / along.distance;
+    final far = armJoint + unit * 1400;
     final side = Offset(unit.dy, -unit.dx) * 15;
     final corners = [armJoint + side, far + side, far - side, armJoint - side];
     armBeam.addPolygon(corners, true);
@@ -235,7 +273,7 @@ class IntroGeometry {
   }
 
   void _buildStitches() {
-    for (var x = 0.0; x < 340; x += 9) {
+    for (var x = 8.0; x < strapRight - strapLeft - 14; x += 9) {
       stitches
         ..moveTo(x, -6.5)
         ..lineTo(x + 5, -6.5)
@@ -245,9 +283,7 @@ class IntroGeometry {
   }
 
   static List<Offset> _sample(Offset a, Offset b, Offset c, Offset d, int n) {
-    return [
-      for (var i = 0; i < n; i++) _cubic(a, b, c, d, i / (n - 1)),
-    ];
+    return [for (var i = 0; i < n; i++) _cubic(a, b, c, d, i / (n - 1))];
   }
 
   static Offset _cubic(Offset a, Offset b, Offset c, Offset d, double t) {

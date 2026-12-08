@@ -26,6 +26,7 @@ class CollectionQueryNotifier extends Notifier<String> {
   String build() => '';
 
   /// The search text.
+  String get query => state;
   set query(String value) => state = value;
 }
 

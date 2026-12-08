@@ -57,6 +57,7 @@ extension on IntroPainter {
           ..color = scene.rim.withValues(alpha: 0.25)
           ..strokeWidth = 1.2;
         canvas.drawPath(cable.path, _stroke);
+        _paintPlug(canvas, cable, 0);
         continue;
       }
       _stroke
@@ -72,7 +73,29 @@ extension on IntroPainter {
           ..strokeWidth = 2;
         canvas.drawPath(cable.path, _light);
       }
+      _paintPlug(canvas, cable, charged);
     }
+  }
+
+  /// The plug at a cable's end, lit once a pulse has reached it.
+  void _paintPlug(Canvas canvas, IntroCable cable, double charged) {
+    canvas
+      ..save()
+      ..translate(cable.end.dx, cable.end.dy)
+      ..rotate(cable.angle);
+    _fill.color = scene.steel;
+    canvas.drawRRect(IntroGeometry.plug, _fill);
+    _stroke
+      ..color = scene.rim
+      ..strokeWidth = 1;
+    canvas
+      ..drawRRect(IntroGeometry.plug, _stroke)
+      ..drawLine(const Offset(-5, -4.5), const Offset(-5, 4.5), _stroke);
+    if (charged >= 1) {
+      _glow.color = scene.glow.withValues(alpha: 0.6);
+      canvas.drawCircle(Offset.zero, 6, _glow);
+    }
+    canvas.restore();
   }
 
   double _pulseAt(IntroBeats beats, int index) =>
@@ -167,17 +190,24 @@ extension on IntroPainter {
 
   void _paintStraps(Canvas canvas, IntroBeats beats) {
     if (beats.straps <= 0) return;
-    final shift = (1 - beats.straps) * -380;
+    const left = IntroGeometry.strapLeft;
+    const right = IntroGeometry.strapRight;
+    const half = IntroGeometry.strapHeight / 2;
+    // Each strap feeds out from behind the slab's left edge. It's drawn
+    // longer than it shows, so the overshoot as it cinches leaves no gap.
+    final shift = (1 - beats.straps) * (left - right);
     for (final y in IntroGeometry.strapRows) {
-      const half = IntroGeometry.strapHeight / 2;
+      canvas
+        ..save()
+        ..clipRect(Rect.fromLTRB(left, y - half - 1, right, y + half + 6));
       _fill.color = scene.shadow;
       canvas.drawRect(
-        Rect.fromLTRB(18 + shift, y - half + 4, 342 + shift, y + half + 4),
+        Rect.fromLTRB(left - right, y - half + 4, right + shift, y + half + 4),
         _fill,
       );
       _fill.color = scene.strap;
       canvas.drawRect(
-        Rect.fromLTRB(18 + shift, y - half, 342 + shift, y + half),
+        Rect.fromLTRB(left - right, y - half, right + shift, y + half),
         _fill,
       );
       _stroke
@@ -185,25 +215,39 @@ extension on IntroPainter {
         ..strokeWidth = 1;
       canvas
         ..save()
-        ..translate(18 + shift, y)
+        ..translate(left + shift, y)
         ..drawPath(_geometry.stitches, _stroke)
         ..restore();
-      final buckle = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(270 + shift, y), width: 24, height: 30),
-        const Radius.circular(4),
-      );
-      _fill.color = scene.steel;
-      canvas.drawRRect(buckle, _fill);
-      _stroke
-        ..color = scene.rim
-        ..strokeWidth = 1.5;
-      canvas.drawRRect(buckle, _stroke);
-      _fill.color = scene.floor;
-      canvas.drawRect(
-        Rect.fromCenter(center: Offset(270 + shift, y), width: 10, height: 16),
-        _fill,
-      );
+      _paintBuckle(canvas, Offset(270 + shift, y));
+      canvas.restore();
+      // Where the strap wraps round the slab's edges, it turns into shadow.
+      _fill.color = scene.shadow;
+      canvas.drawRect(Rect.fromLTRB(left, y - half, left + 5, y + half), _fill);
+      if (shift > -5) {
+        canvas.drawRect(
+          Rect.fromLTRB(right - 5, y - half, right, y + half),
+          _fill,
+        );
+      }
     }
+  }
+
+  void _paintBuckle(Canvas canvas, Offset centre) {
+    final buckle = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: centre, width: 24, height: 30),
+      const Radius.circular(4),
+    );
+    _fill.color = scene.steel;
+    canvas.drawRRect(buckle, _fill);
+    _stroke
+      ..color = scene.rim
+      ..strokeWidth = 1.5;
+    canvas.drawRRect(buckle, _stroke);
+    _fill.color = scene.floor;
+    canvas.drawRect(
+      Rect.fromCenter(center: centre, width: 10, height: 16),
+      _fill,
+    );
   }
 
   void _paintArm(Canvas canvas, IntroBeats beats) {

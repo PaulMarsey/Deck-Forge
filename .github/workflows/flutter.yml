@@ -173,12 +173,29 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('deckforge_app/pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - name: Scaffold platform folders
         run: |
           flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey . > /dev/null
           rm -f test/widget_test.dart
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Build the APK
+        run: |
+          # Maven Central sometimes rate-limits shared runners (HTTP 429), so
+          # wait and try again rather than fail the run on the first refusal.
+          for attempt in 1 2 3; do
+            flutter build apk --release && exit 0
+            echo "Build attempt $attempt failed; trying again in $((attempt * 60))s."
+            sleep $((attempt * 60))
+          done
+          exit 1
       - name: Keep the APK
         uses: actions/upload-artifact@v4
         with:
