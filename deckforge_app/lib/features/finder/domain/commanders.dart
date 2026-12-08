@@ -54,12 +54,7 @@ class CommanderOption {
 /// website's deck finder uses, so a commander sleeved in a deck already is
 /// listed but marked as needing to move.
 List<CommanderOption> commandersIn(Collection collection, CardBook book) {
-  final inDecks = <String, int>{};
-  for (final deck in collection.decks) {
-    for (final MapEntry(:key, :value) in deck.cards.entries) {
-      inDecks[key] = (inDecks[key] ?? 0) + value;
-    }
-  }
+  final inDecks = copiesInDecks(collection);
   final options = [
     for (final card in collection.cards.values)
       if (book.cards[card.key] case final data?
@@ -78,4 +73,26 @@ List<CommanderOption> commandersIn(Collection collection, CardBook book) {
     if (a.isFree != b.isFree) return a.isFree ? -1 : 1;
     return a.card.name.toLowerCase().compareTo(b.card.name.toLowerCase());
   });
+}
+
+/// Copies of each card held in your decks, by card key.
+Map<String, int> copiesInDecks(Collection collection) {
+  final inDecks = <String, int>{};
+  for (final deck in collection.decks) {
+    for (final MapEntry(:key, :value) in deck.cards.entries) {
+      inDecks[key] = (inDecks[key] ?? 0) + value;
+    }
+  }
+  return inDecks;
+}
+
+/// Copies of each card that aren't in any of your decks, by card key.
+/// Cards with no free copy are left out.
+Map<String, int> freeCopiesOf(Collection collection) {
+  final inDecks = copiesInDecks(collection);
+  return {
+    for (final card in collection.cards.values)
+      if (card.copies - (inDecks[card.key] ?? 0) > 0)
+        card.key: card.copies - (inDecks[card.key] ?? 0),
+  };
 }

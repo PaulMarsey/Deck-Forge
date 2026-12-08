@@ -9,7 +9,8 @@ import 'package:flutter/foundation.dart';
 /// "mono red" means only red, guild, shard and wedge names and letter codes
 /// ("Golgari", "Esper", "bg") mean exactly those colours, and "colourless"
 /// and "three colour" mean what they say. Any other word matches the name
-/// or type line, so creature types work, plural or not.
+/// or type line, so creature types work, plural or not, or one of the
+/// commander's EDHREC themes.
 @immutable
 class CommanderQuery {
   const CommanderQuery._(this._words);
@@ -36,11 +37,14 @@ class CommanderQuery {
   /// Whether the search is empty, matching everything.
   bool get isEmpty => _words.isEmpty;
 
-  /// Whether [option] matches every word.
-  bool matches(CommanderOption option) {
+  /// Whether [option] matches every word, with its EDHREC [themes] (such
+  /// as Aristocrats) counting as text to match.
+  bool matches(CommanderOption option, {List<String> themes = const []}) {
     if (_words.isEmpty) return true;
     final colours = _colourKey(option.colorIdentity);
-    final text = plainLower('${option.card.name} ${option.data.typeLine}');
+    final text = plainLower(
+      [option.card.name, option.data.typeLine, ...themes].join(' '),
+    );
     return _words.every((word) => word.matches(colours, text));
   }
 }

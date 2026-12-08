@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:deckforge/features/cards/data/scryfall_client.dart';
 import 'package:deckforge/features/cards/presentation/card_lookup_notifier.dart';
+import 'package:deckforge/features/edhrec/data/edhrec_client.dart';
+import 'package:deckforge/features/edhrec/presentation/edhrec_notifier.dart';
+import 'package:deckforge/features/finder/presentation/finder_providers.dart';
 import 'package:deckforge/l10n/app_localizations.dart';
 import 'package:deckforge/shared/ui/lab_slab.dart';
 import 'package:deckforge/theme/lab_colors.dart';
@@ -72,6 +75,65 @@ String lookupFailureMessage(AppLocalizations l, LookupFailure reason) =>
       LookupFailure.refused => l.finderRefused,
       LookupFailure.storageFull => l.finderStorage,
     };
+
+/// A slab saying how checking commanders against EDHREC is going:
+/// progress with a Stop button, why it failed with a Try again button, or
+/// how many commanders are still to check.
+class EdhrecStatusSlab extends ConsumerWidget {
+  /// Creates the slab.
+  const EdhrecStatusSlab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final colors = LabColors.of(context);
+    final state = ref.watch(edhrecCheckProvider);
+    final unchecked = ref.watch(uncheckedCommanderCountProvider);
+    final check = ref.read(edhrecCheckProvider.notifier);
+    void start() => unawaited(check.checkMissing());
+    final children = switch (state) {
+      EdhrecCheckRunning(:final done, :final total) => <Widget>[
+        Text(l.finderChecking(done, total)),
+        LinearProgressIndicator(value: total == 0 ? null : done / total),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton(
+            onPressed: check.stop,
+            child: Text(l.finderStop),
+          ),
+        ),
+      ],
+      EdhrecCheckFailed(:final reason) => <Widget>[
+        _IconLine(
+          icon: Icon(Icons.error, color: colors.dangerOnSlab),
+          text: switch (reason) {
+            EdhrecFailure.offline => l.finderEdhrecOffline,
+            EdhrecFailure.refused => l.finderEdhrecRefused,
+            EdhrecFailure.storageFull => l.finderStorage,
+          },
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(onPressed: start, child: Text(l.finderRetry)),
+        ),
+      ],
+      EdhrecCheckIdle() => <Widget>[
+        _IconLine(
+          icon: Icon(Icons.info_outline, color: colors.onSlabMuted),
+          text: l.finderUnchecked(unchecked),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(onPressed: start, child: Text(l.finderCheck)),
+        ),
+      ],
+    };
+    return Semantics(
+      liveRegion: true,
+      child: LabSlab(children: children),
+    );
+  }
+}
 
 class _IconLine extends StatelessWidget {
   const _IconLine({required this.icon, required this.text});

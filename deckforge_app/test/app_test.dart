@@ -6,6 +6,8 @@ import 'package:deckforge/features/cards/data/card_data_repository.dart';
 import 'package:deckforge/features/cards/data/sample_cards.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
 import 'package:deckforge/features/collection/data/sample_collection.dart';
+import 'package:deckforge/features/edhrec/data/edhrec_repository.dart';
+import 'package:deckforge/features/edhrec/data/sample_edhrec.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +41,13 @@ Future<void> _pumpApp(
             const SampleScryfallClient(),
           ),
         ),
+        edhrecRepositoryProvider.overrideWith(
+          (ref) => EdhrecRepository(
+            MemoryEdhrecStore(),
+            const SampleEdhrecClient(),
+            DateTime.now,
+          ),
+        ),
       ],
       child: DeckforgeApp(launch: launch),
     ),
@@ -62,13 +71,16 @@ void main() {
       expect(find.text('Import ManaBox CSV'), findsOneWidget);
 
       await tester.tap(find.text('Finder'));
-      // The finder looks its cards up as it opens, then lists commanders.
-      for (var i = 0; i < 5; i++) {
+      // The finder looks its cards up as it opens, checks the commanders
+      // against (sample) EDHREC decks, then ranks them.
+      for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('Deck finder'), findsOneWidget);
       expect(find.text('Alela, Artful Provocateur'), findsOneWidget);
       expect(find.text('Free to build around'), findsOneWidget);
+      expect(find.text('9 of 12 owned · 3 to buy or proxy'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'\bRanked 1\b')), findsOneWidget);
     });
   }
 

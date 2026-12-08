@@ -4,6 +4,8 @@ import 'package:deckforge/features/cards/data/card_data_repository.dart';
 import 'package:deckforge/features/cards/data/sample_cards.dart';
 import 'package:deckforge/features/collection/data/collection_repository.dart';
 import 'package:deckforge/features/collection/data/sample_collection.dart';
+import 'package:deckforge/features/edhrec/data/edhrec_repository.dart';
+import 'package:deckforge/features/edhrec/data/sample_edhrec.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +31,13 @@ Future<void> main() async {
             (ref) => CardDataRepository(
               MemoryCardDataStore(),
               const SampleScryfallClient(),
+            ),
+          ),
+          edhrecRepositoryProvider.overrideWith(
+            (ref) => EdhrecRepository(
+              MemoryEdhrecStore(),
+              const SampleEdhrecClient(),
+              DateTime.now,
             ),
           ),
         ],

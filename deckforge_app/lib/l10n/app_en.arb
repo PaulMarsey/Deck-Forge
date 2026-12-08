@@ -65,7 +65,7 @@
     }
   },
   "finderHeading": "Deck finder",
-  "finderIntro": "Every card in your collection that can lead a Commander deck. A free one has a copy outside your decks, so you can build around it now.",
+  "finderIntro": "Every card in your collection that can lead a Commander deck, ranked by how much of EDHREC's average deck for it you already own. A free one has a copy outside your decks, so you can build around it now.",
   "finderSummary": "{total, plural, =1{1 commander} other{{total} commanders}} · {free} free to build around",
   "@finderSummary": {
     "placeholders": {
@@ -127,11 +127,112 @@
   "finderRetry": "Try again",
   "finderEmptyTitle": "No collection yet",
   "finderEmptyBody": "Import your ManaBox export first. The deck finder works everything out from it.",
-  "finderNext": "Next: ranking these by how much of each commander's deck you already own.",
+  "finderNext": "Next: a build sheet for each commander, with what to pull from your binders and what to buy or proxy.",
   "finderArtBy": "Art: {artist}",
   "@finderArtBy": {
     "placeholders": {
       "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "finderSortLabel": "Order",
+  "finderSortFewest": "Fewest to buy",
+  "finderSortOwned": "Most owned",
+  "finderSortPopular": "Most popular",
+  "finderSortName": "Name",
+  "finderOwnedLine": "{owned} of {total} owned · {toBuy} to buy or proxy",
+  "@finderOwnedLine": {
+    "placeholders": {
+      "owned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "toBuy": {
+        "type": "int"
+      }
+    }
+  },
+  "finderNoAverageDeck": "EDHREC has no average deck for this one yet.",
+  "finderNotChecked": "Not checked against EDHREC yet.",
+  "finderDecksOnEdhrec": "{count} decks on EDHREC",
+  "@finderDecksOnEdhrec": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "finderThemes": "Themes on EDHREC: {themes}",
+  "@finderThemes": {
+    "placeholders": {
+      "themes": {
+        "type": "String"
+      }
+    }
+  },
+  "finderRank": "#{rank}",
+  "@finderRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "finderRankLabel": "Ranked {rank}",
+  "@finderRankLabel": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "finderChecking": "Checking EDHREC's average decks: {done} of {total}",
+  "@finderChecking": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "finderUnchecked": "{count, plural, =0{Every commander has been checked against EDHREC.} =1{1 commander hasn't been checked against EDHREC yet.} other{{count} commanders haven't been checked against EDHREC yet.}}",
+  "@finderUnchecked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finderCheck": "Check them",
+  "finderEdhrecOffline": "EDHREC couldn't be reached. Check your connection and try again.",
+  "finderEdhrecRefused": "EDHREC turned the request down. Wait a minute and try again.",
+  "finderAverageDeckHeading": "EDHREC's average deck",
+  "finderFromCollection": "From your collection ({count})",
+  "@finderFromCollection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finderToBuyList": "To buy or proxy ({count})",
+  "@finderToBuyList": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finderInADeck": "{name} · in one of your decks",
+  "@finderInADeck": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

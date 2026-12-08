@@ -33,7 +33,7 @@ flutter run
 - `?intro=off` skips the opening
 - `?intro=0.6` holds the opening at that point on its 0–1 timeline
 - `?demo=1` shows a sample collection that isn't saved, with its card
-  data built in, so nothing is looked up online
+  data and made-up average decks built in, so nothing is looked up online
 
 ## Layout
 
@@ -47,9 +47,14 @@ flutter run
 - `lib/features/cards/` card data from Scryfall: looked up 75 cards at a
   time (at most two requests a second), saved on the device, and only
   rules text and pictures for cards that can be a commander.
+- `lib/features/edhrec/` EDHREC's average decks, fetched four at a time
+  from the same JSON pages the website reads, kept on the device for a
+  week (two days when EDHREC has none).
 - `lib/features/finder/` the deck finder: every commander in the
-  collection, free ones first, with the website's search (names, creature
-  types, colour words, guild and shard names).
+  collection, ranked by how much of EDHREC's average deck you own free
+  (fewest to buy, most owned, most popular, or by name), free commanders
+  first, with the website's search (names, creature types, colour words,
+  guild and shard names, EDHREC themes).
 
 ## Fonts
 

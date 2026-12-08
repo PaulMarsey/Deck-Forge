@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:deckforge/features/cards/presentation/card_lookup_notifier.dart';
 import 'package:deckforge/features/collection/presentation/collection_notifier.dart';
-import 'package:deckforge/features/finder/domain/commanders.dart';
+import 'package:deckforge/features/edhrec/presentation/edhrec_notifier.dart';
+import 'package:deckforge/features/finder/domain/ranking.dart';
 import 'package:deckforge/features/finder/presentation/commander_row.dart';
 import 'package:deckforge/features/finder/presentation/commander_sheet.dart';
 import 'package:deckforge/features/finder/presentation/finder_providers.dart';
@@ -18,10 +19,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The deck finder: every commander in your collection, free ones first.
+/// The deck finder: every commander in your collection, ranked by how much
+/// of EDHREC's average deck for it you already own.
 ///
-/// Opening it starts looking up any cards Scryfall hasn't been asked about,
-/// and the list fills in as each batch arrives.
+/// Opening it looks up any cards Scryfall hasn't been asked about, then
+/// checks commanders against EDHREC; the list fills in as answers arrive.
 class FinderScreen extends ConsumerStatefulWidget {
   /// Creates the deck finder.
   const FinderScreen({super.key});
@@ -34,14 +36,27 @@ class _FinderScreenState extends ConsumerState<FinderScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(ref.read(cardLookupProvider.notifier).lookUpMissing());
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_catchUp()));
+  }
+
+  /// Looks up new cards, then checks commanders EDHREC hasn't been asked
+  /// about lately.
+  Future<void> _catchUp() async {
+    if (!mounted) return;
+    await ref.read(cardLookupProvider.notifier).lookUpMissing();
+    if (!mounted) return;
+    await ref.read(edhrecCheckProvider.notifier).checkMissing();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Card data that arrives while the finder is open (after an import,
+    // say) brings new commanders, so check those against EDHREC too.
+    ref.listen(cardLookupProvider, (previous, next) {
+      if (previous is LookupRunning && next is! LookupRunning) {
+        unawaited(ref.read(edhrecCheckProvider.notifier).checkMissing());
+      }
+    });
     final collection = ref.watch(collectionProvider);
     return switch (collection) {
       AsyncData(:final value) when value.isEmpty => const _NoCollection(),
@@ -87,19 +102,26 @@ class _FinderList extends ConsumerWidget {
     final shapes = LabShapes.of(context);
     final all = ref.watch(commanderOptionsProvider);
     final visible = ref.watch(visibleCommandersProvider);
-    final showStatus = lookupNeedsShowing(
-      ref.watch(cardLookupProvider),
+    final filter = ref.watch(finderFilterProvider);
+    final lookup = ref.watch(cardLookupProvider);
+    final showLookup = lookupNeedsShowing(
+      lookup,
       ref.watch(unlookedCardCountProvider),
     );
+    // While cards are still being looked up, an EDHREC check follows on
+    // its own, so there's no need to offer one.
+    final showEdhrec =
+        ref.watch(edhrecCheckProvider) is! EdhrecCheckIdle ||
+        (ref.watch(uncheckedCommanderCountProvider) > 0 &&
+            lookup is! LookupRunning);
     final free = [
-      for (final option in visible)
-        if (option.isFree) option,
+      for (final commander in visible)
+        if (commander.option.isFree) commander,
     ];
     final held = [
-      for (final option in visible)
-        if (!option.isFree) option,
+      for (final commander in visible)
+        if (!commander.option.isFree) commander,
     ];
-    final filtered = ref.watch(finderFilterProvider) != const FinderFilter();
     return CustomScrollView(
       slivers: [
         _Padded(
@@ -108,14 +130,20 @@ class _FinderList extends ConsumerWidget {
             free: all.where((option) => option.isFree).length,
           ),
         ),
-        if (showStatus) const _Padded(child: LookupStatusSlab()),
+        if (showLookup) const _Padded(child: LookupStatusSlab()),
+        if (showEdhrec) const _Padded(child: EdhrecStatusSlab()),
         if (visible.isEmpty)
           _Padded(
-            child: _Note(text: filtered ? l.finderNoMatches : l.finderNoneYet),
+            child: _Note(
+              text: filter.narrows ? l.finderNoMatches : l.finderNoneYet,
+            ),
           ),
         if (free.isNotEmpty) ...[
           _Padded(child: _SectionHeading(title: l.finderFreeHeading)),
-          _CommanderList(options: free),
+          _CommanderList(
+            commanders: free,
+            numbered: filter.sort != FinderSort.name,
+          ),
         ],
         if (held.isNotEmpty) ...[
           _Padded(
@@ -124,7 +152,7 @@ class _FinderList extends ConsumerWidget {
               note: l.finderInDecksNote,
             ),
           ),
-          _CommanderList(options: held),
+          _CommanderList(commanders: held, numbered: false),
         ],
         _Padded(child: _Note(text: l.finderNext)),
         SliverToBoxAdapter(child: SizedBox(height: shapes.gutter)),
@@ -161,6 +189,7 @@ class _FinderHeader extends ConsumerWidget {
     final shapes = LabShapes.of(context);
     final filter = ref.watch(finderFilterProvider);
     final notifier = ref.read(finderFilterProvider.notifier);
+    void feel() => fireHaptic(ref, LabHaptics.of(context).select);
     return LabSlab(
       title: l.finderHeading,
       children: [
@@ -187,8 +216,27 @@ class _FinderHeader extends ConsumerWidget {
                   tooltip: colourName(l, letter),
                   selected: filter.colours.contains(letter),
                   onSelected: (_) {
-                    fireHaptic(ref, LabHaptics.of(context).select);
+                    feel();
                     notifier.toggleColour(letter);
+                  },
+                ),
+            ],
+          ),
+        ),
+        Semantics(
+          container: true,
+          label: l.finderSortLabel,
+          child: Wrap(
+            spacing: shapes.tightGap,
+            runSpacing: shapes.tightGap,
+            children: [
+              for (final sort in FinderSort.values)
+                ChoiceChip(
+                  label: Text(sortName(l, sort)),
+                  selected: filter.sort == sort,
+                  onSelected: (_) {
+                    feel();
+                    notifier.sortBy(sort);
                   },
                 ),
             ],
@@ -198,6 +246,14 @@ class _FinderHeader extends ConsumerWidget {
     );
   }
 }
+
+/// What the deck finder calls [sort].
+String sortName(AppLocalizations l, FinderSort sort) => switch (sort) {
+  FinderSort.fewestToBuy => l.finderSortFewest,
+  FinderSort.mostOwned => l.finderSortOwned,
+  FinderSort.popular => l.finderSortPopular,
+  FinderSort.name => l.finderSortName,
+};
 
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({required this.title, this.note});
@@ -241,16 +297,20 @@ class _Note extends StatelessWidget {
     final colors = LabColors.of(context);
     return Text(
       text,
-      style: Theme.of(context).textTheme.bodyMedium
-          ?.copyWith(color: colors.onFloorMuted),
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(color: colors.onFloorMuted),
     );
   }
 }
 
 class _CommanderList extends ConsumerWidget {
-  const _CommanderList({required this.options});
+  const _CommanderList({required this.commanders, required this.numbered});
 
-  final List<CommanderOption> options;
+  final List<RankedCommander> commanders;
+
+  /// Whether rows that EDHREC has ranked show their place.
+  final bool numbered;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -258,18 +318,22 @@ class _CommanderList extends ConsumerWidget {
     return SliverPadding(
       padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter / 2, gutter, 0),
       sliver: SliverList.builder(
-        itemCount: options.length,
-        itemBuilder: (context, i) => ContentColumn(
-          child: CommanderRow(
-            option: options[i],
-            first: i == 0,
-            last: i == options.length - 1,
-            onTap: () {
-              fireHaptic(ref, LabHaptics.of(context).select);
-              unawaited(showCommanderSheet(context, options[i]));
-            },
-          ),
-        ),
+        itemCount: commanders.length,
+        itemBuilder: (context, i) {
+          final commander = commanders[i];
+          return ContentColumn(
+            child: CommanderRow(
+              commander: commander,
+              rank: numbered && commander.match != null ? i + 1 : null,
+              first: i == 0,
+              last: i == commanders.length - 1,
+              onTap: () {
+                fireHaptic(ref, LabHaptics.of(context).select);
+                unawaited(showCommanderSheet(context, commander));
+              },
+            ),
+          );
+        },
       ),
     );
   }
