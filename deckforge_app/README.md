@@ -1,0 +1,42 @@
+# Deckforge (Flutter)
+
+The Flutter version of Deckforge, for Android and the web. It lives on the
+`flutter` branch while it catches up with the website on `main`.
+
+## Building
+
+GitHub builds every push to `flutter` (see `.github/workflows/flutter.yml`):
+formatting, `flutter analyze --fatal-infos`, the tests, a web build with
+screenshots, and an Android APK. Download the APK from the run's
+**deckforge-android** artifact and install it on your phone (allow installs
+from your browser or files app when asked).
+
+To build locally with Flutter installed:
+
+```sh
+flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey .
+rm -f test/widget_test.dart
+flutter pub get
+flutter run
+```
+
+## Previewing on the web
+
+- `?intro=off` skips the opening
+- `?intro=0.6` holds the opening at that point on its 0–1 timeline
+- `?demo=1` shows a sample collection that isn't saved
+
+## Layout
+
+- `lib/theme/` design tokens: colours (named by measured lightness), type,
+  shapes, motion and haptics. The only place raw colours and durations live.
+- `lib/shared/ui/` slabs, the console nav bar and the header.
+- `lib/features/intro/` the opening: a pure timeline, fixed geometry, a
+  seeded lightning builder and a painter that allocates nothing per frame.
+- `lib/features/collection/` ManaBox import, copying from the website's
+  saved data, and the collection list.
+
+## Fonts
+
+Chakra Petch and IBM Plex Sans, bundled under the SIL Open Font Licence
+(`assets/licenses/`).

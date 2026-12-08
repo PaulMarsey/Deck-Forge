@@ -1,0 +1,65 @@
+{
+  "@@locale": "en",
+  "appTitle": "Deckforge",
+  "navUpload": "Upload",
+  "navCollection": "Collection",
+  "navFinder": "Finder",
+  "navBuild": "Build",
+  "navUpgrade": "Upgrade",
+  "navLife": "Life",
+  "navLabel": "Deckforge sections",
+  "introSemantics": "Deckforge is starting. Tap to skip.",
+  "uploadTitle": "Bring in your collection",
+  "uploadBody": "Export your collection from ManaBox as a CSV and import it here. Binders become your collection, ManaBox decks stay as decks, and lists become your wishlist.",
+  "uploadPickCsv": "Import ManaBox CSV",
+  "uploadImporting": "Reading your export…",
+  "uploadDone": "{count, plural, =1{Imported 1 card} other{Imported {count} cards}}",
+  "@uploadDone": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "uploadFailedNoName": "That file has no Name column. Export the whole collection from ManaBox as CSV and try again.",
+  "uploadFailedEmpty": "That file has no cards in it.",
+  "uploadFailedUnreadable": "That file couldn't be read as text. Check it's the CSV ManaBox exported.",
+  "uploadFailedLegacy": "The saved Deckforge data couldn't be read.",
+  "uploadCancelled": "No file chosen.",
+  "uploadFailedStorage": "This device wouldn't save the collection. Free up some space and try again.",
+  "legacyTitle": "Already using the Deckforge website?",
+  "legacyBody": "Copy across the collection and decks it saved in this browser.",
+  "legacyButton": "Copy from the website",
+  "legacyNone": "This browser has no saved Deckforge data.",
+  "collectionTitle": "Collection",
+  "collectionSearch": "Search your cards",
+  "collectionSummary": "{unique} cards · {copies} copies",
+  "@collectionSummary": {
+    "placeholders": {
+      "unique": {"type": "int"},
+      "copies": {"type": "int"}
+    }
+  },
+  "collectionEmptyTitle": "Nothing on the slab yet",
+  "collectionEmptyBody": "Import your ManaBox export and your cards will show up here.",
+  "collectionGoUpload": "Go to Upload",
+  "collectionNoMatches": "No cards match that search.",
+  "collectionCopies": "{count}×",
+  "@collectionCopies": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "collectionInDecks": "{count, plural, =1{1 ManaBox deck} other{{count} ManaBox decks}}",
+  "@collectionInDecks": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "finderTitle": "Deck finder moves here next",
+  "finderBody": "Ranks every commander you own by how much of a deck your free cards already make, the same way the website does.",
+  "buildTitle": "The builder moves here next",
+  "buildBody": "Builds a full deck for a commander from your free cards, with reasons for every card, the deck check and combo checks.",
+  "upgradeTitle": "Upgrades move here next",
+  "upgradeBody": "Paste a deck and get swaps from your collection, with EDHREC Recs working directly in the Android app.",
+  "lifeTitle": "The life counter moves here next",
+  "lifeBody": "Life totals, commander damage and commander art backgrounds for up to six players."
+}

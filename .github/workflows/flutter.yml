@@ -1,0 +1,163 @@
+# Builds the Flutter version of Deckforge (deckforge_app/) from the flutter branch.
+#
+# Four jobs run side by side so one failure never hides another:
+#   format   - code is dart-formatted (if not, a format.patch artifact holds the fix)
+#   verify   - flutter analyze --fatal-infos, then the tests in random order
+#   web      - a release web build, plus phone and desktop screenshots of the opening
+#              and each tab (screenshots artifact)
+#   android  - a release APK signed with the debug key, installable by hand
+#              (deckforge-android artifact)
+#
+# Android and web platform folders are scaffolded by `flutter create` on each run
+# until they need customising (icon, app name), when they'll be committed.
+#
+# What CI can't prove: how the opening feels on a real phone, haptics, and real
+# installs. Those get checked by hand on the APK.
+name: Flutter app
+
+on:
+  push:
+    branches: [flutter]
+    paths:
+      - 'deckforge_app/**'
+      - '.github/workflows/flutter.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: deckforge_app
+
+env:
+  # VERIFY: pin to the exact stable version the first run reports.
+  FLUTTER_VERSION: '3.x'
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter --version
+      - name: Code is dart-formatted
+        run: |
+          dart format lib test
+          if ! git diff --quiet -- lib test; then
+            git diff -- lib test > "$GITHUB_WORKSPACE/format.patch"
+            echo "::error::Code isn't dart-formatted. Apply the format-patch artifact and commit it."
+            exit 1
+          fi
+      - name: Keep the formatting fix
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: format-patch
+          path: format.patch
+          if-no-files-found: ignore
+
+  verify:
+    name: Analyse and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Scaffold platform folders
+        run: |
+          flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey . > /dev/null
+          rm -f test/widget_test.dart
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos
+      - run: flutter test --test-randomize-ordering-seed random --reporter expanded
+      - name: Keep the resolved lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pubspec-lock
+          path: deckforge_app/pubspec.lock
+          if-no-files-found: ignore
+
+  web:
+    name: Web build and screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Scaffold platform folders
+        run: |
+          flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey . > /dev/null
+          rm -f test/widget_test.dart
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Screenshots
+        working-directory: deckforge_app/tool
+        run: |
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8080 --directory ../build/web > /dev/null 2>&1 &
+          sleep 2
+          node screenshots.mjs
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: deckforge_app/tool/shots
+          if-no-files-found: ignore
+      - name: Keep the web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: deckforge_app/build/web
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Scaffold platform folders
+        run: |
+          flutter create --platforms=android,web --project-name deckforge --org com.paulmarsey . > /dev/null
+          rm -f test/widget_test.dart
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: deckforge-android
+          path: deckforge_app/build/app/outputs/flutter-apk/app-release.apk
