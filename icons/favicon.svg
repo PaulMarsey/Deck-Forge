@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
-<radialGradient id="bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#1f5260"/><stop offset=".55" stop-color="#12262d"/><stop offset="1" stop-color="#0a1013"/></radialGradient>
-<linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d792"/><stop offset=".5" stop-color="#b9822f"/><stop offset="1" stop-color="#6a4317"/></linearGradient>
-<radialGradient id="vx" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f2feff"/><stop offset=".3" stop-color="#8aeeff"/><stop offset=".72" stop-color="#2aa3c4"/><stop offset="1" stop-color="#0e3c4a"/></radialGradient>
-</defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="256" cy="256" r="168" fill="none" stroke="url(#br)" stroke-width="30" stroke-dasharray="26 17.98"/>
-<circle cx="256" cy="256" r="146" fill="none" stroke="url(#br)" stroke-width="22"/>
-<circle cx="256" cy="256" r="133" fill="url(#vx)"/>
-<path transform="translate(-7 0)" d="M256 256a14 14 0 0 1 28 0a28 28 0 0 1-56 0a42 42 0 0 1 84 0a56 56 0 0 1-112 0a70 70 0 0 1 140 0a84 84 0 0 1-168 0a98 98 0 0 1 196 0" fill="none" stroke="#f3fdff" stroke-width="13" stroke-linecap="round" opacity=".85"/>
-<circle cx="256" cy="256" r="20" fill="#fff" opacity=".9"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2b35"/><stop offset="1" stop-color="#0a1217"/></linearGradient><radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#47d7ff" stop-opacity=".32"/><stop offset="1" stop-color="#47d7ff" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#b)"/><rect x="5" y="5" width="502" height="502" rx="107" fill="none" stroke="#56636b" stroke-width="4"/><circle cx="256" cy="256" r="220" fill="url(#g)"/><circle cx="256" cy="256" r="182.0" fill="none" stroke="#47d7ff" stroke-width="10.0" opacity=".45"/><polygon points="389.0,256.0 322.5,371.2 189.5,371.2 123.0,256.0 189.5,140.8 322.5,140.8" fill="#0e171d" stroke="#47d7ff" stroke-width="34.0" stroke-linejoin="round" opacity=".4"/><polygon points="389.0,256.0 322.5,371.2 189.5,371.2 123.0,256.0 189.5,140.8 322.5,140.8" fill="none" stroke="#c8f4ff" stroke-width="15.0" stroke-linejoin="round"/><polyline points="224.5,165.0 280.5,242.0 238.5,252.5 287.5,347.0" fill="none" stroke="#47d7ff" stroke-width="42.0" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/><polyline points="224.5,165.0 280.5,242.0 238.5,252.5 287.5,347.0" fill="none" stroke="#e8fbff" stroke-width="19.0" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -11,7 +11,9 @@ The app has six sections on a nav bar (along the bottom on a phone, across the t
 - **Upgrade:** paste a deck that's already being played and get swaps from your collection or someone else's
 - **Life:** the life counter
 
-Each time the app opens, a flask brews over a burner and explodes into the Deckforge title (about 3 seconds; tap to skip, tap the title in the header to see it again; a short calm version if your phone has reduced motion turned on).
+The look is a cold lab: a dark steel floor, bone-white slab panels, cyan light and cable-blue accents, with Chakra Petch titles and IBM Plex Sans text. The header shows the lab bench (a card strapped to a slab, cables pulsing with current, an arm sparking over it); its motion pauses on the slim header of the other tabs and stops if your phone has reduced motion turned on.
+
+Each time the app opens, the lab lights stutter on, a card is strapped to the slab and wired up, an arm strikes it with lightning and the Deckforge mark burns in (about 3.6 seconds; tap to skip, tap the title in the header to see it again; reduced motion shows the finished picture for a moment instead).
 
 Links between sections take you to the right tab (Build this, Build sheet, Open in builder, Rank my commanders). The back button or gesture steps back through tabs, each tab keeps its scroll position, and the app reopens on the last tab you used. Each tab has its own address (`#/upload`, `#/collection`, `#/finder`, `#/build`) to bookmark.
 
