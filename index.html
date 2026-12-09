@@ -213,6 +213,18 @@ body:not([data-tab=upload]) .top svg.scene *{animation-play-state:paused}
 .swaps .o>b,.swaps .i>b{display:inline-block;width:34px;font:700 11px 'IBM Plex Sans';letter-spacing:.06em;text-transform:uppercase}
 .swaps .o>b{color:var(--warn)}.swaps .i>b{color:var(--verd,#3f9a55)}
 .swaps small{display:block;margin-left:34px;color:var(--mute);font-size:13px;line-height:1.35}
+/* Pod test on the Upgrade tab */
+.pod{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}
+.pod table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.pod th,.pod td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.pod th{font:600 12px 'IBM Plex Sans';letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.pod td.pv,.pod th.pv{text-align:right;font-variant-numeric:tabular-nums;width:1%;min-width:64px}.pod td.pv span{white-space:nowrap}
+.pod td small{display:block;color:var(--mute);font-size:12px}
+.pod .gain{color:var(--verd,#3f9a55);font-weight:600}.pod .loss{color:var(--warn);font-weight:600}
+.pod .verdict{margin:10px 0;font-size:15px;line-height:1.5}
+.pod #uPodStat .bar{margin:6px 0 4px}
+.pod details{margin:8px 0;font-size:14px}.pod details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.pod details p{margin:4px 0;line-height:1.45}
 .swaps .ck{text-align:left}
 .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .up .sub{font-size:13px;color:var(--mute);margin-top:1px}.up .r{display:flex;gap:8px;align-items:center;white-space:nowrap}.up .r button{min-height:34px;padding:0 10px;font-size:13px}
@@ -1757,7 +1769,7 @@ async function upRun(){if(!UP)return;const ck=$('uCmd').value,cm=S.meta[ck];
  const b={cm:cmX,ck,br,cards,nb:D.filter(c=>c.land),basics,warns:[],cmdWarn:'',notes:'',secret:k2,partner:!!k2,it,plan:text,extra:unk.reduce((a,k)=>a+P.main[k].q,0),pasted:1,theme:'',combos:findCombos([ck,...(k2?[k2]:[])],[...cards.map(c=>c.k),...D.filter(c=>c.land).map(c=>c.k)])};
  if(unk.length)b.warns.push(`${unk.length} card${unk.length==1?'':'s'} couldn't be looked up, so ${unk.length==1?"it's":"they're"} counted but not scored: ${nameList(unk.map(k=>P.main[k].n),6)}. Check the spelling.`);
  const X=whyCtx(b),sw=upSwaps(b,A,X);
- UP.R={b,X,sw,A,theirs,cmds:[ck,...(k2?[k2]:[])],E,RC:recOn?RC:null};upRender();
+ UP.R={b,X,sw,A,theirs,cmds:[ck,...(k2?[k2]:[])],E,RC:recOn?RC:null,pod:UP.R?.ck==ck?UP.R.pod:null,ck};upRender();podShow();
  $('uStat').textContent=`Scored ${D.length} cards in the deck against ${A.length} ${theirs?`cards from ${otName()}`:'of your free cards'} in ${ci||'colourless'} colours.${it?` Plan: ${it.labels.join(', ')}.`:''}${recOn?` EDHREC Recs: ${Object.keys(RC.in).length} cards to add, ${Object.keys(RC.out).length} rated for cutting.`:RC?.none?' EDHREC Recs isn\'t connected, so this uses Deckforge\'s scoring only.':` EDHREC Recs didn't answer${RC?.status?` (error ${RC.status})`:''}, so this uses Deckforge's scoring only.`}`}
 function upSwaps(b,A,X,max=15){const br=b.br,ci=b.cm.ci||'',sk=b.secret,seen=new Set();
  const sp=b.cards.filter(c=>c.k!=sk&&!seen.has(c.k)&&seen.add(c.k));
@@ -1819,12 +1831,74 @@ function upRender(){const R=UP.R,{b,X,sw}=R,chk=deckCheck(b),nBad=chk.filter(x=>
  <div class="row"><button id="uCopy">Copy updated list</button><button class="ghost" id="uPull">Copy pull list</button><button class="ghost" id="uCuts">Copy cuts</button></div><p class="stat" id="uOn">${on} of ${sw.length} swaps ticked.</p>`
  :!R.A.length?`<p class="hint">${R.theirs?`${esc(capF(otName()))} has no cards in these colours yet${otBusy?' (still looking them up)':''}.`:`You have no free cards in these colours. Import your collection on the <a href="#/upload">Upload</a> tab, or suggest from someone else's collection.`}</p>`
  :`<p class="hint">Nothing in ${R.theirs?esc(otName()):'your free cards'} clearly beats what's already here for this commander${X.IT?' and plan':''}. The deck's well tuned for what that collection can offer.</p>`}
+ ${podPanel(b)}
  ${recBuy.length?`<h3 style="margin-top:18px">Worth buying or proxying next</h3><p class="hint">EDHREC Recs' top picks for this exact list that aren't in ${R.theirs?'their':'your free'} collection.</p>${recBuy.map(recRow).join('')}<div class="row"><button class="ghost" id="uBuy">Copy buy list</button></div>`:''}
  ${buy.length?`<h3 style="margin-top:18px">Worth buying or proxying next</h3><p class="hint">EDHREC's most-played cards for ${esc(X.nm)} that aren't in the deck or ${R.theirs?'their':'your free'} collection.</p>${buy.map(u=>upRow(R.theirs?{...u,free:true,lead:null}:u).replace(R.theirs?'<span class="pct">yours</span>':'\u0000','')).join('')}<div class="row"><button class="ghost" id="uBuy">Copy buy list</button></div>`:''}`}
 const upText=()=>{const R=UP.R,on=R.sw.filter(o=>o.on),cut={},bas={...R.b.basics};for(const o of on)o.cut.basic?bas[o.cut.basic]--:cut[o.cut.k]=(cut[o.cut.k]||0)+1;
  const L=R.cmds.map(k=>'1 '+S.meta[k].n);
  for(const [k,c] of Object.entries(UP.P.main)){if(R.cmds.includes(k)||BASICS.has(k))continue;const q=c.q-(cut[k]||0);if(q>0)L.push(q+' '+c.n)}
  for(const o of on)if(o.add)L.push('1 '+o.add.m.n);for(const [n,q] of Object.entries(bas))if(q>0)L.push(q+' '+n);return L.join('\n')};
+/* ---------- Pod test: plays the pasted list (and the list with the ticked swaps) in simulated 4-player games ---------- */
+// podsim.js runs in a worker so the page stays responsive. Both lists meet the same shuffles and opponents, so the difference
+// between them is mostly the swaps. Yardsticks are what a generic deck one bracket up or down wins in the same pods.
+const POD_YARD={2:{up:[3,35]},3:{up:[4,32],down:[2,10]},4:{down:[3,21]}};
+const podMeta=m=>({n:m.n,t:m.t,cmc:m.cmc,mc:m.mc,o:m.o,pt:m.pt,pm:m.pm,roles:m.roles});
+function podDecks(){const R=UP.R,main=UP.P.main,cmds=R.cmds.map(k=>upMeta(k)).filter(m=>m?.ok).map(podMeta);
+ const list=(cut,adds,bas)=>{const cards=[];
+  for(const [k,c] of Object.entries(main)){if(R.cmds.includes(k)||BASICS.has(k))continue;const q=c.q-(cut[k]||0),m=upMeta(k);if(q>0&&m?.ok)cards.push({m:podMeta(m),q})}
+  for(const [n,q] of Object.entries(bas))if(q>0)cards.push({m:{n},q});for(const a of adds)cards.push({m:podMeta(a.m),q:1});return cards};
+ const decks=[{name:'As pasted',cmds,cards:list({},[],R.b.basics)}],on=R.sw.filter(o=>o.on&&o.add);
+ if(on.length){const cut={},bas={...R.b.basics};for(const o of on)o.cut.basic?bas[o.cut.basic]--:cut[o.cut.k]=(cut[o.cut.k]||0)+1;decks.push({name:'With ticked swaps',cmds,cards:list(cut,on.map(o=>o.add),bas)})}
+ return{decks,sig:on.map(o=>(o.cut.k||o.cut.basic)+'>'+o.add.k).join('|'),gaps:R.sw.filter(o=>o.on&&!o.add).length}}
+function podPanel(b){const o=S.opt?.pod||{},br=o.br||String(Math.min(4,Math.max(2,b.br))),n=+o.n||600;
+ const opt=(v,l,sel)=>`<option value="${v}"${sel?' selected':''}>${l}</option>`;
+ return`<div class="pod"><h3 style="margin-top:14px">Pod test</h3>
+ <p class="hint">Plays the deck in simulated four-player games against generic decks of a bracket, as pasted and with your ticked swaps, using the same shuffles for both. Cards are read from their text, so most common abilities count (mana and colour limits on lands, ramp, draw, tokens, +1/+1 counters, removal, wipes), but it's a rough guide, not a verdict.</p>
+ <div class="grid2"><div><label for="uPodBr">Opponents</label><select id="uPodBr">${opt(2,'Bracket 2 decks',br=='2')}${opt(3,'Bracket 3 decks',br=='3')}${opt(4,'Bracket 4 decks',br=='4')}${opt('all','All three brackets',br=='all')}</select></div>
+ <div><label for="uPodN">Games</label><select id="uPodN">${opt(300,'Quick (300 each)',n==300)}${opt(600,'Standard (600 each)',n==600)}${opt(2000,'Thorough (2,000 each)',n==2000)}</select></div></div>
+ <div class="row"><button id="uPodGo">Run pod test</button></div><div class="stat" id="uPodStat" aria-live="polite"></div><div id="uPodOut"></div></div>`}
+let podW=null,podId=0,podBusy=false;
+function podRun(){if(!UP?.R)return;const R=UP.R,{decks,sig,gaps}=podDecks(),bv=$('uPodBr').value,brackets=bv=='all'?[2,3,4]:[+bv],games=+$('uPodN').value;
+ if(!decks[0].cmds.length){toast('Pick the deck’s commander first');return}
+ S.opt=S.opt||{};S.opt.pod={br:bv,n:games};save();
+ const id=++podId,stat=$('uPodStat');$('uPodGo').textContent='Restart';
+ stat.innerHTML='<div class="bar"><i style="width:0%"></i></div><span>Shuffling up…</span>';
+ const msg={cmd:'run',id,decks,brackets,games,gold:Math.min(400,Math.round(games/2)),seed:1};
+ const done=r=>{if(id!=podId)return;podBusy=false;$('uPodGo').textContent='Run pod test';stat.textContent='';R.pod={r,sig,gaps,games};podShow()};
+ const fail=e=>{if(id!=podId)return;podBusy=false;$('uPodGo').textContent='Run pod test';stat.textContent='The pod test stopped: '+e};
+ const prog=(d,t)=>{if(id!=podId)return;const b=stat.querySelector('.bar i'),s=stat.querySelector('span');if(b)b.style.width=Math.round(100*d/t)+'%';if(s)s.textContent=`Game ${d.toLocaleString()} of ${t.toLocaleString()}…`};
+ if(podBusy&&podW){podW.terminate();podW=null}podBusy=true;
+ // no workers in this view (opened as a file, or blocked): run it on the page instead, which pauses the page while it plays
+ const onPage=()=>{const go=()=>setTimeout(()=>{try{done(window.PodSim.run(msg,prog))}catch(x){fail(x.message)}},30);
+  if(window.PodSim)go();else{const sc=document.createElement('script');sc.src='podsim.js';sc.onload=go;sc.onerror=()=>fail('podsim.js could not be loaded');document.head.appendChild(sc)}};
+ try{if(!podW){podW=new Worker('podsim.js');podW.onmessage=e=>{const m=e.data;if(m.type=='progress')prog(m.done,m.total);else if(m.type=='done')(m.id==podId)&&done(m.result);else if(m.type=='error')fail(m.message.split('\n')[0])};podW.onerror=e=>{e.preventDefault?.();podW=null;if(id==podId&&podBusy)onPage()}}
+  podW.postMessage(msg)}
+ catch(e){podW=null;onPage()}}
+function podShow(){const el=$('uPodOut');if(!el||!UP?.R)return;const P0=UP.R.pod;if(!P0){el.innerHTML='';return}
+ const r=P0.r,D=r.decks,two=D.length>1,now=podDecks(),stale=now.sig!=P0.sig;
+ const pc=x=>x==null?'–':Math.round(x*100)+'%',tn=x=>x==null?'–':'turn '+x,f1=x=>x==null?'–':x.toFixed(1);
+ const B=r.brackets,b0=B.length==1?B[0]:3;
+ const rows=[...B.map(br=>[`Wins against Bracket ${br} decks<small>A fair share is 25%</small>`,D.map(d=>pc(d.pods[br].win))]),
+  [`Knocked out first${B.length>1?` (Bracket ${b0})`:''}<small>Fair share 25%</small>`,D.map(d=>pc(d.pods[b0].firstOut))],
+  ['Commander first cast',D.map(d=>tn(d.pods[b0].cmdrRound))],
+  ['Commander removed or killed<small>Times a game, on average</small>',D.map(d=>f1(d.pods[b0].cmdrDeaths))],
+  ['Unopposed: first opponent dead',D.map(d=>tn(d.gold.firstKill))],
+  ['Unopposed: whole table dead',D.map(d=>tn(d.gold.allDead))],
+  ['Commander castable on curve<small>When you have the mana for it</small>',D.map(d=>pc(d.gold.onCurve))],
+  ['A spell stuck on colours on turn 3<small>You have the mana but not the right colours</small>',D.map(d=>pc(d.gold.stuck3))],
+  ['Lands that make each colour on their own',D.map(d=>Object.entries(d.mana.sources).map(([c,n])=>`<span>${c} ${n}</span>`).join(' ')||'–')]];
+ const tbl=`<table><thead><tr><th></th>${D.map(d=>`<th class="pv">${esc(d.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,v])=>`<tr><td>${l}</td>${v.map(x=>`<td class="pv">${/<span/.test(x)?x:`<span>${x}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const verdict=br=>{const w=D[D.length-1].pods[br].win,y=POD_YARD[br];return`Against Bracket ${br} decks the ${two?'swapped list':'deck'} wins ${pc(w)} of games: `+(w>=.33?`stronger than this bracket${y.up?`. For scale, a typical Bracket ${y.up[0]} deck wins about ${y.up[1]}% in these pods`:''}.`:w>=.18?'it holds its own here.':`it struggles here${y.down?`. For scale, a typical Bracket ${y.down[0]} deck wins about ${y.down[1]}%`:''}.`)};
+ const delta=two?B.map(br=>{const x=r.delta[br],pts=x.d*100,ci=x.se*196,cls=Math.abs(pts)>ci?(pts>0?'gain':'loss'):'';return`<p>Against Bracket ${br}: <span class="${cls}">${pts>=0?'+':''}${pts.toFixed(1)} points</span> with the swaps (give or take ${ci.toFixed(1)}): ${cls=='gain'?'a real gain.':cls=='loss'?'a real drop. Untick some and test again.':P0.games<2000?'too close to call at this many games. Try Thorough.':'too close to call, so the swaps make little difference to winning.'}</p>`}).join(''):'';
+ const m=D[0].mana,ml=[m.none.length?`<p><b>No coloured mana:</b> ${esc(m.none.join(', '))}.</p>`:'',m.filter.length?`<p><b>Colour only by paying another mana:</b> ${esc(m.filter.join(', '))}.</p>`:'',m.restricted.length?`<p><b>Colour only for some spells:</b> ${esc(m.restricted.join(', '))}.</p>`:''].join('');
+ const nCol=m.none.length+m.filter.length+m.restricted.length;
+ const plain=[...new Set(D.flatMap(d=>[...d.mana.unmodelled,...d.mana.plain]))];
+ el.innerHTML=`${stale?`<p class="warn">You've changed the ticked swaps since this test. Run it again to include them.</p>`:''}
+ <p class="verdict">${B.map(verdict).join('<br>')}</p>${two?`<div class="play"><h3>What the swaps change</h3>${delta}</div>`:`<p class="hint">Tick some swaps and run it again to compare the two lists.</p>`}
+ ${tbl}${P0.gaps?`<p class="stat">${P0.gaps} ticked swap${P0.gaps==1?' has':'s have'} nothing to add, so ${P0.gaps==1?"it's":"they're"} left out of the test.</p>`:''}
+ ${nCol?`<details><summary>Mana check: ${nCol} of ${m.lands} lands don't make a coloured mana by themselves</summary>${ml}<p class="stat">${m.tapped} land${m.tapped==1?'':'s'} always enter tapped.</p></details>`:''}
+ <details><summary>How it was tested</summary><p>${P0.games.toLocaleString()} games against each bracket, each with the deck in a random seat against three generic decks: stat-line creatures, ramp, removal, wipes, card draw and token engines, tuned so games last about as long as Wizards' bracket guidance says (at least eight turns in Bracket 2, six in Bracket 3, four in Bracket 4). Opponents use removal on the biggest threat, wipe when they're behind, and block sensibly. "Unopposed" games are the deck alone against three players who do nothing.</p>
+ <p>It doesn't model stack tricks beyond counterspells against wipes, instant-speed removal, alternate win conditions, infinite combos or politics.${plain.length?` Read only for their cost and body: ${esc(nameList(plain,8))}.`:''}</p></details>`}
 function loadSample(){const col={},meta={};
  for(const l of SAMPLE.split('\n')){const [n,ci,t,cmc,mc,roles,tags,gc,cmd,pm]=l.split('|');const k=norm(n);
   col[k]={n,q:1,r:/Tutor|Library|Gitrog|Yawgmoth|Living Death|Deed|Toxic/.test(n)?'rare':'uncommon'};
@@ -1877,9 +1951,11 @@ let upT=0;$('uList').addEventListener('input',()=>{clearTimeout(upT);upT=setTime
 $('uCsv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importOther(r.result,f.name);r.readAsText(f);e.target.value=''});
 let otArm=0;$('uOtClear').addEventListener('click',async e=>{if(!otArm){otArm=1;e.target.textContent='Tap again to remove';setTimeout(()=>{otArm=0;e.target.textContent='Remove it'},3000);return}
  otArm=0;e.target.textContent='Remove it';OT=null;await OTS.del('c');renderOther();if(UP)upRun()});
-$('uOut').addEventListener('change',e=>{const i=e.target.dataset.us;if(i==null||!UP?.R)return;const o=UP.R.sw[+i];o.on=e.target.checked;e.target.closest('li').classList.toggle('off',!o.on);
+$('uOut').addEventListener('change',e=>{if(e.target.id=='uPodBr'||e.target.id=='uPodN'){S.opt=S.opt||{};S.opt.pod={br:$('uPodBr').value,n:+$('uPodN').value};save();return}
+ const i=e.target.dataset.us;if(i==null||!UP?.R)return;const o=UP.R.sw[+i];o.on=e.target.checked;e.target.closest('li').classList.toggle('off',!o.on);if(UP.R.pod)podShow();
  const n=UP.R.sw.filter(x=>x.on).length;$('uOn').textContent=`${n} of ${UP.R.sw.length} swaps ticked.`});
 $('uOut').addEventListener('click',e=>{const t=e.target;if(!UP?.R)return;const on=UP.R.sw.filter(o=>o.on);
+ if(t.id=='uPodGo'){podRun();return}
  if(t.id=='uCopy'){const gap=on.filter(o=>!o.add).length;copyText(upText(),`Updated list copied with ${on.length} swap${on.length==1?'':'s'}${gap?` · ${gap} slot${gap==1?'':'s'} still to fill`:''}`)}
  if(t.id=='uPull'){const g={};for(const o of on)if(o.add)(g[upLoc(o.add)]=g[upLoc(o.add)]||[]).push(o.add.m.n);
   copyText(Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n'),'Pull list copied, grouped by binder')}

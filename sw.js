@@ -1,9 +1,9 @@
 // Deckforge service worker: lets the installed app (deck builder and life counter) open offline and pick up new versions as soon as you're online.
 // Bump CACHE when this file's caching rules change; app updates don't need it, because app files are fetched network-first.
-const CACHE = 'deckforge-v2';
+const CACHE = 'deckforge-v3';
 const ART = 'deckforge-art';
 const ART_MAX = 250;
-const SHELL = ['./', './index.html', './life.html', './manifest.webmanifest', './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
+const SHELL = ['./', './index.html', './life.html', './podsim.js', './manifest.webmanifest', './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
