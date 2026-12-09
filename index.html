@@ -1704,16 +1704,17 @@ async function lookOther(){if(!OT||otBusy)return;await liveP;const need=Object.k
 const otName=()=>/collection$/i.test(OT?.name||'')?OT.name:(OT?.name||'their')+"'s collection";
 // EDHREC Recs: EDHREC's suggestions for this exact list, the same call its Recs page makes (POST edhrec.com/api/recs/).
 // It returns up to 100 cards to add, each scored 0–100, and a score for every card in the list (higher = more unusual with
-// that commander, so a better cut). Kept for a day per list. If EDHREC doesn't answer, or won't answer this site,
-// the Upgrade tab carries on with Deckforge's own scoring and says so; it tries again next time the app opens.
-const RECS={};let recsOff=false,recsCT='';
-async function upRecs(cmds,cards){if(recsOff)return{off:1};
+// that commander, so a better cut). Kept for a day per list.
+// EDHREC doesn't let other sites call Recs from a browser, so the app asks through Deckforge's own relay, a small Cloudflare
+// Worker (relay/edhrec-recs-worker.js; set-up steps in relay/README.md). With no relay address below, the Upgrade tab goes
+// straight to Deckforge's own scoring without waiting. If the relay doesn't answer, it says so and tries again next time the app opens.
+const RECS_RELAY='';// the relay's address once it's deployed, e.g. 'https://deckforge-recs.yourname.workers.dev'
+const RECS={};let recsOff=!RECS_RELAY;
+async function upRecs(cmds,cards){if(recsOff)return{off:1,none:!RECS_RELAY};
  const key=cmds.join('+')+'|'+[...cards].sort().join('|');let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;const id='recs:'+h;
  if(RECS[id])return RECS[id];const hit=await IDB.get(id);if(hit&&Date.now()-hit.t<864e5)return RECS[id]=hit.r;
  const body=JSON.stringify({commanders:cmds,cards,name:''});
- const go=ct=>Promise.race([fetch('https://edhrec.com/api/recs/',{method:'POST',headers:{'Content-Type':ct,Accept:'application/json'},body}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),12000))]);
- // JSON first (what the Recs page sends); if the browser blocks that, plain text skips the cross-site pre-check.
- let r=null;for(const ct of recsCT?[recsCT]:['application/json','text/plain']){try{r=await go(ct);if(r.ok){recsCT=ct;break}}catch(e){r=null}}
+ let r=null;try{r=await Promise.race([fetch(RECS_RELAY,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),10000))])}catch(e){r=null}
  if(!r){recsOff=true;return{off:1}}if(!r.ok)return{off:1,status:r.status};
  let j;try{j=await r.json()}catch(e){return{off:1}}
  const map=a=>{const o={};for(const x of Array.isArray(a)?a:[]){const n=x?.name||x?.n,sc=+x?.score;if(n&&isFinite(sc))o[norm(n)]={k:norm(n),n:String(n).split(' // ')[0],s:Math.round(sc),t:x.primary_type||'',salt:x.salt}}return o};
@@ -1749,7 +1750,7 @@ async function upRun(){if(!UP)return;const ck=$('uCmd').value,cm=S.meta[ck];
  const X0={E,theme:'',ci,noRar:1,it,sk:k2};
  const D=candidates(cmX,br,{...X0,pool:Object.fromEntries(deckK.map(k=>[k,1])),all:1,meta:OT?.meta}).list;
  const A=candidates(cmX,br,{...X0,pool:theirs?Object.fromEntries(Object.entries(OT.col).map(([k,c])=>[k,c.q])):undefined,meta:theirs?OT.meta:undefined,skip:new Set([...deckK,ck])}).list;
- $('uStat').textContent='Asking EDHREC Recs about this list…';const RC=await recP;if($('uCmd').value!=ck)return;const recOn=RC&&!RC.off;
+ if(!recsOff)$('uStat').textContent='Asking EDHREC Recs about this list…';const RC=await recP;if($('uCmd').value!=ck)return;const recOn=RC&&!RC.off;
  if(recOn){for(const c of A){const x=RC.in[c.k];if(x){c.s+=x.s/100*4;c.rin=x.s}}A.sort((a,b)=>b.s-a.s);for(const c of D){const x=RC.out[c.k];if(x&&c.k!=k2){c.s-=x.s/100*3;c.rout=x.s}}}
  const cards=[],basics={};for(const c of D)if(!c.land)for(let i=0;i<(P.main[c.k]?.q||1);i++)cards.push(c);
  for(const [k,c] of Object.entries(P.main))if(BASICS.has(k))basics[c.n]=(basics[c.n]||0)+c.q;
@@ -1757,7 +1758,7 @@ async function upRun(){if(!UP)return;const ck=$('uCmd').value,cm=S.meta[ck];
  if(unk.length)b.warns.push(`${unk.length} card${unk.length==1?'':'s'} couldn't be looked up, so ${unk.length==1?"it's":"they're"} counted but not scored: ${nameList(unk.map(k=>P.main[k].n),6)}. Check the spelling.`);
  const X=whyCtx(b),sw=upSwaps(b,A,X);
  UP.R={b,X,sw,A,theirs,cmds:[ck,...(k2?[k2]:[])],E,RC:recOn?RC:null};upRender();
- $('uStat').textContent=`Scored ${D.length} cards in the deck against ${A.length} ${theirs?`cards from ${otName()}`:'of your free cards'} in ${ci||'colourless'} colours.${it?` Plan: ${it.labels.join(', ')}.`:''}${recOn?` EDHREC Recs: ${Object.keys(RC.in).length} cards to add, ${Object.keys(RC.out).length} rated for cutting.`:` EDHREC Recs didn't answer${RC?.status?` (error ${RC.status})`:''}, so this uses Deckforge's scoring only.`}`}
+ $('uStat').textContent=`Scored ${D.length} cards in the deck against ${A.length} ${theirs?`cards from ${otName()}`:'of your free cards'} in ${ci||'colourless'} colours.${it?` Plan: ${it.labels.join(', ')}.`:''}${recOn?` EDHREC Recs: ${Object.keys(RC.in).length} cards to add, ${Object.keys(RC.out).length} rated for cutting.`:RC?.none?' EDHREC Recs isn\'t connected, so this uses Deckforge\'s scoring only.':` EDHREC Recs didn't answer${RC?.status?` (error ${RC.status})`:''}, so this uses Deckforge's scoring only.`}`}
 function upSwaps(b,A,X,max=15){const br=b.br,ci=b.cm.ci||'',sk=b.secret,seen=new Set();
  const sp=b.cards.filter(c=>c.k!=sk&&!seen.has(c.k)&&seen.add(c.k));
  const cap=br<=2?0:br==3?3:Infinity,gcs=sp.filter(c=>c.m.gc).sort((x,y)=>x.s-y.s),over=new Set(gcs.slice(0,Math.max(0,gcs.length-cap)).map(c=>c.k));
