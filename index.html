@@ -162,6 +162,7 @@ a{color:var(--acc)}input[type=range],input[type=checkbox]{accent-color:var(--acc
 @media(max-width:600px){.crow{grid-template-columns:minmax(0,1fr) 60px 64px}.crow .t,.crow .mv{display:none}}
 .pips{display:flex;gap:4px;margin:8px 0;height:12px;border-radius:6px;overflow:hidden}.pips i{display:block;height:100%}
 .sup{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+#afList .sc q{display:block;margin:6px 0 2px;font-size:13px;line-height:1.4;color:var(--mute)}#afList:empty{display:none}#afList>.row{grid-column:1/-1}
 .sc{border:1px solid #adb1ad;border-radius:10px;padding:12px;background:#eae8e1;box-shadow:inset 0 1px 3px #00000024}
 .sc .hd{display:flex;justify-content:space-between;gap:8px;align-items:start}.sc .score{font:600 26px 'Chakra Petch',system-ui,sans-serif;color:var(--ink)}
 .mini{display:grid;grid-template-columns:70px minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin:3px 0}.mini .bar{height:8px}.mini .bar::after{display:none}.mini .r{text-align:end;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -579,6 +580,13 @@ html.dfi-on{overflow:hidden}
   <div class="row"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
   <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
   <p class="stat" id="buildStat"></p></div>
+  <div class="panel" id="afPanel"><h2>Commanders for an archetype</h2>
+   <p class="hint">Pick an archetype to see the commanders in your collection that suit it, best fit first. Fit weighs how much the commander's own text rewards the archetype, whether EDHREC players build it that way, and how many of your free cards suit it in its colours.</p>
+   <div class="grid2"><div><label for="afPick">Archetype</label><select id="afPick"><option value="">Choose an archetype…</option></select></div>
+    <div><label for="afSort">Rank by</label><select id="afSort"><option value="fit">Best overall fit</option><option value="syn">Commander synergy only</option><option value="n">Most of your cards</option></select></div></div>
+   <label><input type="checkbox" id="afAll" style="width:auto;min-height:0;margin-right:6px">Include commanders sleeved in your decks</label>
+   <div class="row"><button class="ghost" id="afEdh" hidden>Check EDHREC archetypes</button></div><p class="stat" id="afStat" aria-live="polite"></p>
+   <div class="sup" id="afList"></div></div>
  <div class="panel"><h2>Pull a list from your collection</h2>
   <p class="hint">Paste a Moxfield or Archidekt export (Export → Text). Deckforge splits it into cards you can pull now, cards locked in another deck, and cards to buy.</p>
   <label for="ilist">Decklist</label><textarea id="ilist" placeholder="1 Atraxa, Praetors' Voice (2X2) 190&#10;1x Sol Ring (cmm) 400 [Ramp]"></textarea>
@@ -906,7 +914,7 @@ function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSu
  renderMeta();renderCmds();renderCmdArch();renderSecret();renderFinder()}
 function renderCmds(){const f=freeMap(),lm=leadMap(),q=norm($('cq').value),cur=$('cmd').value;
  const list=Object.keys(f).map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(!q||k.includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n));
- $('cmd').innerHTML=list.map(([k,m])=>`<option value="${esc(k)}"${k==cur?' selected':''}>${esc(m.n)} (${esc(m.ci||'C')})${lm[k]?' · from '+esc(lm[k].join(', ')):''}</option>`).join('')||'<option disabled>No free commanders yet</option>'}
+ $('cmd').innerHTML=list.map(([k,m])=>`<option value="${esc(k)}"${k==cur?' selected':''}>${esc(m.n)} (${esc(m.ci||'C')})${lm[k]?' · from '+esc(lm[k].join(', ')):''}</option>`).join('')||'<option disabled>No free commanders yet</option>';if(typeof afRefresh=='function')setTimeout(afRefresh)}
 function cat(c){const r=c.m.roles||'';if(c.land)return'Lands';if(r.includes('R'))return'Ramp';if(r.includes('D'))return'Card draw';if(r.includes('W'))return'Board wipes';if(r.includes('X'))return'Removal';if(/creature/i.test(c.m.t||''))return'Creatures';return'Other spells'}
 // Why a card is in the deck, in a few words, from the same signals the builder scored it on: EDHREC inclusion and synergy,
 // the chosen archetype, creature types the commander cares about, shared or related themes, its job, and the colours a land makes.
@@ -1919,6 +1927,119 @@ const archAsked=new Set();
 function renderCmdArch(){const el=$('cmdArch'),cm=S.meta[$('cmd').value];if(!cm){el.innerHTML='';return}const th=themesFor(cm),sl=slugOf(cm.n);
  if(!th.length){el.innerHTML=LIVE&&!archAsked.has(sl)?'<p class="stat">Finding archetypes…</p>':'';if(LIVE&&!archAsked.has(sl)){archAsked.add(sl);avgFetch(cm.n,'').then(()=>{if(S.meta[$('cmd').value]===cm)renderCmdArch()})}return}
  el.innerHTML=archChips(cm,th,freeMap(),{attr:'data-barch',sel:edhTheme,any:true})}
+/* ---------- commanders for an archetype ---------- */
+// Pick an archetype, see the commanders you own that suit it, best fit first. Fit blends three things:
+// - the commander's own text: rewarding the archetype ("whenever a token you control enters") counts far more than mentioning it;
+// - EDHREC: whether it's one of the commander's archetypes, and how big a share of its decks build it that way;
+// - your collection: how many of your free cards suit the archetype in the commander's colours.
+// Each entry: id, label, what a card needs to suit it (card tags, roles or a text pattern), text that mentions it,
+// text that shows a commander rewards it, EDHREC slugs that count as the same archetype, and the EDHREC slug to build with.
+const AF=[
+ ['tokens','Tokens',{tags:['tokens']},/\btokens?\b|populate/,/whenever [^.]*\btokens?\b|\btokens? you control|for each [^.]*\btokens?\b|populate|twice that many|those tokens plus|create[^.]*tokens? for each|at the beginning of [^.]*create|\}[^:\n]*: create[^.]*tokens?|create (x|that many|a number of)[^.]*tokens?|whenever [^.]*, create[^.]*tokens?/,/token|go-?wide/,'tokens'],
+ ['sacrifice','Sacrifice / aristocrats',{tags:['sacrifice']},/sacrific|\bdies\b|dying/,/whenever [^.]*(dies|you sacrifice)|creature dying|sacrifice (a|an|another) (creature|nontoken creature|permanent)[^:.]*:|each opponent loses [^.]*(dies|sacrific)/,/aristocrat|sacrific/,'aristocrats'],
+ ['counters','+1/+1 counters',{tags:['counters']},/\+1\/\+1 counters?|proliferate/,/whenever [^.]*\+1\/\+1 counter|\+1\/\+1 counters? on (each|target)|double the number of [^.]*counters|that many plus|with (a|one or more) \+1\/\+1 counters?|proliferate/,/plus-1|counters|proliferat/,'plus-1-plus-1-counters'],
+ ['artifacts','Artifacts',{tags:['artifacts']},/\bartifacts?\b/,/whenever [^.]*artifact|artifacts? you control|for each artifact|artifact spells?|artifact creatures? you control/,/artifact|affinity|vehicle/,'artifacts'],
+ ['enchantments','Enchantments',{tags:['enchantments']},/enchantments?|\bauras?\b/,/whenever [^.]*(enchantment|aura)|constellation|enchantments? you control|enchanted creatures? you control|auras? you control/,/enchant|aura|constellation/,'enchantress'],
+ ['graveyard','Graveyard',{tags:['graveyard']},/graveyard/,/from (your|a) graveyard|return [^.]*from your graveyard|cards? in your graveyard|\bmill|whenever [^.]*put into (your|a) graveyard/,/reanimat|graveyard|self-mill|recursion|dredge/,'reanimator'],
+ ['spells','Spellslinger',{tags:['spells']},/\binstants?\b|\bsorcer(y|ies)\b|noncreature spells?/,/whenever you cast (an|a) (instant|sorcery|noncreature)|instant (or|and) sorcery spells? you cast|copy (it|that spell|target instant)|magecraft|prowess/,/spell|storm|cantrip|magecraft/,'spellslinger'],
+ ['lifegain','Lifegain',{tags:['lifegain']},/gains? [^.]*life|lifelink/,/whenever you gain life|for each 1 life|life you gained/,/life-?gain|lifelink/,'lifegain'],
+ ['landfall','Landfall',{tags:['landfall']},/landfall|\blands?\b/,/landfall|whenever (a|one or more) lands? (you control )?enters?|play an additional land|lands? from your graveyard|play lands from/,/landfall|lands/,'landfall'],
+ ['equipment','Equipment / Voltron',{tags:['equipment']},/equip|\bauras?\b|attach/,/equipped creature|whenever [^.]*equipment|equipment you control|attach|enchanted creature|for each (aura|equipment)/,/equipment|voltron|aura/,'equipment'],
+ ['blink','Blink',{tags:['blink']},/exile [^.]*return|enters/,/exile [^.]*return [^.]*to the battlefield|whenever (another|a) [^.]*enters|enters[^.]*trigger[^.]*additional time/,/blink|flicker|etb/,'blink'],
+ ['mill','Mill',{tags:['mill']},/\bmills?\b|library into/,/\bmills?\b|cards? from the top of (their|each player.s) library/,/\bmill/,'mill'],
+ ['drain','Drain',{tags:['drain']},/loses? \w+ life|damage to each opponent/,/each opponent loses|whenever [^.]*(dies|you gain life|you cast)[^.]*loses? \w+ life|deals? \w+ damage to each opponent/,/burn|drain|ping/,'drain'],
+ ['combat','Combat / aggro',{tags:['combat']},/attack|combat damage/,/whenever [^.]*attacks|deals? combat damage to a player|additional combat|attacking creatures you control|double strike/,/aggro|combat|attack/,'aggro'],
+ ['flying','Flying',{tags:['flying']},/flying/,/creatures? (you control )?with flying|creatures you control (have|gain) flying|whenever [^.]*with flying/,/flyer|flying/,'flying'],
+ ['treasure','Treasure',{tags:['treasure']},/treasure/,/whenever [^.]*treasure|sacrifice (a|an?) treasure|treasures? you control|create[^.]*treasure/,/treasure/,'treasure'],
+ ['discard','Discard / wheels',{tags:['discard']},/discard/,/whenever [^.]*discards?|each player discards|madness|draws? seven/,/discard|wheel|madness/,'discard'],
+ ['ramp','Ramp / big mana',{roles:'R'},/add \{|search your library for [^.]*land|additional land|mana value \d+ or greater/,/additional land|lands? you control|x is the amount of mana|mana value \d+ or greater|whenever you tap/,/ramp|big-mana/,'ramp'],
+ ['draw','Card draw / group hug',{roles:'D'},/\bdraws?\b/,/whenever [^.]*draws?|draw (an additional|two|three|that many)|each player draws/,/card-draw|group-hug|wheel/,'card-draw'],
+ ['control','Control',{roles:'XW'},/counter target|destroy|exile target|return target|tap target/,/counter target|whenever an opponent casts|destroy (all|target)|exile target/,/control|stax/,'control'],
+ ['steal','Stealing',{rx:/gain control of|you control enchanted (creature|permanent)|cast (spells|cards) [^.]*(you don.t own|opponents?)/i},/gain control|you don.t own|opponents? own/,/gain control of|you don.t own|exile [^.]*opponent[^.]*you may cast/,/theft|steal|control-magic/,'theft'],
+ ['goad','Goad / politics',{rx:/\bgoad|attacks? (each combat|a player other than)/i},/goad|attacks? each combat|other than you/,/\bgoad|attacks? (each combat|a player other than you)/,/goad|politic/,'goad'],
+ ['copy','Copying / clones',{rx:/\bcop(y|ies)\b/i},/\bcop(y|ies)\b/,/\bcop(y|ies)\b/,/clone|copy/,'clones'],
+ ['burn','Burn',{rx:/deals? (\d+|x) damage/i},/damage/,/deals? (\d+|x|that much) damage (to (any target|each opponent|target (player|opponent)))|whenever [^.]*deals? damage/,/burn|ping/,'burn'],
+ ['extra','Extra combats',{rx:/additional combat/i},/additional combat|untap all creatures/,/additional combat/,/extra-combat/,'extra-combats'],
+].map(([id,lab,need,K,PK,SL,slug])=>({id,lab,need,K,PK,SL,slug}));
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+// Creature types worth offering: ones with 10+ of your free creatures, or 4+ when one of your commanders cares about them.
+const afTribes=()=>{const f=freeMap(),n={},cmdT=new Set();
+ for(const k in S.col){const m=S.meta[k];if(m?.ok&&m.cmd)for(const x of tribesOf(m))cmdT.add(x)}
+ for(const k in f){const m=S.meta[k];if(!m?.ok||!/creature/i.test(m.t||''))continue;for(const x of subtypes(m.t||''))n[x]=(n[x]||0)+1}
+ return Object.keys(n).filter(x=>x.length>2&&(n[x]>=10||(cmdT.has(x)&&n[x]>=4))).sort((a,b)=>n[b]-n[a]).slice(0,40).map(x=>({x,n:n[x]}))};
+const tribeLab=x=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==x)||(/(s|x|ch|sh)$/.test(x)?x+'es':/[^aeiou]y$/.test(x)?x.slice(0,-1)+'ies':x+'s'));
+function afArch(id){if(!id)return null;
+ if(id.startsWith('tribe:')){const x=id.slice(6),alts=[x,x+'s',x+'es',...Object.keys(TRIBE).filter(p=>TRIBE[p]==x)].map(escRe).join('|'),lab=tribeLab(x);
+  return{id,lab,tribe:x,K:typeRx(x),PK:new RegExp(`\\b(${alts})( you control| tokens?| spells?| cards?| creatures?)|\\b(other|each) (${alts})\\b|whenever (a|an|another|one or more) [^.]*\\b(${alts})\\b`,'i'),SL:new RegExp('^'+escRe(slugOf(lab))+'$'),slug:slugOf(lab)}}
+ return AF.find(a=>a.id==id)||null}
+// Does an EDHREC theme mean the same archetype?
+const afSame=(t,A)=>{const a=archOf(t);if(A.tribe)return a.tribe==A.tribe||A.SL.test(t.slug);
+ return(A.need.tags||[]).some(x=>a.tags.has(x))||[...(A.need.roles||'')].some(r=>a.roles.has(r))||A.SL.test(t.slug)};
+// Does one of your cards suit it?
+const afFits=(p,A)=>A.tribe?(p.subs.includes(A.tribe)||p.chg||typeRx(A.tribe).test(p.o)):A.need.rx?A.need.rx.test(p.o):(p.tags.some(x=>(A.need.tags||[]).includes(x))||[...(A.need.roles||'')].some(r=>p.roles.includes(r)));
+// The sentence of a commander's text that shows the fit, shortened.
+const afQuote=(m,A)=>{const ss=String(m.o||'').replace(/\([^)]*\)/g,'').split(/\n|(?<=\.)\s+/).map(x=>x.trim()).filter(Boolean),hit=ss.find(x=>A.PK.test(x.toLowerCase()))||ss.find(x=>A.K.test(x.toLowerCase()));
+ return hit?(hit.length>110?hit.slice(0,107).replace(/\s\S*$/,'')+'…':hit):''};
+const decksOf=cm=>{const sl=slugOf(cm.n);return AVGN[sl]||EDH[sl]?.decks||S.scan?.rows?.find(r=>r.k==norm(cm.n))?.decks||0};
+function afScore(m,A,fits){const o=String(m.o||'').replace(/\([^)]*\)/g,'').toLowerCase(),out={};
+ const pay=A.PK.test(o),men=Math.min(3,(o.match(new RegExp(A.K.source,'gi'))||[]).length);
+ const own=A.tribe?isType(m,A.tribe):(A.need.tags||[]).some(x=>(m.tags||[]).includes(x))||[...(A.need.roles||'')].some(r=>(m.roles||'').includes(r));
+ out.text=Math.min(100,(pay?55:0)+men*13+(own?(A.tribe?20:8):0));
+ out.textWhy=pay?'Its text rewards it':men?'Its text mentions it':own&&A.tribe?'It is one':'Its text doesn’t mention it';
+ const th=themesFor(m);out.edh=null;out.edhWhy='';
+ if(th.length){const i=th.findIndex(t=>afSame(t,A));
+  if(i<0){out.edh=0;out.edhWhy='not one of its EDHREC archetypes'}
+  else{const t=th[i],tot=decksOf(m)||Math.max(...th.map(x=>x.c||0))*3,sh=tot?(t.c||0)/tot:0;
+   out.edh=Math.min(100,Math.round((40+160*sh)*(i==0?1:i<3?.9:.8)));out.edhSlug=t.slug;
+   out.edhWhy=`${i==0?'its top':'#'+(i+1)+' of its'} EDHREC archetypes${sh?` (${Math.round(sh*100)}% of ${tot.toLocaleString()} decks)`:''}`}}
+ const ci=m.ci||'',me=norm(m.n);out.n=fits.filter(p=>p.k!=me&&sub(p.ci,ci)).length;
+ out.syn=out.edh==null?out.text:Math.round(.5*out.text+.5*out.edh);
+ out.fit=Math.round(.7*out.syn+.3*Math.min(100,out.n/30*100));return out}
+let afShow=12,afSig='';const afPeeked=new Set();
+// EDHREC archetypes already saved on this device (from the Deck finder or build sheets), read without going online.
+async function afPeek(ms){let n=0;await Promise.all(ms.map(async m=>{const id=slugOf(m.n);if(afPeeked.has(id)||AVGT[id]?.length||EDH[id])return;afPeeked.add(id);
+ const hit=await IDB.get(id);if(hit?.th?.length){AVGT[id]=hit.th;AVGN[id]=AVGN[id]||hit.n||0;n++}}));return n}
+function afOptions(){const sel=$('afPick'),cur=sel.value||S.opt?.af||'',T=afTribes();
+ sel.innerHTML=`<option value="">Choose an archetype…</option><optgroup label="Themes">${AF.slice(0,17).map(a=>`<option value="${a.id}">${esc(a.lab)}</option>`).join('')}</optgroup>
+ <optgroup label="Game plans">${AF.slice(17).map(a=>`<option value="${a.id}">${esc(a.lab)}</option>`).join('')}</optgroup>
+ ${T.length?`<optgroup label="Creature types in your collection">${T.map(t=>`<option value="tribe:${esc(t.x)}">${esc(tribeLab(t.x))} (${t.n})</option>`).join('')}</optgroup>`:''}`;
+ if([...sel.options].some(o=>o.value==cur))sel.value=cur;if(S.opt?.afSort)$('afSort').value=S.opt.afSort}
+const afCmds=()=>{const f=freeMap(),lm=leadMap(),all=$('afAll').checked;return Object.keys(S.col).map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(all||f[k]||lm[k]))};
+function renderAF(force){const A=afArch($('afPick').value),el=$('afList'),stat=$('afStat');
+ const so=$('afSort').value,sg=[$('afPick').value,so,$('afAll').checked,apSig(),afShow,Object.keys(AVGT).length,Object.keys(EDH).length].join('|');if(!force&&sg==afSig)return;afSig=sg;
+ if(!A){el.innerHTML='';stat.textContent='';$('afEdh').hidden=true;return}
+ const f=freeMap(),lm=leadMap(),w=whereMap(),cmds=afCmds();
+ if(!cmds.length){el.innerHTML='<p class="empty">No commanders found yet. Import a collection and look up card data.</p>';stat.textContent='';$('afEdh').hidden=true;return}
+ const fits=archPool().filter(p=>afFits(p,A));
+ const rows=cmds.map(([k,m])=>({k,m,s:afScore(m,A,fits),free:!!(f[k]||lm[k])})).filter(r=>r.s.syn>=20).sort((a,b)=>(so=='syn'?b.s.syn-a.s.syn:so=='n'?b.s.n-a.s.n:0)||b.s.fit-a.s.fit||b.s.syn-a.s.syn||a.m.n.localeCompare(b.m.n));
+ const noEdh=rows.filter(r=>r.s.edh==null).length;$('afEdh').hidden=!noEdh;
+ stat.textContent=rows.length?`${rows.length} of your ${cmds.length} commanders suit ${A.lab.toLowerCase()} · ${fits.length} of your free cards suit it${noEdh?` · ${noEdh} with no EDHREC data yet`:''}`:'';
+ if(!rows.length){el.innerHTML=`<p class="empty">None of your commanders care about ${esc(A.lab.toLowerCase())}. ${fits.length} of your free cards suit it, so a commander from outside your collection could use them: try the Deck finder with popular commanders.</p>`;return}
+ const shown=rows.slice(0,afShow);if(LIVE)setTimeout(()=>fetchArt(shown.map(r=>r.m.n)));
+ el.innerHTML=shown.map(({k,m,s,free},i)=>{const q=afQuote(m,A);return`<div class="sc">${artBox(k,{rank:i+1,ci:m.ci||''})}<div class="hd"><div>${ck(k,m.n)}<div class="pct">${esc(s.textWhy)}${s.edhWhy?'; '+esc(s.edhWhy):''}</div></div><div class="score" title="${so=='n'?'Your free cards that suit it':so=='syn'?'Commander synergy':'Overall fit'} for ${esc(A.lab)}">${so=='n'?s.n:so=='syn'?s.syn:s.fit}<span class="pct">${so=='n'?' cards':'%'}</span></div></div>
+  ${q?`<q>${esc(q)}</q>`:''}
+  ${mbar('Its text',s.text/100,s.text)}${s.edh!=null?mbar('EDHREC',s.edh/100,s.edh):'<div class="mini"><span>EDHREC</span><div class="bar"><i style="width:0"></i></div><span class="r">–</span></div>'}${mbar('Your cards',Math.min(1,s.n/30),s.n)}
+  <div class="row">${free?`<button data-afb="${esc(k)}">Build this</button>`:`<span class="pct">Its copy is in ${esc((w[k]||[]).join(', ')||'a deck')}</span>`}<button class="ghost" data-sheet="${esc(k)}">Build sheet</button></div></div>`}).join('')
+  +(rows.length>afShow?`<div class="row"><button class="ghost" id="afMore">Show ${Math.min(24,rows.length-afShow)} more</button></div>`:'')}
+// Redraw when the collection changes (renderCmds runs then); cheap when nothing has changed.
+let afOptSig='';function afRefresh(){if(!$('afPick'))return;const sg=apSig();if(sg!=afOptSig){afOptSig=sg;afOptions()}renderAF()}
+$('afPick').addEventListener('change',async()=>{S.opt=S.opt||{};S.opt.af=$('afPick').value;save();afShow=12;renderAF(true);
+ if(!$('afPick').value)return;if(await afPeek(afCmds().map(([,m])=>m)))renderAF(true)});
+$('afSort').addEventListener('change',()=>{S.opt=S.opt||{};S.opt.afSort=$('afSort').value;save();afShow=12;renderAF(true)});
+$('afAll').addEventListener('change',async()=>{afShow=12;renderAF(true);if(await afPeek(afCmds().map(([,m])=>m)))renderAF(true)});
+$('afList').addEventListener('click',async e=>{if(e.target.id=='afMore'){afShow+=24;renderAF(true);return}
+ const b=e.target.closest('[data-afb]');if(!b)return;const k=b.dataset.afb,cm=S.meta[k],A=afArch($('afPick').value);if(!cm||!A)return;
+ $('cq').value='';renderCmds();$('cmd').value=k;$('cmd').dispatchEvent(new Event('change'));
+ const th=themesFor(cm).find(t=>afSame(t,A));edhTheme=th?th.slug:A.slug;renderCmdArch();
+ $('buildStat').textContent=`Building ${cm.n} for ${A.lab.toLowerCase()}…`;await build();if(built)reveal($('out'))});
+// Fetch EDHREC archetypes for the listed commanders that don't have them (kept for a week, so a second press is instant).
+$('afEdh').addEventListener('click',async()=>{const A=afArch($('afPick').value);if(!A)return;const b=$('afEdh'),fits=archPool().filter(p=>afFits(p,A));
+ const ms=afCmds().map(([,m])=>({m,s:afScore(m,A,fits)})).filter(x=>x.s.syn>=20&&x.s.edh==null).sort((a,b)=>b.s.fit-a.s.fit).slice(0,40).map(x=>x.m);
+ if(!ms.length)return;await afPeek(ms);b.disabled=true;
+ for(const [i,m] of ms.entries()){if(themesFor(m).length)continue;b.textContent=`EDHREC ${i+1} of ${ms.length}…`;
+  try{await avgFetch(m.n,'',true)}catch(x){toast('EDHREC can’t be reached from this view — use the hosted version');break}
+  if(i%5==4)renderAF(true)}
+ b.disabled=false;b.textContent='Check EDHREC archetypes';renderAF(true)});
 $('cmdArch').addEventListener('click',async e=>{const b=e.target.closest('[data-barch]');if(!b)return;const k=$('cmd').value,cm=S.meta[k];if(!cm)return;edhTheme=b.dataset.barch;renderCmdArch();
  if(edhTheme&&LIVE){try{await edhFetch(cm.n,edhTheme)}catch(x){}}if(!$('edhPanel').hidden&&EDH[slugOf(cm.n)])renderEdh();if(built&&built.ck==k&&$('cmd').value==k)build()});
 // The EDHREC panel sits below the deck stats and only shows when it has something in it.
