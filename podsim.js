@@ -1079,14 +1079,20 @@ function run(req, progress) {
     }
     res.decks.push(r);
   }
-  // paired difference between the first two decks (same seeds), with its standard error
+  // paired difference between each later deck and the first (same seeds), with its standard error;
+  // delta is the second deck's, deltas[i] the i-th deck's (deltas[0] is null)
   if (decks.length >= 2) {
-    res.delta = {};
-    for (const br of brs) {
-      const [a, b] = outcomes[br], d = a.map((x, i) => b[i] - x), m = mean(d);
-      const sd = Math.sqrt(d.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, d.length - 1));
-      res.delta[br] = { d: m, se: sd / Math.sqrt(d.length) };
+    res.deltas = [null];
+    for (let j = 1; j < decks.length; j++) {
+      const o = {};
+      for (const br of brs) {
+        const a = outcomes[br][0], b = outcomes[br][j], d = a.map((x, i) => b[i] - x), m = mean(d);
+        const sd = Math.sqrt(d.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, d.length - 1));
+        o[br] = { d: m, se: sd / Math.sqrt(d.length) };
+      }
+      res.deltas.push(o);
     }
+    res.delta = res.deltas[1];
   }
   return res;
 }

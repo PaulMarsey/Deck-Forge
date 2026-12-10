@@ -216,6 +216,9 @@ body:not([data-tab=upload]) .top svg.scene *{animation-play-state:paused}
 .swaps small{display:block;margin-left:34px;color:var(--mute);font-size:13px;line-height:1.35}
 /* Pod test on the Upgrade tab */
 .pod{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}
+.bw{margin:14px 0 4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.bw h3{margin:0 0 4px}
+.bw .up{grid-template-columns:minmax(0,1fr)}.bw .up select{margin-top:6px}.bw .vd{font-size:13px;margin-top:3px}.bw .vd b{color:var(--brass)}
+.bw .bwT{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin:6px 0}.bw .bwT input{width:5.5em;min-height:0;padding:4px 8px}
 .pod table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
 .pod th,.pod td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .pod th{font:600 12px 'IBM Plex Sans';letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
@@ -577,6 +580,7 @@ html.dfi-on{overflow:hidden}
    <div><label for="lands">Lands: <span id="lv">36</span></label><input type="range" id="lands" min="30" max="42" value="36"></div>
   </div>
   <label><input type="checkbox" id="basics" checked style="width:auto;min-height:0;margin-right:6px">Basic lands are always available</label>
+  <label><input type="checkbox" id="borrow" style="width:auto;min-height:0;margin-right:6px">Try cards from my other decks, then say whether to proxy, buy or swap each one</label>
   <div class="row"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
   <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
   <p class="stat" id="buildStat"></p></div>
@@ -699,6 +703,11 @@ function guessCmds(d){const ks=Object.keys(d.cards).filter(k=>S.meta[k]?.ok),cs=
  const best=[...cs].sort((a,b)=>sc(b)-sc(a))[0];if(cov(best))return[best];const mate=cs.find(k=>k!=best&&cov(best,k));return mate?[best,mate]:[best]}
 function detectCmds(){for(const d of S.decks)if(!d.cmdManual)d.cmds=guessCmds(d)}
 const stale=()=>{if(S.scan)S.scan.stale=1};
+// Copies that aren't in any ManaBox deck, whatever the deck setting says, and every card you own.
+const looseMap=()=>{const h=heldRaw(),f={};for(const [k,c] of Object.entries(S.col)){const q=c.q-(h[k]||0);if(q>0)f[k]=q}return f};
+const ownedMap=()=>{const f={};for(const [k,c] of Object.entries(S.col))if(c.q>0)f[k]=c.q;return f};
+// Cards you own only inside your decks, as {card: [deck names]}: what a build that tries your deck cards borrows.
+const borrowFrom=()=>{const L=looseMap(),w=whereMap(),o={};for(const [k,c] of Object.entries(S.col))if(c.q>0&&!L[k])o[k]=w[k]||[];return o};
 const freeMap=()=>{const h=held(),f={};for(const [k,c] of Object.entries(S.col)){const q=c.q-(h[k]||0);if(q>0)f[k]=q}return f};
 
 /* ---------- card data ---------- */
@@ -811,7 +820,7 @@ const subtypes=t=>(t.split('—')[1]||'').trim().toLowerCase().split(/\s+/).filt
 // X can also score a given pool (X.pool: key → copies, with card data from X.meta first), skip keys (X.skip), keep cards the
 // bracket or colours rule out (X.all, for scoring a pasted deck as it stands), and set the EDHREC data, archetype and colour
 // identity directly (X.E, X.theme, X.ci). X.noRar leaves rarity out, so a pasted deck and a collection score alike.
-function candidates(cm,br,X={}){const f=X.pool||freeMap(),lm=X.pool?{}:leadMap(),pen=deckUse()=='cmd'?3:0,out=[],MM=X.meta||null;
+function candidates(cm,br,X={}){const f=X.pool||(X.borrow?ownedMap():freeMap()),lm=X.pool?{}:X.borrow?borrowFrom():leadMap(),pen=!X.borrow&&deckUse()=='cmd'?3:0,out=[],MM=X.meta||null;
  const sc=X.sk&&S.meta[X.sk]?.ok?S.meta[X.sk]:null,sk=sc?X.sk:'',IT=X.it||null,S2=sc?{tags:new Set(sc.tags||[]),types:tribesOf(sc),anti:antiTribesOf(sc),tfm:tapsForMana(sc),E:EDH[slugOf(sc.n)]||null}:null;
  // With an archetype chosen, your cards that suit it get a boost so they go in first.
  const tS=X.theme!==undefined?X.theme:edhTheme,th=tS?themesFor(cm).find(t=>t.slug==tS)||{v:tS.replace(/-/g,' '),slug:tS}:null,AR=th?archOf(th):null;const ci=X.ci!==undefined?X.ci:cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=X.E!==undefined?X.E:curEdh(cm);
@@ -904,9 +913,9 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}
  for(let i=0;i<chosenN;i++)src[neediest()]++;
  for(let i=0;i<nBasic;i++){const x=neediest();basics[BASIC[x]]++;src[x]++}
  if(!useBasics){const f=freeMap();let short=0;for(const b in basics){const have=f[b.toLowerCase()]||0;if(basics[b]>have){short+=basics[b]-have;basics[b]=have}}if(short)warns.push(`Short ${short} basic lands in your free collection.`)}
- const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=deckUse()=='cmd';if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
+ const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=!X.borrow&&deckUse()=='cmd';if(fromD.length&&X.borrow)warns.push(`${fromD.length} card${fromD.length==1?' comes':'s come'} from your other decks. Under From your other decks below, each one has a verdict: proxy it, buy another copy, or swap in a similar card you have free.`);else if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
- return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,combos:CB===undefined?undefined:findCombos([ck],[...pick.keys(),...nb.map(c=>c.k)]),theme:edhTheme,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
+ return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,combos:CB===undefined?undefined:findCombos([ck],[...pick.keys(),...nb.map(c=>c.k)]),theme:edhTheme,borrow:!!X.borrow,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
 // EDHREC's lists are the best guide to what actually works with a commander, so the build fetches them first when it can
 // (for the chosen archetype too); without them it falls back to reading the cards' text.
 async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
@@ -915,7 +924,7 @@ async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick
  if(LIVE&&!EDH[slugOf(cm.n)+(edhTheme?'/'+edhTheme:'')]){$('buildStat').textContent=`Checking EDHREC for ${cm.n}…`;try{await edhFetch(cm.n,edhTheme)}catch(x){}if($('cmd').value!=ck)return;if(EDH[slugOf(cm.n)]){renderEdh();renderCmdArch()}}
  const sc=secretK&&S.meta[secretK];if(sc&&LIVE&&!EDH[slugOf(sc.n)]){$('buildStat').textContent=`Checking EDHREC for ${sc.n}…`;try{await edhFetch(sc.n)}catch(x){}if($('cmd').value!=ck)return}
  const text=$('intent').value.trim();
- built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text});render();if($('refine'))$('refine').hidden=false;
+ built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text,borrow:$('borrow').checked});render();if($('refine'))$('refine').hidden=false;
  $('buildStat').textContent=`Pool: ${built.pool} free cards in ${built.cm.ci||'colourless'} identity.${sc?` Secret commander: ${sc.n}.`:''}${built.it?` Your plan: ${built.it.labels.join(', ')}.`:''}`}
 async function refine(){if(!built)return;const sample=await claudeP;if(!sample){toast('Claude refine is unavailable in this view');return}
  const {list}=candidates(built.cm,built.br);const pool=list.slice(0,450).concat(list.filter(c=>c.land).slice(0,80));const byName=new Map(pool.map(c=>[norm(c.m.n),c]));
@@ -1052,13 +1061,14 @@ function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckC
  <div class="play"><h3>How it plays</h3><p>${esc(playNote(b,X,chk))}</p></div>
  <details class="check"${nBad||nWarn?' open':''}><summary>Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}${!nBad&&!nWarn?'all good':''}</summary>
   <ul>${chk.map(x=>`<li class="ck-${x.l}"><span aria-hidden="true">${x.l=='ok'?'✓':x.l=='warn'?'!':'✗'}</span> ${esc(x.t)}</li>`).join('')}</ul><p class="stat">${comboNote()}</p></details>
+ <div id="bwBox" data-bwd="build">${bwInit(b)?bwHTML(b):''}</div>
  <div class="roles">${rolesHtml}</div>
  <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
  ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
  <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button><button class="ghost" id="bPodGo">Pod test</button><button class="ghost" id="bToUp">Upgrade this deck</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
  <div class="pod" id="bPod" style="margin-top:4px;border-top:0;padding-top:0">${b.pod?podMini(b.pod):''}</div><div class="stat" id="bPodStat" aria-live="polite"></div>
  <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
- ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
+ ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
 const listText=(b=built)=>{return['1 '+b.cm.n,...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n')};
 
 /* ---------- Scryfall link ---------- */
@@ -1494,7 +1504,7 @@ function standIns(cm,short,f,E,br,skip){const ci=cm.ci||'',ct=new Set(cm.tags||[
  const isLand=m=>/land/i.test(m?.t||'')&&!/creature/i.test(m?.t||'');
  const tyOf=m=>['Creature','Artifact','Enchantment','Instant','Sorcery','Planeswalker'].filter(t=>new RegExp(t,'i').test(m?.t||''));
  const pool=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.legal!==false&&k!=me&&!BASICS.has(k)&&!skip.has(k)&&sub(m.ci||'',ci)&&!(br<=2&&m.gc)&&!(br<=3&&/[EM]/.test(m.roles||''))})
-  .map(k=>{const m=S.meta[k];return{k,m,land:isLand(m),ty:tyOf(m),tribe:cty.some(t=>ofTribe(m,t)),cmdT:(m.tags||[]).filter(t=>ct.has(t)),e:E?.cards[k],pm:[...(m.pm||'')].filter(c=>ci.includes(c)).length}});
+  .map(k=>{const m=S.meta[k];return{k,m,land:isLand(m),ty:tyOf(m),tribe:cty.some(t=>ofTribe(m,t)),cmdT:(m.tags||[]).filter(t=>ct.has(t)),e:E?.cards[k],pm:isLand(m)?[...landRead(m).free].filter(c=>c=='*'||ci.includes(c)).length:0}});
  const RL={R:'ramp',D:'draw',X:'removal',W:'wipe',T:'tutor'};
  return short.map(([k,n])=>{const x=S.meta[k];if(!x?.ok)return{k,n,sub:null,why:'no card data for it yet'};
   const xl=isLand(x),xr=(x.roles||'').replace(/[EM]/g,''),xt=new Set(x.tags||[]),xty=tyOf(x),xc=cat({m:x,land:xl});let best=null,bs=1;
@@ -1505,7 +1515,7 @@ function standIns(cm,short,f,E,br,skip){const ci=cm.ci||'',ct=new Set(cm.tags||[
   if(!best)return{k,n,sub:null,why:xl?'a basic land will do':'nothing close enough in your collection'};
   used.add(best.p.k);const m=best.p.m;
   const why=[best.shareR.length?best.shareR.map(r=>RL[r]).join(' & '):cat(best.p).toLowerCase(),best.themes.slice(0,2).join(', '),best.p.tribe?'shares a creature type':'',best.p.e?Math.round(best.p.e.inc*100)+'% of EDHREC decks':'',xl?'':'MV '+(m.cmc||0)].filter(Boolean).join(' · ');
-  return{k,n,sub:best.p.k,why}})}
+  return{k,n,sub:best.p.k,why,sim:bs}})}
 // The stand-in version of EDHREC's average deck as a builder deck: the cards you have, the stand-ins, then basics to 100.
 function standDeck(){const m=S.meta[SH.k],lm=SH.lm||{},keys=[...SH.siHave.map(x=>x[0]),...SH.si.filter(r=>r.sub).map(r=>r.sub)];
  const forK={};for(const r of SH.si)if(r.sub)forK[r.sub]=r;const haveK=new Set(SH.siHave.map(x=>x[0]));
@@ -1526,7 +1536,7 @@ function withCuts(list,D,cnt){const pools={};for(const c of [...D.cards,...D.nb]
   else{const short=need[g]&&cnt(need[g][0])<need[g][1];for(const o of short?['Other spells','Creatures',g]:[g,'Other spells','Creatures']){cut=from(o);if(cut)break}}
   return{...u,cut}})}
 // Where to find a card: a commander borrowed from another deck, else its main ManaBox binder.
-const locOf=c=>c.from?`From your ${c.from.join(', ')} deck`:binderOf(c.k)||'Your collection';
+const locOf=c=>c.plan=='buy'?'To buy':c.plan=='proxy'?'To proxy':c.from?`From your ${c.from.join(', ')} deck`:binderOf(c.k)||'Your collection';
 const pullText=D=>{const g={};for(const c of [...D.cards,...D.nb]){const b=locOf(c);(g[b]=g[b]||[]).push(c.m.n)}
  const bas=Object.entries(D.basics).filter(([,q])=>q);
  return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n')+(bas.length?'\n\n// Basic lands\n'+bas.map(([n,q])=>q+' '+n).join('\n'):'')};
@@ -1623,7 +1633,7 @@ async function checkList(){const p=parseList($('ilist').value);const ks=Object.k
  for(const k of ks){const {n,q}=p[k];if(BASICS.has(k)){pull.push([k,n,q]);continue}
   const own=S.col[k]?.q||0,free=Math.max(0,own-(h[k]||0));const a=Math.min(q,free),b=Math.min(q-a,own-free);
   if(a)pull.push([k,n,a]);if(b)locked.push([k,n,b,where[k]||[]]);if(q-a-b>0)buy.push([k,n,q-a-b])}
- lastList={pull,locked,buy};renderList();$('check').disabled=false}
+ lastList={pull,locked,buy};LD=null;renderList();$('check').disabled=false}
 function renderList(){const L=lastList;if(!L)return;const sum=a=>a.reduce((x,i)=>x+i[2],0);
  const cost=L.buy.reduce((x,[k,,q])=>x+gbp(k)*q,0);
  const rows=(a,extra)=>a.map(i=>`<div><span>${i[2]}× ${ck(i[0],i[1])}</span><span class="c">${extra(i)}</span></div>`).join('')||'<div class="stat">None</div>';
@@ -1631,8 +1641,14 @@ function renderList(){const L=lastList;if(!L)return;const sum=a=>a.reduce((x,i)=
  <div class="row"><button class="ghost" id="lwish" ${L.buy.length?'':'disabled'}>Add ${sum(L.buy)} to wishlist</button><button class="ghost" id="lwish2" ${L.locked.length?'':'disabled'}>Wishlist locked cards too</button><button class="ghost" id="lcopy">Copy pull list</button></div>
  <h3 class="stat" style="margin:12px 0 0">Pull from your binder</h3><div class="lst">${rows(L.pull,i=>BASICS.has(i[0])?'basic':esc(S.meta[i[0]]?.t?.split('—')[0]||''))}</div>
  <h3 class="stat" style="margin:12px 0 0">Locked in another deck</h3><div class="lst">${rows(L.locked,i=>esc(i[3].join(', ')))}</div>
+ ${L.locked.length&&!LD?.bw?`<div class="row"><button class="ghost" id="lbw">Proxy, buy or swap? Check the ${sum(L.locked)} locked card${sum(L.locked)==1?'':'s'}</button></div>`:''}
+ <div id="lbwBox" data-bwd="list">${LD?.err?`<p class="warn">${esc(LD.err)}</p>`:LD?.bw?bwHTML(LD):''}</div>
+ ${L.proxy?.length?`<h3 class="stat" style="margin:12px 0 0">To proxy</h3><div class="lst">${rows(L.proxy,()=>'proxy')}</div>`:''}
+ ${L.changed&&LD?.cm?`<div class="row"><button class="ghost" id="lcopy2">Copy the changed decklist</button></div>`:''}
  <h3 class="stat" style="margin:12px 0 0">Need to buy</h3><div class="lst">${rows(L.buy,i=>gbp(i[0])?'£'+(gbp(i[0])*i[2]).toFixed(2):'')}</div>`;
  $('lwish').onclick=()=>addWish(L.buy);$('lwish2').onclick=()=>addWish(L.locked);
+ if($('lbw'))$('lbw').onclick=()=>{LD=listDeck();if(LD&&!LD.err&&!bwInit(LD))LD.err='None of the locked cards could be judged: they need card data first.';renderList();$('lbwBox')?.scrollIntoView({block:'nearest'})};
+ if($('lcopy2'))$('lcopy2').onclick=()=>copyText(listText(LD),'Changed decklist copied');
  $('lcopy').onclick=async()=>{try{await navigator.clipboard.writeText(L.pull.map(([,n,q])=>q+' '+n).join('\n'));toast('Pull list copied')}catch(e){toast('Copy blocked by this view')}}}
 
 /* ---------- wishlist ---------- */
@@ -1934,6 +1950,135 @@ function podMini({r,br}){const d=r.decks[0],p=d.pods[br],g=d.gold,pc=x=>x==null?
  ${nCol?`<p class="stat">${nCol} land${nCol==1?"":"s"} can't make a coloured mana by themselves: ${esc(nameList([...m.none,...m.filter,...m.restricted.map(x=>x.split(' (')[0])],6))}.</p>`:''}
  <p class="stat">For swaps from your collection and a comparison with them, use <b>Upgrade this deck</b>.</p>`}
 // Hand a list to the Upgrade tab and run it, so a built or ManaBox deck can be upgraded without copying and pasting.
+/* ---------- cards from your other decks: proxy, buy or swap ---------- */
+// For each card a deck takes from another of your decks: the most similar card you have free (stand-ins for spells; for
+// lands, the free land that makes the most of your colours, else a basic), how far apart the builder scores them, and,
+// once tested, how much each swap changes the win rate in the pod sim. The verdict: swap when the free card does much
+// the same job, otherwise keep the card and buy a copy if it's cheap enough or proxy it.
+const BW_L={swap:'Swap',buy:'Buy another copy',proxy:'Proxy it'};
+const bwMax=()=>{const v=S.opt?.buyMax;return v>=0?v:3};
+function bwShare(D){const ps=D.cards,np=ps.length||1,ct=tribesOf(D.cm),f=re=>ps.filter(c=>re.test(c.m.t||'')).length/np;
+ const s={artifact:f(/artifact/i),legendary:f(/legendary/i),creature:f(/creature/i),instsorc:f(/instant|sorcery/i),tribal:ps.filter(c=>/creature/i.test(c.m.t||'')&&ct.some(x=>isType(c.m,x))).length/np};s.ctrl=Math.min(1,s.artifact*4);return s}
+// Basics to stand in for borrowed lands: for each land, the colour it made that the deck is shortest of (most pips
+// for each land that makes it), counting the basics already handed out.
+function bwBasics(D){const ci=D.cm.ci||'',pip={},src={};
+ for(const c of ci){pip[c]=0;src[c]=(D.basics[BASIC[c]]||0)+D.nb.filter(l=>!l.from&&landMakes(l.m,c)).length}
+ for(const c of D.cards)for(const p of (c.m.mc||'').match(/[WUBRG]/g)||[])if(p in pip)pip[p]++;
+ return m=>{if(!ci)return'Wastes';const r=landRead(m),made=[...ci].filter(c=>r.free.has(c)),opts=made.length?made:[...ci];
+  const c=opts.sort((a,b)=>pip[b]/(src[b]+1)-pip[a]/(src[a]+1))[0];src[c]++;return BASIC[c]}}
+const landNote=(m,ci)=>{const r=landRead(m),cs=[...r.free].filter(c=>c=='*'||ci.includes(c));return(cs.includes('*')?'makes a colour of your choice':cs.length?'makes '+cs.join('/'):'a utility land')+(r.tap==1?', enters tapped':'')};
+// A free card counts as doing the same job when it shares the card's main job and is the same kind of card (a spell for
+// a spell, a creature for a creature); for ramp and card draw the kind doesn't matter, and a very close match always counts.
+const kindOf=m=>/instant|sorcery/i.test(m.t||'')?'spell':/creature/i.test(m.t||'')?'creature':/artifact/i.test(m.t||'')?'artifact':/enchantment/i.test(m.t||'')?'enchantment':'other';
+const bwClose=(a,b,sim)=>{if(!b||sim<4)return false;if(sim>=7)return true;const job=[...(a.roles||'')].find(x=>'RDXWT'.includes(x)),same=kindOf(a)==kindOf(b);
+ return job?(b.roles||'').includes(job)&&(same||'RD'.includes(job)):same};
+function bwRows(D){const all=[...D.cards,...D.nb],items=all.filter(c=>c.from&&!c.plan&&c.k!=D.secret);if(!items.length)return[];
+ const inDeck=new Set([D.ck,...all.map(c=>c.k)]),L=looseMap(),E=curEdh(D.cm),ci=D.cm.ci||'';
+ const {list}=candidates(D.cm,D.br,{borrow:true,theme:D.theme||'',sk:D.secret||''}),sc=new Map(list.map(c=>[c.k,c.s]));
+ const spells=items.filter(c=>!c.land),lands=items.filter(c=>c.land);
+ const si=standIns(D.cm,spells.map(c=>[c.k,c.m.n]),L,E,D.br,inDeck),used=new Set(si.map(r=>r.sub).filter(Boolean));
+ const rows=spells.map((c,i)=>{const r=si[i],s=sc.get(c.k)??0;return{k:c.k,c,sub:r.sub||null,subWhy:r.sub?r.why:'',sim:r.sim||0,close:bwClose(c.m,r.sub&&S.meta[r.sub],r.sim||0),gap:r.sub?s-(sc.get(r.sub)??0):99}});
+ const share=bwShare(D),tg=new Set(D.cm.tags||[]),lv=m=>landValue(m,ci,share,tg),bas=bwBasics(D),nc=ci.length;
+ for(const c of lands){const v=lv(c.m);let best=null,bv=ci?2.5:0;
+  for(const k in L){const m=S.meta[k];if(!m?.ok||inDeck.has(k)||used.has(k)||BASICS.has(k)||!/land/i.test(m.t||'')||/creature/i.test(m.t||'')||m.legal===false||!sub(m.ci||'',ci))continue;const x=lv(m);if(x>bv+.2){bv=x;best=k}}
+  if(best)used.add(best);
+  // on the land scale one more colour is 2.5; read as builder points a colour is worth 3, and more in 3+ colour decks
+  rows.push({k:c.k,c,land:true,sub:best,basic:best?null:bas(c.m),subWhy:best?landNote(S.meta[best],ci):'',makes:landNote(c.m,ci),sim:9,close:true,gap:(v-bv)*1.2*(nc>=3?1.4:1)})}
+ return rows}
+const bwAlt=r=>r.sub?S.meta[r.sub].n:r.basic?'a basic '+r.basic:'';
+const pts=x=>(Math.abs(x)*100).toFixed(1)+' points';
+// Verdict order: a clear pod-test result; no free card close enough; a Game Changer with no Game Changer to replace it;
+// a clear gap in the builder's scores (with EDHREC data, that includes how many players run each); a card that sells
+// for far more than the free one, which in Commander usually means it does the job far better; then swap.
+// The pod test only counts when the gap is 2.5 times its margin of error, because many cards are tested at once.
+const bwClear=pd=>Math.abs(pd.d)>=.01&&Math.abs(pd.d)>=2.5*(pd.se||0);
+function bwVerdict(r,T){const p=gbp(r.k),alt=bwAlt(r),sm=r.sub?S.meta[r.sub]:null,ps=r.sub?gbp(r.sub):0,L=!!r.land;
+ const keep=why=>({v:p&&p<=T?'buy':'proxy',why:why+(p?'':' (no price on file, so buy it if it\'s cheap)')});
+ const pd=r.pod;
+ if(pd){const g=-pd.d,se=pd.se||0;
+  if(g>0&&bwClear(pd))return keep(`in the pod test the deck wins ${pts(g)} more often with it than with ${alt}`);
+  if(g<0&&bwClear(pd))return{v:'swap',why:`in the pod test the deck wins ${pts(g)} more often with ${alt}`}}
+ if(!alt)return keep('nothing similar is free in your collection');
+ if(!L&&!r.close)return keep(`the closest free card, ${alt}, doesn't really do the same job`);
+ if(r.c.m.gc&&!sm?.gc)return keep(`a Game Changer, and nothing free comes close`);
+ if(r.gap>=3)return keep(L?`${r.makes}: far better fixing than ${alt}`:`clearly stronger in this deck than ${alt}`);
+ if(!L&&p>=4&&p>=4*Math.max(ps,.25))return keep(`it sells for £${p.toFixed(2)} against ${ps?'£'+ps.toFixed(2):'pennies'} for ${alt}, which usually means it does the job far better`);
+ if(r.gap>=1.5&&p&&p<=T)return keep(L?`${r.makes}: better fixing than ${alt}, and cheap`:`a step up on ${alt}, and cheap`);
+ return{v:'swap',why:L?`${alt} does nearly as well here`:`${alt} does much the same job`}}
+const bwRow=(x,B)=>{const r=x.r,c=r.c,p=gbp(r.k),cur=B.ch[r.k]||x.v,alt=bwAlt(r);
+ const opt=(v,l)=>`<option value="${v}"${cur==v?' selected':''}>${esc(l)}${x.v==v?' (suggested)':''}</option>`;
+ const pd=r.pod?`Pod test: win rate ${r.pod.d>0?'+':r.pod.d<0?'−':'±'}${pts(r.pod.d)} with the swap (give or take ${pts(r.pod.se)})${bwClear(r.pod)?'':', too close to call'}`:'';
+ return`<div class="up"><div>${ck(r.k,c.m.n)}${p?` <span class="pct price">£${p.toFixed(2)}</span>`:''}<div class="sub">In your ${esc(c.from.join(', '))} deck${alt?` · most similar free: ${r.sub?ck(r.sub,alt):esc(alt)}${r.subWhy?' ('+esc(r.subWhy)+')':''}`:''}</div>
+ <div class="vd"><b>${x.v=='swap'?'Swap for '+esc(alt):BW_L[x.v]}</b>: ${esc(x.why)}${pd?`<div class="stat">${esc(pd)}</div>`:''}</div>
+ <select data-bw="${esc(r.k)}" aria-label="What to do about ${esc(c.m.n)}">${alt?opt('swap','Swap for '+alt):''}${opt('buy','Buy another copy'+(p?' (£'+p.toFixed(2)+')':''))}${opt('proxy','Proxy it')}</select></div></div>`};
+// Start the advice for a deck the first time it's drawn; true when there's anything to show.
+function bwInit(D){if(!D)return false;if(!D.bw){const rows=bwRows(D),T=bwMax(),o={swap:0,buy:1,proxy:2};if(!rows.length)return false;
+  rows.sort((a,b)=>o[bwVerdict(a,T).v]-o[bwVerdict(b,T).v]);D.bw={rows,ch:{}}}return !!(D.bw.rows.length||D.bw.done)}
+// The verdict rows and the tally above them: redrawn on their own when a choice or the price limit changes, so the
+// box's own controls (the price box being left, the button being tapped) stay put.
+function bwParts(D){const B=D.bw,T=bwMax(),V=B.rows.map(r=>({r,...bwVerdict(r,T)})),pick=x=>B.ch[x.r.k]||x.v;
+ const by=v=>V.filter(x=>pick(x)==v),cost=by('buy').reduce((a,x)=>a+gbp(x.r.k),0);
+ return{sum:'Your choices: '+[['swap','swap'],['buy','buy'],['proxy','proxy']].map(([v,l])=>by(v).length?`${l} ${by(v).length}${v=='buy'&&cost?` (£${cost.toFixed(2)})`:''}`:'').filter(Boolean).join(' · '),rows:V.map(x=>bwRow(x,B)).join('')}}
+function bwHTML(D){const B=D.bw;if(!B)return'';const T=bwMax();let h='<div class="bw"><h3>From your other decks</h3>';
+ if(B.rows.length){const n=B.rows.length,P=bwParts(D);
+  h+=`<p class="hint">${n==1?'One card in this deck is':n+' cards in this deck are'} in another of your decks. Rather than pulling ${n==1?'it':'them'}, here's whether to proxy, buy another copy or swap in the most similar card you have free.${D.list?` Judged for ${esc(D.cm.n)} at Bracket ${D.br}, the bracket set on the Build tab.`:''}</p>
+  <label class="bwT">Buy copies costing up to £<input data-bwmax type="number" min="0" step="0.5" value="${T}" inputmode="decimal"></label><p class="stat" style="margin-top:0">Dearer cards are marked to proxy.</p>
+  <p class="stat" data-bwsum>${P.sum}</p>
+  <div class="ups" data-bwrows>${P.rows}</div>
+  <div class="row"><button data-bwa="apply">Use these choices</button><button class="ghost" data-bwa="test">${B.pod?'Test again':'Test in pods'}</button></div>
+  <div class="stat" data-bwstat aria-live="polite">${B.podNote||'<b>Test in pods</b> plays the deck with each card and with its swap, in the same shuffled games, to see which wins more.'}</div>`}
+ const d=B.done;if(d){const cost=d.buy.reduce((a,[k])=>a+gbp(k),0),line=(l,a)=>a.length?`<div><b>${l}:</b> ${a.map(esc).join(', ')}</div>`:'';
+  h+=`<div class="stat" style="margin-top:6px">${line('Swapped in',d.swap.map(x=>`${x[3]} for ${x[1]}`))}${line('To buy'+(cost?` (£${cost.toFixed(2)})`:''),d.buy.map(x=>x[1]))}${line('To proxy',d.proxy.map(x=>x[1]))}</div>
+  <div class="row">${d.buy.length?`<button class="ghost" data-bwa="wish">Add ${d.buy.length} to wishlist</button>`:''}${d.proxy.length?`<button class="ghost" data-bwa="proxy">Copy proxy list</button>`:''}</div>`}
+ return h+'</div>'}
+function bwApply(D){const B=D.bw,T=bwMax(),done=B.done||{swap:[],buy:[],proxy:[]};
+ for(const r of B.rows){const v=B.ch[r.k]||bwVerdict(r,T).v,c=r.c;
+  if(v=='swap'&&(r.sub||r.basic)){const grp=c.land?D.nb:D.cards,i=grp.indexOf(c);if(i<0)continue;
+   if(r.sub)grp[i]={k:r.sub,m:S.meta[r.sub],s:0,land:c.land,from:null,arch:false,why:capF(`stands in for ${c.m.n} (in your ${c.from.join(', ')} deck)`+(r.subWhy?': '+r.subWhy:''))};
+   else{grp.splice(i,1);D.basics[r.basic]=(D.basics[r.basic]||0)+1}
+   done.swap.push([c.k,c.m.n,r.sub||BASICS_K(r.basic),r.sub?S.meta[r.sub].n:r.basic])}
+  else{c.plan=v=='swap'?'proxy':v;done[c.plan].push([r.k,c.m.n,1])}}
+ Object.assign(B,{rows:[],ch:{},pod:null,podNote:'',done});D.pod=null;
+ if(D.combos!==undefined&&typeof CB!='undefined'&&CB)D.combos=findCombos([D.ck],[...D.cards,...D.nb].map(c=>c.k))}
+const BASICS_K=n=>norm(n);
+// Pod test: the deck as it is, with every swap, and with each swap on its own, all in the same shuffled games.
+function bwTest(D,show){const B=D.bw;if(!B?.rows.length)return;const br=Math.min(4,Math.max(2,D.br)),base=[...D.cards,...D.nb];
+ const deckOf=(name,sw)=>{const ms=[],bas={...D.basics};for(const c of base){const r=sw.get(c);if(!r)ms.push(c.m);else if(r.sub)ms.push(S.meta[r.sub]);else bas[r.basic]=(bas[r.basic]||0)+1}
+  return{name,cmds:[podMeta(D.cm)],cards:ms.filter(m=>m?.ok).map(m=>({m:podMeta(m),q:1})).concat(Object.entries(bas).filter(([,q])=>q).map(([n,q])=>({m:{n},q})))}};
+ const alts=B.rows.filter(r=>r.sub||r.basic).slice(0,14);if(!alts.length){toast('Nothing to swap in, so nothing to test');return}
+ const decks=[deckOf('As it is',new Map()),deckOf('Every swap',new Map(alts.map(r=>[r.c,r]))),...alts.map(r=>deckOf(r.c.m.n,new Map([[r.c,r]])))];
+ const games=decks.length>8?600:1000,stat=()=>document.querySelector(`[data-bwd="${show.which}"] [data-bwstat]`);
+ const st=stat();if(st)st.innerHTML='<div class="bar"><i style="width:0%"></i></div><span>Shuffling up…</span>';
+ podExec({cmd:'run',decks,brackets:[br],games,gold:0,seed:7},{
+  prog:(d,t)=>{const el=stat();if(!el)return;const i=el.querySelector('.bar i'),s=el.querySelector('span');if(i)i.style.width=Math.round(100*d/t)+'%';if(s)s.textContent=`Game ${d.toLocaleString()} of ${t.toLocaleString()}…`},
+  done:res=>{if(D.bw!==B)return;alts.forEach((r,i)=>r.pod=res.deltas[i+2][br]);const a=res.deltas[1][br],w0=res.decks[0].pods[br].win,w1=res.decks[1].pods[br].win;
+   B.pod=1;B.podNote=`Pod test against Bracket ${br} decks, ${games} games each: ${Math.round(w0*100)}% wins as it is, ${Math.round(w1*100)}% with every swap (${a.d>=0?'+':'−'}${pts(a.d)}, give or take ${pts(a.se)}). Each card's own result is under its verdict.`;show.redraw()},
+  fail:e=>{const el=stat();if(el)el.textContent='The pod test stopped: '+e}})}
+// Where each deck's advice lives: the built deck on the Build tab, or a pasted list under Pull a list.
+let LD=null;
+const BWD={build:{get:()=>built,redraw:()=>{const el=$('bwBox');if(el)el.innerHTML=bwHTML(built)}},
+ list:{get:()=>LD,redraw:()=>{const el=$('lbwBox');if(el)el.innerHTML=bwHTML(LD)}}};
+for(const [w,o] of Object.entries(BWD)){o.which=w;o.parts=()=>{const D=o.get(),box=document.querySelector(`[data-bwd="${w}"]`);if(!D?.bw||!box)return;const P=bwParts(D),a=box.querySelector('[data-bwsum]'),b=box.querySelector('[data-bwrows]');if(a)a.innerHTML=P.sum;if(b)b.innerHTML=P.rows}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-bwa]');if(!a)return;const box=a.closest('[data-bwd]'),W=BWD[box?.dataset.bwd],D=W?.get();if(!D?.bw)return;
+ const act=a.dataset.bwa;
+ if(act=='test')bwTest(D,W);
+ else if(act=='apply'){bwApply(D);if(W.which=='build'){render();$('bwBox')?.scrollIntoView({block:'nearest'})}else{listAfterBw(D);W.redraw()}toast('Choices applied')}
+ else if(act=='wish')addWish(D.bw.done.buy);
+ else if(act=='proxy')copyText(D.bw.done.proxy.map(x=>'1 '+x[1]).join('\n'),'Proxy list copied')});
+document.addEventListener('change',e=>{const box=e.target.closest('[data-bwd]');if(!box)return;const W=BWD[box.dataset.bwd],D=W?.get();if(!D?.bw)return;
+ if(e.target.dataset.bw!==undefined){D.bw.ch[e.target.dataset.bw]=e.target.value;W.parts()}
+ else if(e.target.hasAttribute('data-bwmax')){const v=parseFloat(e.target.value);if(!(v>=0))return;S.opt=S.opt||{};S.opt.buyMax=Math.round(v*100)/100;save();D.bw.ch={};W.parts()}});
+// A pasted list as a deck, so its locked cards can be judged: the commander is worked out from the list itself.
+function listDeck(){const L=lastList;if(!L)return null;const p=parseList($('ilist').value),ks=Object.keys(p).filter(k=>S.meta[k]?.ok);
+ const cs=guessCmds({name:'',cards:Object.fromEntries(ks.map(k=>[k,p[k].q]))});if(!cs.length)return{err:'Add the commander to the list (under a Commander heading, or as the first card) so the cards can be judged for it.'};
+ const ck=cs[0],lk=new Map(L.locked.map(i=>[i[0],i[3]])),cards=[],nb=[],basics={};
+ for(const k of ks){if(k==ck)continue;const m=S.meta[k];if(BASICS.has(k)){basics[m.n]=p[k].q;continue}const land=/land/i.test(m.t||'')&&!/creature/i.test(m.t||'');
+  (land?nb:cards).push({k,m,s:0,land,from:lk.has(k)?(lk.get(k).length?lk.get(k):['other']):null,arch:false})}
+ return{cm:S.meta[ck],ck,br:+$('bracket').value,cards,nb,basics,combos:undefined,theme:'',list:true}}
+// After choices on a pasted list: swaps move to the pull list, the rest to buy or proxy, and the list can be copied as changed.
+function listAfterBw(D){const L=lastList,d=D.bw.done;if(!L||!d)return;const drop=new Set([...d.swap,...d.buy,...d.proxy].map(x=>x[0]));
+ L.locked=L.locked.filter(i=>!drop.has(i[0]));for(const x of d.swap)L.pull.push([x[2],x[3],1]);
+ for(const x of d.buy)if(!L.buy.some(i=>i[0]==x[0]))L.buy.push([x[0],x[1],1]);L.proxy=d.proxy.map(x=>[x[0],x[1],1]);L.changed=1;renderList()}
 function toUpgrade(text,br){$('uList').value=text;if(br)$('uBr').value=String(br);S.opt=S.opt||{};S.opt.up={...(S.opt.up||{}),list:text,...(br?{br:+br}:{})};save();goTab('upgrade');scrollTo(0,0);upRead()}
 function podRun(){if(!UP?.R)return;const R=UP.R,{decks,sig,gaps}=podDecks(),bv=$('uPodBr').value,brackets=bv=='all'?[2,3,4]:[+bv],games=+$('uPodN').value;
  if(!decks[0].cmds.length){toast('Pick the deck’s commander first');return}
@@ -2116,6 +2261,7 @@ const reveal=el=>{const t=tabOf(el);if(t&&t!=TAB)return showIn(el);const r=el.ge
 $('edhLoad').addEventListener('click',()=>setTimeout(()=>{if(!$('edhPanel').hidden)reveal($('edhPanel'))},50));
 $('lands').addEventListener('input',e=>{$('lv').textContent=e.target.value});
 $('build').addEventListener('click',async()=>{await build();if(built)reveal($('out'))});
+$('borrow').checked=!!S.opt?.borrow;$('borrow').addEventListener('change',e=>{S.opt=S.opt||{};S.opt.borrow=e.target.checked;save()});
 $('secret').addEventListener('change',e=>{secretK=e.target.value;S.opt=S.opt||{};(S.opt.secrets=S.opt.secrets||{})[$('cmd').value]=secretK;save();if(built&&built.ck==$('cmd').value)build()});
 let intT=0;$('intent').addEventListener('input',()=>{showIntent();clearTimeout(intT);intT=setTimeout(()=>{S.opt=S.opt||{};(S.opt.intents=S.opt.intents||{})[$('cmd').value]=$('intent').value.trim();save()},600)});
 $('intent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}});
