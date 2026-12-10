@@ -834,6 +834,34 @@ function candidates(cm,br,X={}){const f=X.pool||freeMap(),lm=X.pool?{}:leadMap()
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
   out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
+/* ---------- reading lands ---------- */
+// How a land really makes mana, from its text: colours it makes for any spell, colours only through a filter ({1},{T}: any
+// colour), colours limited to some spells ("Spend this mana only to cast an artifact spell"), and whether it enters tapped.
+// Scryfall's produced-mana list counts all of those the same, which made restricted and filter lands look like perfect fixers.
+const LRD=new WeakMap();
+function landRead(m){let r=LRD.get(m);if(r)return r;r={free:new Set(),filt:new Set(),restr:[],tap:0};
+ const o=String(m.o||'').toLowerCase().replace(/"[^"]*"/g,'');
+ for(const line of o.split('\n')){const re=/([^.:()]*?):\s*add ([^.]*)\./g;let x;
+  while((x=re.exec(line))){const cost=x[1],eff=x[2];if(!/\{t\}/.test(cost)||/sacrifice (a|an|another) /.test(cost))continue;
+   let cols=/among|exiled cards/.test(eff)?'':/any colou?r|commander.s colou?r identity|any type that a land/.test(eff)?'WUBRG':'';
+   if(/chosen colou?r/.test(eff))cols+='*';cols+=(eff.match(/\{[wubrg]\}/g)||[]).map(t=>t[1].toUpperCase()).join('');if(!cols)continue;
+   const sp=line.match(/spend this mana only (?:to cast|on|for) ([^.]*)/);
+   if(!sp&&/activate only if you control an artifact/.test(line))r.restr.push({cols,kind:'ctrl'});else if(sp)r.restr.push({cols,kind:/artifact/.test(sp[1])?'artifact':/legendary/.test(sp[1])?'legendary':/instant|sorcery/.test(sp[1])?'instsorc':/chosen type/.test(sp[1])?'tribal':/creature/.test(sp[1])?'creature':'other'});
+   else for(const c of cols)(/\{(\d|[wubrgc](\/[wubrgp])?)\}/.test(cost)?r.filt:r.free).add(c)}}
+ if(/search your library for/.test(o)&&/sacrifice/.test(o)){const b=Object.entries({plains:'W',island:'U',swamp:'B',mountain:'R',forest:'G'}).filter(([n])=>new RegExp('\\b'+n+'\\b').test(o)).map(([,c])=>c).join('');for(const c of (b||'WUBRG'))r.free.add(c)}
+ if(!/:\s*add\b/.test(o))for(const c of (m.pm||''))if('WUBRG'.includes(c))r.free.add(c);
+ if(/enters (the battlefield )?tapped|onto the battlefield tapped/.test(o))r.tap=/unless|if you don.t|you may pay|if you control/.test(o)?.5:1;
+ LRD.set(m,r);return r}
+// A land that makes none of the deck's colours for ordinary spells (filters and restricted colours don't count).
+const landMakes=(m,L)=>{const r=landRead(m);return r.free.has(L)||r.free.has('*')||r.restr.some(x=>x.kind=='ctrl'&&x.cols.includes(L))};
+const landDead=(m,ci)=>!!ci&&!/creature/i.test(m.t||'')&&(r=>![...r.free].some(c=>c=='*'||ci.includes(c))&&!r.restr.some(x=>x.kind=='ctrl'))(landRead(m));
+// What a land is worth in this deck, on the same scale as a basic (2.5): colours it makes for every spell count in full,
+// filter colours a little, restricted colours by how much of the deck can use them; tapped lands lose a little, and
+// abilities that match the commander's themes add a little.
+function landValue(m,ci,share,tg=new Set()){const r=landRead(m),nc=ci.length,inCi=c=>c=='*'?nc>0:ci.includes(c);const on=(m.tags||[]).filter(t=>tg.has(t)).length*.4;if(!nc)return on;
+ const free=[...r.free].filter(inCi).length,filt=[...r.filt].filter(c=>ci.includes(c)).length;
+ let restr=0;for(const x of r.restr)restr=Math.max(restr,[...x.cols].filter(c=>ci.includes(c)).length*(share[x.kind]||0));
+ return 2.5*Math.min(nc,free+Math.min(.8,.15*filt)+.6*restr)-1.1*r.tap+on}
 function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}=candidates(cm,br,X);const ci=cm.ci||'';
  const pick=new Map();let gc=0;
  const take=(fn,n)=>{for(const c of list){if(n<=0)break;if(pick.has(c.k)||c.land||!fn(c))continue;if(c.m.gc){if(gc>=gcCap)continue;gc++}pick.set(c.k,c);n--}};
@@ -852,17 +880,29 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}
  const warns=[];if(X.sk&&S.meta[X.sk]&&!pick.has(X.sk))warns.push(`Your secret commander, ${S.meta[X.sk].n}, isn't free in your collection, so it's not in this list. Buy or proxy a copy and swap it in.`);
  if(pick.size<slots){warns.push(`Only ${pick.size} free non-land cards fit this commander — added extra lands to reach 100.`);L=99-pick.size}
  // lands
- const lands=list.filter(c=>c.land).map(c=>({...c,ls:[...(c.m.pm||'')].filter(x=>ci.includes(x)).length*2+((c.m.pm||'').length>=2?1:0)+(c.m.tags||[]).length*.5})).filter(c=>c.ls>0||ci=='').sort((a,b)=>b.ls-a.ls);
- const nbCap=useBasics?Math.max(0,L-(ci.length<=1?14:10)):L;
- let nb=lands.slice(0,Math.min(nbCap,lands.length));
+ // Each non-basic is valued for the colours it makes for these spells (landValue); with basics on hand one only goes in if it
+ // beats a basic, or EDHREC's players run it (utility lands). Restricted colours count by how much of the deck can use them.
+ const picked=[...pick.values()],np=picked.length||1,ctyp=tribesOf(cm),EL=X.E!==undefined?X.E:curEdh(cm);
+ const share={artifact:picked.filter(c=>/artifact/i.test(c.m.t||'')).length/np,legendary:picked.filter(c=>/legendary/i.test(c.m.t||'')).length/np,
+  creature:picked.filter(c=>/creature/i.test(c.m.t||'')).length/np,instsorc:picked.filter(c=>/instant|sorcery/i.test(c.m.t||'')).length/np,
+  tribal:picked.filter(c=>/creature/i.test(c.m.t||'')&&ctyp.some(x=>isType(c.m,x))).length/np};
+ share.ctrl=Math.min(1,share.artifact*4);
+ const lands=list.filter(c=>c.land).map(c=>({...c,ls:landValue(c.m,ci,share,new Set(cm.tags||[]))+(EL?.cards[c.k]?.inc||0)*4})).filter(c=>c.ls>0||ci=='').sort((a,b)=>b.ls-a.ls);
+ const nbCap=useBasics?Math.max(0,L-(ci.length<=1?14:10)):L,basicV=ci?2.7:0;
+ let nb=(useBasics?lands.filter(c=>c.ls>basicV||(EL?.cards[c.k]?.inc||0)>=.3):lands).slice(0,nbCap);
  if(CB&&br<=3)for(let g=0;g<8;g++){const ks=new Set(nb.map(l=>l.k)),c=(findCombos([ck],[...pick.keys(),...ks])||[]).find(c=>comboBad(c,br)&&c.keys.some(k=>ks.has(k)));if(!c)break;
   const gone=nb.find(l=>c.keys.includes(l.k));nb=nb.filter(l=>l!==gone);avoid.push({n:gone.m.n,c})}
  if(avoid.length)warns.push(`Left out ${nameList(avoid.map(a=>a.n),5)} to keep out two-card combos bracket ${br} doesn't allow: ${[...new Set(avoid.map(a=>`${a.c.names.join(' + ')} (${comboRule(a.c,br).what})`))].slice(0,3).join('; ')}.`);
  let nBasic=L-nb.length;
  const pips={};for(const x of (ci||'C'))pips[x]=0;for(const c of pick.values())for(const p of (c.m.mc||'').match(/[WUBRG]/g)||[])if(p in pips)pips[p]++;
  let tot=Object.values(pips).reduce((a,b)=>a+b,0);if(!tot){for(const x in pips)pips[x]=1;tot=Object.keys(pips).length}
- const basics={};let left=nBasic;const keys=Object.keys(pips);
- keys.forEach((x,i)=>{const q=i==keys.length-1?left:Math.round(nBasic*pips[x]/tot);basics[BASIC[x]]=Math.max(0,Math.min(q,left));left-=basics[BASIC[x]]});
+ // Basics go where your colours are shortest: each colour wants sources in line with its share of the pips, and the
+ // non-basics already chosen count towards it (any-colour lands for every colour, a chosen-colour land for the neediest).
+ const basics={},keys=Object.keys(pips),src={};for(const x of keys){src[x]=0;basics[BASIC[x]]=0}
+ let chosenN=0;for(const l of nb){const r=landRead(l.m);for(const c of r.free)if(c in src)src[c]++;if(r.free.has('*'))chosenN++}
+ const need=x=>L*pips[x]/tot-src[x],neediest=()=>keys.reduce((a,b)=>need(b)>need(a)?b:a);
+ for(let i=0;i<chosenN;i++)src[neediest()]++;
+ for(let i=0;i<nBasic;i++){const x=neediest();basics[BASIC[x]]++;src[x]++}
  if(!useBasics){const f=freeMap();let short=0;for(const b in basics){const have=f[b.toLowerCase()]||0;if(basics[b]>have){short+=basics[b]-have;basics[b]=have}}if(short)warns.push(`Short ${short} basic lands in your free collection.`)}
  const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=deckUse()=='cmd';if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
@@ -910,7 +950,7 @@ function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSu
  document.body.classList.toggle('nocol',!n);$('nextSteps').hidden=!n;
  const du=deckUse(),on=du=='cmd';for(const r of document.querySelectorAll('input[name=deckUse]'))r.checked=r.value==du;$('deckUseHint').textContent=DUH[du];
  $('decks').innerHTML=S.decks.map((d,i)=>{const cs=Object.keys(d.cards).filter(k=>S.meta[k]?.ok&&S.meta[k].cmd).sort((a,b)=>S.meta[a].n.localeCompare(S.meta[b].n)),cur=d.cmds||[];
-  return`<li><span>${esc(d.name)} <span class="stat">${Object.values(d.cards).reduce((a,b)=>a+b,0)} cards</span>${cs.length?`<span class="dcmd"><select data-dc="${i}" aria-label="Commander of ${esc(d.name)}"><option value="">No commander set</option>${cs.map(k=>`<option value="${esc(k)}"${cur[0]==k?' selected':''}>${esc(S.meta[k].n)}</option>`).join('')}</select>${cur[1]&&S.meta[cur[1]]?` <span class="stat">+ ${esc(S.meta[cur[1]].n)}</span>`:''}${cur.length&&on?' <span class="stat">· free to use</span>':''}</span>`:`<span class="dcmd stat">${Object.keys(d.cards).some(k=>!S.meta[k]&&!BASICS.has(k))?'Commander shows once card data is looked up':'No commander found in this deck'}</span>`}</span></li>`}).join('')||'<li class="stat">No decks yet. Import your ManaBox CSV and its decks appear here.</li>';
+  return`<li><span>${esc(d.name)} <span class="stat">${Object.values(d.cards).reduce((a,b)=>a+b,0)} cards</span>${cs.length?`<span class="dcmd"><select data-dc="${i}" aria-label="Commander of ${esc(d.name)}"><option value="">No commander set</option>${cs.map(k=>`<option value="${esc(k)}"${cur[0]==k?' selected':''}>${esc(S.meta[k].n)}</option>`).join('')}</select>${cur[1]&&S.meta[cur[1]]?` <span class="stat">+ ${esc(S.meta[cur[1]].n)}</span>`:''}${cur.length&&on?' <span class="stat">· free to use</span>':''}${cur.length?` <button class="ghost" data-dup="${i}">Upgrade</button>`:''}</span>`:`<span class="dcmd stat">${Object.keys(d.cards).some(k=>!S.meta[k]&&!BASICS.has(k))?'Commander shows once card data is looked up':'No commander found in this deck'}</span>`}</span></li>`}).join('')||'<li class="stat">No decks yet. Import your ManaBox CSV and its decks appear here.</li>';
  renderMeta();renderCmds();renderCmdArch();renderSecret();renderFinder()}
 function renderCmds(){const f=freeMap(),lm=leadMap(),q=norm($('cq').value),cur=$('cmd').value;
  const list=Object.keys(f).map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(!q||k.includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n));
@@ -953,6 +993,7 @@ function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics
  dup.length?add('bad','Duplicates (only basic lands can repeat): '+nameList(dup)):add('ok','Singleton');
  const off=all.filter(c=>!sub(c.m.ci||'',b.cm.ci||''));const cn=ci?(capF(groupName(ci))||ci.split('').map(L=>COLS[L][0].toLowerCase()).join('/')):'colourless';
  off.length?add('bad',`Outside ${b.cm.n.split(',')[0]}'s colours: `+nameList(off.map(c=>c.m.n))):add('ok',`Every card fits ${cn} colour identity`);
+ if(ci){const dead=(b.nb||[]).filter(c=>landDead(c.m,b.cm.ci||''));dead.length>=3?add('warn',`${dead.length} lands can't make your colours on their own (colourless, filter or restricted mana): ${nameList(dead.map(c=>c.m.n))}`):add('ok',dead.length?`${dead.length} utility land${dead.length==1?'':'s'} that ${dead.length==1?"doesn't":"don't"} make your colours; the rest do`:'Every land makes your colours')}
  const ban=all.filter(c=>c.m.legal===false);ban.length?add('bad','Banned in Commander: '+nameList(ban.map(c=>c.m.n))):add('ok','No banned cards');
  const gc=all.filter(c=>c.m.gc).map(c=>c.m.n),cap=b.br<=2?0:b.br==3?3:Infinity;
  gc.length>cap?add('bad',`Bracket ${b.br} allows ${cap?'up to '+cap:'no'} Game Changers; this has ${gc.length}: ${nameList(gc)}`):add('ok',`Bracket ${b.br}: ${gc.length} Game Changer${gc.length==1?'':'s'}${cap<Infinity?(cap?` (limit ${cap})`:' (none allowed)'):''}${gc.length?' — '+nameList(gc,3):''}`);
@@ -972,7 +1013,7 @@ function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics
  const cheap=sp.filter(c=>(c.m.cmc||0)<=2).length,top=sp.filter(c=>(c.m.cmc||0)>=6).length;
  cheap<10?add('warn',`Only ${cheap} plays at 2 mana or less, so opening turns may be slow`):add('ok',`${cheap} plays at 2 mana or less`);
  if(top>8)add('warn',`${top} cards at 6 mana or more: expect clunky hands`);
- if(ci.length>=2){const src={};for(const L of ci)src[L]=b.nb.filter(c=>(c.m.pm||'').includes(L)).length+(b.basics[BASIC[L]]||0);const need=ci.length>=3?9:12,weak=ci.split('').filter(L=>src[L]<need);
+ if(ci.length>=2){const src={};for(const L of ci)src[L]=b.nb.filter(c=>landMakes(c.m,L)).length+(b.basics[BASIC[L]]||0);const need=ci.length>=3?9:12,weak=ci.split('').filter(L=>src[L]<need);
   weak.length?add('warn',`Few ${weak.map(L=>COLS[L][0].toLowerCase()).join(' and ')} sources (${weak.map(L=>src[L]).join(', ')} land${weak.length==1&&src[weak[0]]==1?'':'s'}): aim for ${need}+ each`):add('ok','Colour sources: '+ci.split('').map(L=>`${L} ${src[L]}`).join(' · '))}
  for(const [l,r,t,min] of [['ramp','R',10,8],['card draw','D',10,8],['removal','X',8,6],['board wipes','W',2,1]]){const n=sp.filter(c=>(c.m.roles||'').includes(r)).length;if(n<min)add('warn',`Light on ${l}: ${n} (aim for ${t})`)}
  return out}
@@ -1014,7 +1055,8 @@ function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckC
  <div class="roles">${rolesHtml}</div>
  <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
  ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
- <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
+ <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button><button class="ghost" id="bPodGo">Pod test</button><button class="ghost" id="bToUp">Upgrade this deck</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
+ <div class="pod" id="bPod" style="margin-top:4px;border-top:0;padding-top:0">${b.pod?podMini(b.pod):''}</div><div class="stat" id="bPodStat" aria-live="polite"></div>
  <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
  ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
 const listText=(b=built)=>{return['1 '+b.cm.n,...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n')};
@@ -1866,22 +1908,43 @@ function podPanel(b){const o=S.opt?.pod||{},br=o.br||String(Math.min(4,Math.max(
  <div><label for="uPodN">Games</label><select id="uPodN">${opt(300,'Quick (300 each)',n==300)}${opt(600,'Standard (600 each)',n==600)}${opt(2000,'Thorough (2,000 each)',n==2000)}</select></div></div>
  <div class="row"><button id="uPodGo">Run pod test</button></div><div class="stat" id="uPodStat" aria-live="polite"></div><div id="uPodOut"></div></div>`}
 let podW=null,podId=0,podBusy=false;
+// Runs podsim.js in a worker (or on the page if workers are blocked). Only one run at a time: a new one replaces the old.
+function podExec(msg,{prog,done,fail}){const id=msg.id=++podId;if(podBusy&&podW){podW.terminate();podW=null}podBusy=true;
+ const ok=r=>{if(id!=podId)return;podBusy=false;done(r)},bad=e=>{if(id!=podId)return;podBusy=false;fail(e)},pr=(d,t)=>{if(id==podId)prog(d,t)};
+ const onPage=()=>{const go=()=>setTimeout(()=>{try{ok(window.PodSim.run(msg,pr))}catch(x){bad(x.message)}},30);
+  if(window.PodSim)go();else{const sc=document.createElement('script');sc.src='podsim.js';sc.onload=go;sc.onerror=()=>bad('podsim.js could not be loaded');document.head.appendChild(sc)}};
+ try{if(!podW){podW=new Worker('podsim.js');podW.onmessage=e=>{const m=e.data;if(m.id!=podId)return;if(m.type=='progress')pr(m.done,m.total);else if(m.type=='done')ok(m.result);else if(m.type=='error')bad(m.message.split('\n')[0])};
+   podW.onerror=e=>{e.preventDefault?.();podW=null;if(id==podId&&podBusy)onPage()}}
+  podW.postMessage(msg)}catch(e){podW=null;onPage()}
+ return id}
+// A quick pod test of the deck on the Build tab, against its own bracket (2–4).
+function bPodRun(){const b=built;if(!b)return;const br=Math.min(4,Math.max(2,b.br)),stat=$('bPodStat');
+ const cards=[...b.cards,...b.nb].filter(c=>c.m?.ok).map(c=>({m:podMeta(c.m),q:1})).concat(Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>({m:{n},q})));
+ const msg={cmd:'run',decks:[{name:'This deck',cmds:[podMeta(b.cm)],cards}],brackets:[br],games:500,gold:250,seed:1};
+ $('bPodGo').textContent='Restart';stat.innerHTML='<div class="bar"><i style="width:0%"></i></div><span>Shuffling up…</span>';
+ podExec(msg,{prog:(d,t)=>{const i=stat.querySelector('.bar i'),s=stat.querySelector('span');if(i)i.style.width=Math.round(100*d/t)+'%';if(s)s.textContent=`Game ${d.toLocaleString()} of ${t.toLocaleString()}…`},
+  done:r=>{if(built!==b)return;b.pod={r,br};stat.textContent='';$('bPodGo').textContent='Pod test';$('bPod').innerHTML=podMini(b.pod)},
+  fail:e=>{stat.textContent='The pod test stopped: '+e;$('bPodGo').textContent='Pod test'}})}
+function podMini({r,br}){const d=r.decks[0],p=d.pods[br],g=d.gold,pc=x=>x==null?'–':Math.round(x*100)+'%',tn=x=>x==null?'–':'turn '+x,y=POD_YARD[br];
+ const v=p.win>=.33?`stronger than Bracket ${br}${y.up?` (a typical Bracket ${y.up[0]} deck wins about ${y.up[1]}% here)`:''}`:p.win>=.18?'it holds its own':`it struggles here${y.down?` (a typical Bracket ${y.down[0]} deck wins about ${y.down[1]}%)`:''}`;
+ const m=d.mana,nCol=m.none.length+m.filter.length+m.restricted.length;
+ return`<p class="verdict"><b>Pod test:</b> wins ${pc(p.win)} of ${r.games} games against Bracket ${br} decks, where a fair share is 25%: ${v}.</p>
+ <table><tbody>${[['Knocked out first',pc(p.firstOut)],['Commander first cast',tn(p.cmdrRound)],['Commander removed or killed',(p.cmdrDeaths||0).toFixed(1)+' a game'],['Unopposed: first opponent dead',tn(g.firstKill)],['Unopposed: whole table dead',tn(g.allDead)],['Commander castable on curve',pc(g.onCurve)],['A spell stuck on colours on turn 3',pc(g.stuck3)],
+  ['Lands that make each colour',Object.entries(m.sources).map(([c,n])=>`<span>${c} ${n}</span>`).join(' ')||'–']].map(([l,x])=>`<tr><td>${l}</td><td class="pv">${/<span/.test(x)?x:`<span>${x}</span>`}</td></tr>`).join('')}</tbody></table>
+ ${nCol?`<p class="stat">${nCol} land${nCol==1?"":"s"} can't make a coloured mana by themselves: ${esc(nameList([...m.none,...m.filter,...m.restricted.map(x=>x.split(' (')[0])],6))}.</p>`:''}
+ <p class="stat">For swaps from your collection and a comparison with them, use <b>Upgrade this deck</b>.</p>`}
+// Hand a list to the Upgrade tab and run it, so a built or ManaBox deck can be upgraded without copying and pasting.
+function toUpgrade(text,br){$('uList').value=text;if(br)$('uBr').value=String(br);S.opt=S.opt||{};S.opt.up={...(S.opt.up||{}),list:text,...(br?{br:+br}:{})};save();goTab('upgrade');scrollTo(0,0);upRead()}
 function podRun(){if(!UP?.R)return;const R=UP.R,{decks,sig,gaps}=podDecks(),bv=$('uPodBr').value,brackets=bv=='all'?[2,3,4]:[+bv],games=+$('uPodN').value;
  if(!decks[0].cmds.length){toast('Pick the deck’s commander first');return}
  S.opt=S.opt||{};S.opt.pod={br:bv,n:games};save();
- const id=++podId,stat=$('uPodStat');$('uPodGo').textContent='Restart';
+ const stat=$('uPodStat');$('uPodGo').textContent='Restart';
  stat.innerHTML='<div class="bar"><i style="width:0%"></i></div><span>Shuffling up…</span>';
- const msg={cmd:'run',id,decks,brackets,games,gold:Math.min(400,Math.round(games/2)),seed:1};
- const done=r=>{if(id!=podId)return;podBusy=false;$('uPodGo').textContent='Run pod test';stat.textContent='';R.pod={r,sig,gaps,games};podShow()};
- const fail=e=>{if(id!=podId)return;podBusy=false;$('uPodGo').textContent='Run pod test';stat.textContent='The pod test stopped: '+e};
- const prog=(d,t)=>{if(id!=podId)return;const b=stat.querySelector('.bar i'),s=stat.querySelector('span');if(b)b.style.width=Math.round(100*d/t)+'%';if(s)s.textContent=`Game ${d.toLocaleString()} of ${t.toLocaleString()}…`};
- if(podBusy&&podW){podW.terminate();podW=null}podBusy=true;
- // no workers in this view (opened as a file, or blocked): run it on the page instead, which pauses the page while it plays
- const onPage=()=>{const go=()=>setTimeout(()=>{try{done(window.PodSim.run(msg,prog))}catch(x){fail(x.message)}},30);
-  if(window.PodSim)go();else{const sc=document.createElement('script');sc.src='podsim.js';sc.onload=go;sc.onerror=()=>fail('podsim.js could not be loaded');document.head.appendChild(sc)}};
- try{if(!podW){podW=new Worker('podsim.js');podW.onmessage=e=>{const m=e.data;if(m.type=='progress')prog(m.done,m.total);else if(m.type=='done')(m.id==podId)&&done(m.result);else if(m.type=='error')fail(m.message.split('\n')[0])};podW.onerror=e=>{e.preventDefault?.();podW=null;if(id==podId&&podBusy)onPage()}}
-  podW.postMessage(msg)}
- catch(e){podW=null;onPage()}}
+ const msg={cmd:'run',decks,brackets,games,gold:Math.min(400,Math.round(games/2)),seed:1};
+ const done=r=>{$('uPodGo').textContent='Run pod test';stat.textContent='';R.pod={r,sig,gaps,games};podShow()};
+ const fail=e=>{$('uPodGo').textContent='Run pod test';stat.textContent='The pod test stopped: '+e};
+ const prog=(d,t)=>{const b=stat.querySelector('.bar i'),s=stat.querySelector('span');if(b)b.style.width=Math.round(100*d/t)+'%';if(s)s.textContent=`Game ${d.toLocaleString()} of ${t.toLocaleString()}…`};
+ podExec(msg,{prog,done,fail})}
 function podShow(){const el=$('uPodOut');if(!el||!UP?.R)return;const P0=UP.R.pod;if(!P0){el.innerHTML='';return}
  const r=P0.r,D=r.decks,two=D.length>1,now=podDecks(),stale=now.sig!=P0.sig;
  const pc=x=>x==null?'–':Math.round(x*100)+'%',tn=x=>x==null?'–':'turn '+x,f1=x=>x==null?'–':x.toFixed(1);
@@ -1917,6 +1980,8 @@ function loadSample(){const col={},meta={};
 /* ---------- events ---------- */
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importCSV(r.result);r.readAsText(f);e.target.value=''});
 $('sample').addEventListener('click',loadSample);
+$('decks').addEventListener('click',e=>{const i=e.target.dataset.dup;if(i==null)return;const d=S.decks[+i],cm=d.cmds||[],nm=k=>S.meta[k]?.n||S.col[k]?.n||capF(k);
+ toUpgrade(['Commander',...cm.map(k=>'1 '+nm(k)),'','Deck',...Object.entries(d.cards).filter(([k])=>!cm.includes(k)).map(([k,q])=>q+' '+nm(k))].join('\n'),null)});
 $('decks').addEventListener('change',e=>{const i=e.target.dataset.dc;if(i==null)return;const d=S.decks[+i];d.cmds=e.target.value?[e.target.value]:[];d.cmdManual=1;stale();save();renderAll()});
 $('deckUse').addEventListener('change',e=>{if(e.target.name!='deckUse')return;S.opt={...S.opt,deckUse:e.target.value};stale();save();renderAll();if(lastList)checkList();if(SH){SH.deck=null;renderSheet()}});
 $('enrich').addEventListener('click',()=>enrich());$('stopE').addEventListener('click',()=>{stopFlag=true});
@@ -2056,6 +2121,8 @@ let intT=0;$('intent').addEventListener('input',()=>{showIntent();clearTimeout(i
 $('intent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}});
 $('intent').addEventListener('change',()=>{if(built&&built.ck==$('cmd').value)build()});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
+ if(e.target.id=='bPodGo'){bPodRun();return}
+ if(e.target.id=='bToUp'&&built){toUpgrade(['Commander','1 '+built.cm.n,'','Deck',...[...built.cards,...built.nb].map(c=>'1 '+c.m.n),...Object.entries(built.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n'),built.br);return}
  if(e.target.id=='whyTog'){S.opt=S.opt||{};S.opt.why=S.opt.why===false;save();render();return}
  if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
