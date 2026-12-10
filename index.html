@@ -824,11 +824,13 @@ function candidates(cm,br,X={}){const f=X.pool||(X.borrow?ownedMap():freeMap()),
  const sc=X.sk&&S.meta[X.sk]?.ok?S.meta[X.sk]:null,sk=sc?X.sk:'',IT=X.it||null,S2=sc?{tags:new Set(sc.tags||[]),types:tribesOf(sc),anti:antiTribesOf(sc),tfm:tapsForMana(sc),E:EDH[slugOf(sc.n)]||null}:null;
  // With an archetype chosen, your cards that suit it get a boost so they go in first.
  const tS=X.theme!==undefined?X.theme:edhTheme,th=tS?themesFor(cm).find(t=>t.slug==tS)||{v:tS.replace(/-/g,' '),slug:tS}:null,AR=th?archOf(th):null;const ci=X.ci!==undefined?X.ci:cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=X.E!==undefined?X.E:curEdh(cm);
- const gcCap=br<=2?0:br==3?3:99;
+ const gcCap=br<=2?0:br==3?3:99,MC=manaCtx(cm,null,AT?[AT]:[]);
  for(const k of Object.keys(f)){const m=MM?.[k]||S.meta[k];if(!m||!m.ok||k==norm(cm.n)||BASICS.has(k)||X.skip?.has(k))continue;
   if(!X.all){if(m.legal===false||!sub(m.ci||'',ci))continue;if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue}
   const mt=m.tags||[],ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))?.5:0;
-  const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0)+(tfm&&manaPerm(m)?1:0);
+  // Mana that needs something the commander doesn't bring (a Dragon, metalcraft, legendaries) is close to a blank here.
+  const mBad=!X.all&&!manaUsable(m,MC);
+  const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0)+(tfm&&manaPerm(m)&&!mBad?1:0);
   const ro=m.roles||'',cre=/creature/i.test(m.t||'')&&!/land/i.test(m.t||''),fit=!!(AR&&fitsArch(m,AR)),e=E?.cards[k];
   // With a creature-type archetype (Soldiers, Elves…) creatures of other types sink, unless EDHREC's players of that theme run them.
   const offT=AT&&cre&&!ofTribe(m,AT)&&!(e&&e.syn>0)?2:0;
@@ -839,10 +841,69 @@ function candidates(cm,br,X={}){const f=X.pool||(X.borrow?ownedMap():freeMap()),
   const idle=cre&&!syn&&!fit&&!e&&!ro&&!syn2&&!e2&&!im?(E?1.5:1):0;
   // Creatures of a type the commander works against (Humans for Kinnan) sink, unless EDHREC's players run them anyway.
   const antiP=cre&&[...anti,...(S2?.anti||[])].some(x=>isType(m,x))&&!(e&&e.syn>0)&&!(e2&&e2.syn>0)?2:0;const rar=X.noRar?0:{mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+(E?(e?e.inc*7+Math.max(0,e.syn)*5:-.6):0)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+(E?(e?e.inc*7+Math.max(0,e.syn)*5:-.6):0)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP-(mBad?8:0)+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
   out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
  return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
+/* ---------- what a card's mana needs ---------- */
+// Some mana abilities only work some of the time: "Activate only if you control a Dragon" (Mox Jasper), metalcraft (Mox
+// Opal), colours "among legendary creatures you control" (Mox Amber), tapping an untapped creature (Springleaf Drum), or
+// mana that can only be spent on some spells (Pillar of Origins). needsOf lists what each "{T}: Add" ability needs; a card
+// is usable when one of its abilities has every need met by the deck (or, before there's a deck, by the commander).
+const NOTW=new Set(['a','an','the','one','or','and','to','cast','spell','spells','creature','artifact','enchantment','instant','sorcery','legendary','noncreature','nonartifact','planeswalker','permanent','your','commander','of','chosen','type','activate','ability','abilities','that','this','you','control','more','two','three','four','five','with','power','toughness','untapped','tapped']);
+const typeWord=w=>{w=w.toLowerCase();return TRIBE[w]||w.replace(/(?<!s)s$/,'')};
+// What a "Spend this mana only to cast …" clause allows.
+function spendKind(w){w=w.toLowerCase();
+ if(/commander/.test(w))return'commander';if(/chosen type/.test(w))return'tribal';if(/artifact/.test(w))return'artifact';if(/instant|sorcery/.test(w))return'instsorc';if(/legendary/.test(w))return'legendary';
+ const x=w.match(/\b(?:an?\s+)?([a-z]+)\s+(?:creature\s+)?spells?\b/);if(x&&!NOTW.has(x[1]))return'type:'+typeWord(x[1]);
+ return/creature/.test(w)?'creature':'other'}
+// What an "Activate only if you control …" clause asks for.
+function ctrlNeed(w){w=w.toLowerCase();const nm=w.match(/\b(two|three|four|five) or more\b/),n=nm?{two:2,three:3,four:4,five:5}[nm[1]]:1;
+ if(/artifact/.test(w))return{k:'artifacts',n};if(/enchantment/.test(w))return{k:'enchantments',n};if(/legendary/.test(w))return{k:'legendary'};
+ const t=w.split(/[^a-z]+/).find(x=>x&&!NOTW.has(x));return t?{k:'type',x:typeWord(t)}:{k:'other'}}
+const NDS=new WeakMap();
+function needsOf(m){let r=NDS.get(m);if(r)return r;r=[];const o=String(m.o||'').replace(/"[^"]*"/g,'').replace(/\([^)]*\)/g,'').toLowerCase();
+ for(const line of o.split('\n')){const x=line.match(/^(.*?\{t\}[^:.]*):\s*add ([^.]*)\.(.*)$/);if(!x)continue;const [,cost,eff,rest]=x,nd=[];
+  const tp=cost.match(/tap an untapped ([a-z ]+?) you control/);if(tp)nd.push(/legendary/.test(tp[1])?{k:'legendary'}:/artifact/.test(tp[1])?{k:'artifacts',n:2}:{k:'creatures'});
+  if(/among legendary/.test(eff))nd.push({k:'legendary'});
+  const ac=rest.match(/activate only if you control ([^.]*)/);if(ac)nd.push(ctrlNeed(ac[1]));
+  const sp=rest.match(/spend this mana only (?:to cast|on|for) ([^.]*)/);if(sp)nd.push({k:'spend',w:spendKind(sp[1])});
+  r.push(nd)}
+ NDS.set(m,r);return r}
+// The deck a card is judged against: the commander, the creature types it cares about, and (once there is one) the 99.
+function manaCtx(cm,metas,tribes){const T=[...new Set([...tribesOf(cm),...(tribes||[])])],ms=metas||null,np=ms?.length||1;
+ const cnt=f=>ms?ms.filter(f).length+(f(cm)?1:0):null,tags=new Set(cm.tags||[]);
+ return{cm,T,deck:!!ms,cnt,share:f=>ms?ms.filter(f).length/np:null,tags}}
+const isLeg=m=>/legendary/i.test(m.t||'')&&/creature|planeswalker/i.test(m.t||'');
+function needMet(n,C,m){const cm=C.cm,D=C.deck,art=x=>/artifact/i.test(x.t||''),ench=x=>/enchantment/i.test(x.t||''),cre=x=>/creature/i.test(x.t||'');
+ switch(n.k){
+  case'legendary':return isLeg(cm)||(D&&C.cnt(isLeg)>=8);
+  case'creatures':return D?C.cnt(cre)>=15:true;
+  case'artifacts':if(n.n<=1&&art(m))return true;return D?C.cnt(art)>=(n.n>=3?15:6):C.tags.has('artifacts');
+  case'enchantments':if(n.n<=1&&ench(m))return true;return D?C.cnt(ench)>=(n.n>=3?12:5):C.tags.has('enchantments');
+  case'type':return isType(cm,n.x)||C.T.includes(n.x)||(D&&C.cnt(x=>isType(x,n.x))>=10);
+  case'spend':{const w=n.w;if(w=='commander')return true;
+   if(w.startsWith('type:')){const x=w.slice(5);return isType(cm,x)||C.T.includes(x)||(D&&C.share(y=>isType(y,x))>=.3)}
+   if(w=='tribal')return C.T.length>0&&(!D||C.share(y=>C.T.some(x=>isType(y,x)))>=.3);
+   if(w=='artifact')return D?C.share(art)>=.25:C.tags.has('artifacts');
+   if(w=='instsorc')return D?C.share(x=>/instant|sorcery/i.test(x.t||''))>=.25:C.tags.has('spells');
+   if(w=='legendary')return D?C.share(x=>/legendary/i.test(x.t||''))>=.2:false;
+   if(w=='creature')return D?C.share(cre)>=.35:true;
+   return false}
+  default:return true}}
+// true when the card has no mana ability, or one whose needs are all met
+const manaUsable=(m,C)=>{const ab=needsOf(m);return!ab.length||ab.some(nd=>nd.every(n=>needMet(n,C,m)))};
+// What the best-placed ability is missing, in words, with the deck's count when there is a deck.
+function manaNeedTxt(m,C){const ab=needsOf(m),miss=ab.map(nd=>nd.find(n=>!needMet(n,C,m))).filter(Boolean)[0];if(!miss)return'';
+ const c=f=>{if(!C.deck)return'';const n=Math.max(0,C.cnt(f)-(f(m)?1:0));return`, and this deck has ${n||'none'}`};
+ switch(miss.k){
+  case'legendary':return'a legendary creature or planeswalker on the battlefield'+c(isLeg);
+  case'creatures':return'creatures to tap'+c(x=>/creature/i.test(x.t||''));
+  case'artifacts':return(miss.n>=3?miss.n+' or more artifacts':'an artifact')+c(x=>/artifact/i.test(x.t||''));
+  case'enchantments':return(miss.n>=3?miss.n+' or more enchantments':'an enchantment')+c(x=>/enchantment/i.test(x.t||''));
+  case'type':return`a ${capF(miss.x)} on the battlefield`+c(x=>isType(x,miss.x));
+  case'spend':{const w=miss.w;return w.startsWith('type:')?`${capF(w.slice(5))} spells to spend it on`+c(x=>isType(x,w.slice(5))):w=='tribal'?'creatures of one chosen type to spend it on':w=='artifact'?'artifact spells to spend it on':w=='instsorc'?'instants and sorceries to spend it on':w=='legendary'?'legendary spells to spend it on':w=='creature'?'creature spells to spend it on':'the few spells it can be spent on'}
+  default:return''}}
 /* ---------- reading lands ---------- */
 // How a land really makes mana, from its text: colours it makes for any spell, colours only through a filter ({1},{T}: any
 // colour), colours limited to some spells ("Spend this mana only to cast an artifact spell"), and whether it enters tapped.
@@ -855,7 +916,8 @@ function landRead(m){let r=LRD.get(m);if(r)return r;r={free:new Set(),filt:new S
    let cols=/among|exiled cards/.test(eff)?'':/any colou?r|commander.s colou?r identity|any type that a land/.test(eff)?'WUBRG':'';
    if(/chosen colou?r/.test(eff))cols+='*';cols+=(eff.match(/\{[wubrg]\}/g)||[]).map(t=>t[1].toUpperCase()).join('');if(!cols)continue;
    const sp=line.match(/spend this mana only (?:to cast|on|for) ([^.]*)/);
-   if(!sp&&/activate only if you control an artifact/.test(line))r.restr.push({cols,kind:'ctrl'});else if(sp)r.restr.push({cols,kind:/artifact/.test(sp[1])?'artifact':/legendary/.test(sp[1])?'legendary':/instant|sorcery/.test(sp[1])?'instsorc':/chosen type/.test(sp[1])?'tribal':/creature/.test(sp[1])?'creature':'other'});
+   const ac=!sp&&line.match(/activate only if you control ([^.]*)/),acN=ac&&ctrlNeed(ac[1]);
+   if(acN)r.restr.push({cols,kind:acN.k=='artifacts'?'ctrl':acN.k=='type'?'type:'+acN.x:'other'});else if(sp)r.restr.push({cols,kind:spendKind(sp[1])});
    else for(const c of cols)(/\{(\d|[wubrgc](\/[wubrgp])?)\}/.test(cost)?r.filt:r.free).add(c)}}
  if(/search your library for/.test(o)&&/sacrifice/.test(o)){const b=Object.entries({plains:'W',island:'U',swamp:'B',mountain:'R',forest:'G'}).filter(([n])=>new RegExp('\\b'+n+'\\b').test(o)).map(([,c])=>c).join('');for(const c of (b||'WUBRG'))r.free.add(c)}
  if(!/:\s*add\b/.test(o))for(const c of (m.pm||''))if('WUBRG'.includes(c))r.free.add(c);
@@ -869,7 +931,8 @@ const landDead=(m,ci)=>!!ci&&!/creature/i.test(m.t||'')&&(r=>![...r.free].some(c
 // abilities that match the commander's themes add a little.
 function landValue(m,ci,share,tg=new Set()){const r=landRead(m),nc=ci.length,inCi=c=>c=='*'?nc>0:ci.includes(c);const on=(m.tags||[]).filter(t=>tg.has(t)).length*.4;if(!nc)return on;
  const free=[...r.free].filter(inCi).length,filt=[...r.filt].filter(c=>ci.includes(c)).length;
- let restr=0;for(const x of r.restr)restr=Math.max(restr,[...x.cols].filter(c=>ci.includes(c)).length*(share[x.kind]||0));
+ const sh=k=>k.startsWith('type:')?(share.typeOf?share.typeOf(k.slice(5)):0):(share[k]||0);
+ let restr=0;for(const x of r.restr)restr=Math.max(restr,[...x.cols].filter(c=>ci.includes(c)).length*sh(x.kind));
  return 2.5*Math.min(nc,free+Math.min(.8,.15*filt)+.6*restr)-1.1*r.tap+on}
 function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}=candidates(cm,br,X);const ci=cm.ci||'';
  const pick=new Map();let gc=0;
@@ -886,7 +949,13 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}
  if(CB&&br<=3)for(let g=0;g<30;g++){const c=(findCombos([ck],pick.keys())||[]).find(c=>comboBad(c,br));if(!c)break;
   const k=c.keys.filter(x=>pick.has(x)&&x!=X.sk).sort((a,b)=>pick.get(a).s-pick.get(b).s)[0];if(!k)break;const gone=pick.get(k);pick.delete(k);out.add(k);if(gone.m.gc)gc--;avoid.push({n:gone.m.n,c});
   for(const x of list){if(pick.has(x.k)||out.has(x.k)||x.land||(x.m.gc&&gc>=gcCap)||makesBad(x.k))continue;pick.set(x.k,x);if(x.m.gc)gc++;break}}
- const warns=[];if(X.sk&&S.meta[X.sk]&&!pick.has(X.sk))warns.push(`Your secret commander, ${S.meta[X.sk].n}, isn't free in your collection, so it's not in this list. Buy or proxy a copy and swap it in.`);
+ // Mana rocks and dorks whose mana this deck can't use (Mox Jasper without Dragons) go, and the next best card that works takes the slot.
+ const dropped=[],AT=(X.theme!==undefined?X.theme:edhTheme)?archOf(themesFor(cm).find(t=>t.slug==(X.theme!==undefined?X.theme:edhTheme))||{v:'',slug:''})?.tribe:'';
+ for(let g=0;g<6;g++){const C=manaCtx(cm,[...pick.values()].map(c=>c.m),AT?[AT]:[]),bad=[...pick.values()].filter(c=>c.k!=X.sk&&!manaUsable(c.m,C));if(!bad.length)break;
+  for(const c of bad){dropped.push(`${c.m.n} needs ${manaNeedTxt(c.m,C)}`);pick.delete(c.k);out.add(c.k);if(c.m.gc)gc--}
+  for(const x of list){if(pick.size>=slots)break;if(pick.has(x.k)||out.has(x.k)||x.land||(x.m.gc&&gc>=gcCap)||(CB&&br<=3&&makesBad(x.k))||!manaUsable(x.m,C))continue;pick.set(x.k,x);if(x.m.gc)gc++}}
+ const warns=[];if(dropped.length)warns.push(`Left out ${dropped.length==1?'a mana card':dropped.length+' mana cards'} this deck can't make good use of: ${dropped.slice(0,5).join('; ')}${dropped.length>5?` and ${dropped.length-5} more`:''}.`);
+ if(X.sk&&S.meta[X.sk]&&!pick.has(X.sk))warns.push(`Your secret commander, ${S.meta[X.sk].n}, isn't free in your collection, so it's not in this list. Buy or proxy a copy and swap it in.`);
  if(pick.size<slots){warns.push(`Only ${pick.size} free non-land cards fit this commander — added extra lands to reach 100.`);L=99-pick.size}
  // lands
  // Each non-basic is valued for the colours it makes for these spells (landValue); with basics on hand one only goes in if it
@@ -895,7 +964,7 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}
  const share={artifact:picked.filter(c=>/artifact/i.test(c.m.t||'')).length/np,legendary:picked.filter(c=>/legendary/i.test(c.m.t||'')).length/np,
   creature:picked.filter(c=>/creature/i.test(c.m.t||'')).length/np,instsorc:picked.filter(c=>/instant|sorcery/i.test(c.m.t||'')).length/np,
   tribal:picked.filter(c=>/creature/i.test(c.m.t||'')&&ctyp.some(x=>isType(c.m,x))).length/np};
- share.ctrl=Math.min(1,share.artifact*4);
+ share.ctrl=Math.min(1,share.artifact*4);share.commander=.1;share.typeOf=x=>Math.min(1,(isType(cm,x)?.5:0)+picked.filter(c=>isType(c.m,x)).length/np*2);
  const lands=list.filter(c=>c.land).map(c=>({...c,ls:landValue(c.m,ci,share,new Set(cm.tags||[]))+(EL?.cards[c.k]?.inc||0)*4})).filter(c=>c.ls>0||ci=='').sort((a,b)=>b.ls-a.ls);
  const nbCap=useBasics?Math.max(0,L-(ci.length<=1?14:10)):L,basicV=ci?2.7:0;
  let nb=(useBasics?lands.filter(c=>c.ls>basicV||(EL?.cards[c.k]?.inc||0)>=.3):lands).slice(0,nbCap);
@@ -1002,6 +1071,8 @@ function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics
  dup.length?add('bad','Duplicates (only basic lands can repeat): '+nameList(dup)):add('ok','Singleton');
  const off=all.filter(c=>!sub(c.m.ci||'',b.cm.ci||''));const cn=ci?(capF(groupName(ci))||ci.split('').map(L=>COLS[L][0].toLowerCase()).join('/')):'colourless';
  off.length?add('bad',`Outside ${b.cm.n.split(',')[0]}'s colours: `+nameList(off.map(c=>c.m.n))):add('ok',`Every card fits ${cn} colour identity`);
+ {const C=manaCtx(b.cm,b.cards.map(c=>c.m)),bad=b.cards.filter(c=>c.k!=b.secret&&!manaUsable(c.m,C));
+  if(bad.length)add('warn',`Mana that won't work here: ${bad.slice(0,4).map(c=>`${c.m.n} needs ${manaNeedTxt(c.m,C)}`).join('; ')}${bad.length>4?` and ${bad.length-4} more`:''}`)}
  if(ci){const dead=(b.nb||[]).filter(c=>landDead(c.m,b.cm.ci||''));dead.length>=3?add('warn',`${dead.length} lands can't make your colours on their own (colourless, filter or restricted mana): ${nameList(dead.map(c=>c.m.n))}`):add('ok',dead.length?`${dead.length} utility land${dead.length==1?'':'s'} that ${dead.length==1?"doesn't":"don't"} make your colours; the rest do`:'Every land makes your colours')}
  const ban=all.filter(c=>c.m.legal===false);ban.length?add('bad','Banned in Commander: '+nameList(ban.map(c=>c.m.n))):add('ok','No banned cards');
  const gc=all.filter(c=>c.m.gc).map(c=>c.m.n),cap=b.br<=2?0:b.br==3?3:Infinity;
@@ -1500,10 +1571,10 @@ function upgradesFor(cm,E,f,w,inDeck,br){if(!E)return[];const ci=cm.ci||'',me=no
  return out.sort((a,b)=>b.score-a.score)}
 // Stand-ins: for each card you're short of, the free card you own that best does the same job, until you buy the real one.
 // Scores role match, card type, shared themes (with the missing card and the commander), creature type, EDHREC's view and mana value.
-function standIns(cm,short,f,E,br,skip){const ci=cm.ci||'',ct=new Set(cm.tags||[]),cty=tribesOf(cm),me=norm(cm.n),used=new Set();
+function standIns(cm,short,f,E,br,skip,MC=manaCtx(cm,null)){const ci=cm.ci||'',ct=new Set(cm.tags||[]),cty=tribesOf(cm),me=norm(cm.n),used=new Set();
  const isLand=m=>/land/i.test(m?.t||'')&&!/creature/i.test(m?.t||'');
  const tyOf=m=>['Creature','Artifact','Enchantment','Instant','Sorcery','Planeswalker'].filter(t=>new RegExp(t,'i').test(m?.t||''));
- const pool=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.legal!==false&&k!=me&&!BASICS.has(k)&&!skip.has(k)&&sub(m.ci||'',ci)&&!(br<=2&&m.gc)&&!(br<=3&&/[EM]/.test(m.roles||''))})
+ const pool=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.legal!==false&&k!=me&&!BASICS.has(k)&&!skip.has(k)&&sub(m.ci||'',ci)&&!(br<=2&&m.gc)&&!(br<=3&&/[EM]/.test(m.roles||''))&&manaUsable(m,MC)})
   .map(k=>{const m=S.meta[k];return{k,m,land:isLand(m),ty:tyOf(m),tribe:cty.some(t=>ofTribe(m,t)),cmdT:(m.tags||[]).filter(t=>ct.has(t)),e:E?.cards[k],pm:isLand(m)?[...landRead(m).free].filter(c=>c=='*'||ci.includes(c)).length:0}});
  const RL={R:'ramp',D:'draw',X:'removal',W:'wipe',T:'tutor'};
  return short.map(([k,n])=>{const x=S.meta[k];if(!x?.ok)return{k,n,sub:null,why:'no card data for it yet'};
@@ -1842,12 +1913,13 @@ function upSwaps(b,A,X,max=15){const br=b.br,ci=b.cm.ci||'',sk=b.secret,seen=new
  const cap=br<=2?0:br==3?3:Infinity,gcs=sp.filter(c=>c.m.gc).sort((x,y)=>x.s-y.s),over=new Set(gcs.slice(0,Math.max(0,gcs.length-cap)).map(c=>c.k));
  const cmdK=[b.ck,...(sk?[sk]:[])],comboF=new Map();
  for(const c of (b.combos||[]).filter(c=>comboBad(c,br))){if(c.keys.some(k=>comboF.has(k)))continue;const p=sp.filter(x=>c.keys.includes(x.k)).sort((x,y)=>x.s-y.s)[0];if(p)comboF.set(p.k,`${comboRule(c,br).short}: ${comboTxt(c)}`)}
- const flag=c=>comboF.get(c.k)||(c.m.legal===false?'banned in Commander':!sub(c.m.ci||'',ci)?`outside ${X.nm}'s colours`:br<=3&&/M/.test(c.m.roles||'')?`mass land denial isn't allowed in bracket ${br}`:over.has(c.k)?`over bracket ${br}'s Game Changer limit`:'');
+ const MC=manaCtx(b.cm,sp.map(c=>c.m));
+ const flag=c=>comboF.get(c.k)||(!manaUsable(c.m,MC)?`its mana needs ${manaNeedTxt(c.m,MC)}`:c.m.legal===false?'banned in Commander':!sub(c.m.ci||'',ci)?`outside ${X.nm}'s colours`:br<=3&&/M/.test(c.m.roles||'')?`mass land denial isn't allowed in bracket ${br}`:over.has(c.k)?`over bracket ${br}'s Game Changer limit`:'');
  const cnt={},MIN={R:8,D:8,X:6,W:br<=1?0:1};for(const r in MIN)cnt[r]=sp.filter(c=>(c.m.roles||'').includes(r)).length;
  const cuts=sp.map(c=>({c,f:flag(c)})).sort((x,y)=>(!!y.f-!!x.f)||x.c.s-y.c.s),adds=A.filter(c=>!c.land);
  const usedC=new Set(),usedA=new Set(),out=[];let gcIn=gcs.length-over.size;
  const nowKeys=()=>[...sp.map(c=>c.k).filter(k=>!usedC.has(k)),...b.nb.map(c=>c.k),...usedA];
- const okAdd=a=>!usedA.has(a.k)&&!(a.m.gc&&gcIn>=cap)&&!(CB&&br<=3&&(findCombos(cmdK,[...nowKeys(),a.k],a.k)||[]).some(c=>comboBad(c,br)));
+ const okAdd=a=>!usedA.has(a.k)&&manaUsable(a.m,MC)&&!(a.m.gc&&gcIn>=cap)&&!(CB&&br<=3&&(findCombos(cmdK,[...nowKeys(),a.k],a.k)||[]).some(c=>comboBad(c,br)));
  // A card doing a job the deck is already at its minimum for only goes for a card that does the same job.
  const canCut=(c,a)=>[...(c.m.roles||'')].every(r=>MIN[r]==null||cnt[r]>MIN[r]||(a.m.roles||'').includes(r));
  const take=(cu,a,kind,role)=>{usedC.add(cu.c.k);if(a){usedA.add(a.k);for(const r of a.m.roles||'')if(r in cnt)cnt[r]++;if(a.m.gc)gcIn++}
@@ -1958,7 +2030,7 @@ function podMini({r,br}){const d=r.decks[0],p=d.pods[br],g=d.gold,pc=x=>x==null?
 const BW_L={swap:'Swap',buy:'Buy another copy',proxy:'Proxy it'};
 const bwMax=()=>{const v=S.opt?.buyMax;return v>=0?v:3};
 function bwShare(D){const ps=D.cards,np=ps.length||1,ct=tribesOf(D.cm),f=re=>ps.filter(c=>re.test(c.m.t||'')).length/np;
- const s={artifact:f(/artifact/i),legendary:f(/legendary/i),creature:f(/creature/i),instsorc:f(/instant|sorcery/i),tribal:ps.filter(c=>/creature/i.test(c.m.t||'')&&ct.some(x=>isType(c.m,x))).length/np};s.ctrl=Math.min(1,s.artifact*4);return s}
+ const s={artifact:f(/artifact/i),legendary:f(/legendary/i),creature:f(/creature/i),instsorc:f(/instant|sorcery/i),tribal:ps.filter(c=>/creature/i.test(c.m.t||'')&&ct.some(x=>isType(c.m,x))).length/np};s.ctrl=Math.min(1,s.artifact*4);s.commander=.1;s.typeOf=x=>Math.min(1,(isType(D.cm,x)?.5:0)+ps.filter(c=>isType(c.m,x)).length/np*2);return s}
 // Basics to stand in for borrowed lands: for each land, the colour it made that the deck is shortest of (most pips
 // for each land that makes it), counting the basics already handed out.
 function bwBasics(D){const ci=D.cm.ci||'',pip={},src={};
@@ -1976,7 +2048,7 @@ function bwRows(D){const all=[...D.cards,...D.nb],items=all.filter(c=>c.from&&!c
  const inDeck=new Set([D.ck,...all.map(c=>c.k)]),L=looseMap(),E=curEdh(D.cm),ci=D.cm.ci||'';
  const {list}=candidates(D.cm,D.br,{borrow:true,theme:D.theme||'',sk:D.secret||''}),sc=new Map(list.map(c=>[c.k,c.s]));
  const spells=items.filter(c=>!c.land),lands=items.filter(c=>c.land);
- const si=standIns(D.cm,spells.map(c=>[c.k,c.m.n]),L,E,D.br,inDeck),used=new Set(si.map(r=>r.sub).filter(Boolean));
+ const si=standIns(D.cm,spells.map(c=>[c.k,c.m.n]),L,E,D.br,inDeck,manaCtx(D.cm,D.cards.map(c=>c.m))),used=new Set(si.map(r=>r.sub).filter(Boolean));
  const rows=spells.map((c,i)=>{const r=si[i],s=sc.get(c.k)??0;return{k:c.k,c,sub:r.sub||null,subWhy:r.sub?r.why:'',sim:r.sim||0,close:bwClose(c.m,r.sub&&S.meta[r.sub],r.sim||0),gap:r.sub?s-(sc.get(r.sub)??0):99}});
  const share=bwShare(D),tg=new Set(D.cm.tags||[]),lv=m=>landValue(m,ci,share,tg),bas=bwBasics(D),nc=ci.length;
  for(const c of lands){const v=lv(c.m);let best=null,bv=ci?2.5:0;
