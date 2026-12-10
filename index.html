@@ -531,7 +531,7 @@ html.dfi-on{overflow:hidden}
   <div id="vCards">
    <div id="cCats"></div><div id="cTags"></div>
    <div class="filt"><input id="fq" placeholder="Search name, type or text…" aria-label="Search collection">
-    <select id="ft" aria-label="Type"><option value="">All types</option><option>Creature</option><option>Instant</option><option>Sorcery</option><option>Artifact</option><option>Enchantment</option><option>Planeswalker</option><option>Land</option><option value="legendary">Legendary</option></select>
+    <select id="ft" aria-label="Type"><option value="">All types</option><option>Creature</option><option>Instant</option><option>Sorcery</option><option>Artifact</option><option>Enchantment</option><option>Planeswalker</option><option>Land</option><option value="legendary">Legendary</option><option value="commander">Can be your commander</option></select>
     <select id="fs" aria-label="Status"><option value="">All cards</option><option value="free">Free to use</option><option value="held">In a deck</option><option value="nodata">No card data</option></select>
     <select id="fo" aria-label="Sort"><option value="n">Sort: name</option><option value="p">Sort: price</option><option value="mv">Sort: mana value</option><option value="q">Sort: quantity</option></select>
     <select id="fg" aria-label="Group by"><option value="cat" selected>Group: category</option><option value="theme">Group: theme</option><option value="col">Group: colour</option><option value="type">Group: type</option><option value="binder">Group: binder</option><option value="rarity">Group: rarity</option><option value="mv">Group: mana value</option><option value="">No grouping</option></select></div>
@@ -1030,9 +1030,10 @@ function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSu
  $('decks').innerHTML=S.decks.map((d,i)=>{const cs=Object.keys(d.cards).filter(k=>S.meta[k]?.ok&&S.meta[k].cmd).sort((a,b)=>S.meta[a].n.localeCompare(S.meta[b].n)),cur=d.cmds||[];
   return`<li><span>${esc(d.name)} <span class="stat">${Object.values(d.cards).reduce((a,b)=>a+b,0)} cards</span>${cs.length?`<span class="dcmd"><select data-dc="${i}" aria-label="Commander of ${esc(d.name)}"><option value="">No commander set</option>${cs.map(k=>`<option value="${esc(k)}"${cur[0]==k?' selected':''}>${esc(S.meta[k].n)}</option>`).join('')}</select>${cur[1]&&S.meta[cur[1]]?` <span class="stat">+ ${esc(S.meta[cur[1]].n)}</span>`:''}${cur.length&&on?' <span class="stat">· free to use</span>':''}${cur.length?` <button class="ghost" data-dup="${i}">Upgrade</button>`:''}</span>`:`<span class="dcmd stat">${Object.keys(d.cards).some(k=>!S.meta[k]&&!BASICS.has(k))?'Commander shows once card data is looked up':'No commander found in this deck'}</span>`}</span></li>`}).join('')||'<li class="stat">No decks yet. Import your ManaBox CSV and its decks appear here.</li>';
  renderMeta();renderCmds();renderCmdArch();renderSecret();renderFinder()}
-function renderCmds(){const f=freeMap(),lm=leadMap(),q=norm($('cq').value),cur=$('cmd').value;
- const list=Object.keys(f).map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(!q||k.includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n));
- $('cmd').innerHTML=list.map(([k,m])=>`<option value="${esc(k)}"${k==cur?' selected':''}>${esc(m.n)} (${esc(m.ci||'C')})${lm[k]?' · from '+esc(lm[k].join(', ')):''}</option>`).join('')||'<option disabled>No free commanders yet</option>';if(typeof afRefresh=='function')setTimeout(afRefresh)}
+let cmdExtra='';
+function renderCmds(){const f=freeMap(),lm=leadMap(),q=norm($('cq').value),cur=$('cmd').value,ks=new Set(Object.keys(f));if(cmdExtra&&S.meta[cmdExtra])ks.add(cmdExtra);
+ const list=[...ks].map(k=>[k,S.meta[k]]).filter(([k,m])=>m&&m.ok&&m.cmd&&m.legal!==false&&(!q||k.includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n));
+ $('cmd').innerHTML=list.map(([k,m])=>`<option value="${esc(k)}"${k==cur?' selected':''}>${esc(m.n)} (${esc(m.ci||'C')})${lm[k]?' · from '+esc(lm[k].join(', ')):!f[k]&&k==cmdExtra?(S.col[k]?' · copy in a deck':' · not owned'):''}</option>`).join('')||'<option disabled>No free commanders yet</option>';if(typeof afRefresh=='function')setTimeout(afRefresh)}
 function cat(c){const r=c.m.roles||'';if(c.land)return'Lands';if(r.includes('R'))return'Ramp';if(r.includes('D'))return'Card draw';if(r.includes('W'))return'Board wipes';if(r.includes('X'))return'Removal';if(/creature/i.test(c.m.t||''))return'Creatures';return'Other spells'}
 // Why a card is in the deck, in a few words, from the same signals the builder scored it on: EDHREC inclusion and synergy,
 // the chosen archetype, creature types the commander cares about, shared or related themes, its job, and the colours a land makes.
@@ -1171,15 +1172,29 @@ async function openCard(k,n){let m=S.meta[k];
   ${m?.o?`<div class="ora">${esc(m.o)}</div>`:'<p class="hint">No card text yet — run “Look up card data”.</p>'}
   <p class="stat">You own <b>${own}</b> · free <b>${f}</b>${inDecks.length?' · in '+esc(inDecks.join(', ')):''}${m?.gc?' · Game Changer':''}${m?.legal===false?' · <b>Banned in Commander</b>':''}</p>
   ${toGBP(m)?`<p class="stat">Price: <b class="price">£${toGBP(m).toFixed(2)}</b> · ${m.eur?'Cardmarket trend':'TCGplayer'}, converted to pounds</p>`:''}
+  ${m?.ok&&m.cmd&&m.legal!==false?cmdActions(k,m):''}
   <div class="row"><a href="${esc(m?.uri&&m.uri.startsWith('https://')?m.uri:sfLink(name))}">Open on Scryfall</a> · <a href="${esc(cmLink(name))}">Cardmarket</a>${S.wish[k]?'':` · <button class="ck" id="mwish">Add to wishlist</button>`}</div>
   <h2 style="font-size:16px;margin-top:10px">Rulings</h2><div id="mrul" class="stat">${LIVE&&m?.id?'Loading…':'Rulings load live from Scryfall when connected — use “Open on Scryfall” here.'}</div></div>`;
  $('modal').classList.add('on');$('mclose').focus();
- $('mclose').onclick=closeCard;if($('mwish'))$('mwish').onclick=()=>{addWish([[k,name,1]]);closeCard()};
+ $('mclose').onclick=closeCard;cmdWire(k);if($('mwish'))$('mwish').onclick=()=>{addWish([[k,name,1]]);closeCard()};
  // Flip button (or tapping the card) turns it over; the caption says which face is showing.
  if(turn){const flip=()=>{const on=$('mcard').classList.toggle('on');$('mflip').textContent='⟲ '+label(on);$('mflip').setAttribute('aria-pressed',on);if($('mface'))$('mface').textContent=fn[turn=='split'?0:on?1:0]+(turn=='split'?' // '+fn[1]:'')};
   $('mflip').onclick=flip;$('mcard').onclick=flip;if($('mface')&&turn=='split')$('mface').textContent=fn.join(' // ')}
  if(LIVE&&m?.id){try{const r=await fetch('https://api.scryfall.com/cards/'+m.id+'/rulings',{headers:{Accept:'application/json'}});const j=await r.json();
   $('mrul').innerHTML=j.data?.length?j.data.map(x=>`<div class="rul">${esc(x.comment)} <small>${esc(x.published_at)} · ${esc(x.source)}</small></div>`).join(''):'No rulings for this card.'}catch(e){$('mrul').textContent='Couldn’t load rulings.'}}}
+// A legal commander's popup can start a deck: build one around it, open its build sheet, or upgrade a ManaBox deck it leads.
+function cmdActions(k,m){const ci=m.ci||'',cn=ci?(capF(groupName(ci))||ci.split('').map(L=>COLS[L][0]).join('/')):'Colourless';
+ const lead=S.decks.map((d,i)=>[d,i]).filter(([d])=>(d.cmds||[]).includes(k)),f=freeMap()[k]||0,own=S.col[k]?.q||0,inD=S.decks.filter(d=>d.cards[k]).map(d=>d.name);
+ const note=!own?"You don't own a copy, so the build will say to buy or proxy one.":!f&&inD.length?`Your copy is in your ${inD.join(', ')} deck, so a new build means moving it or getting another copy.`:'';
+ return`<div class="mcmd"><p class="stat"><b>Can be your commander</b> · ${esc(cn)}</p>${note?`<p class="stat">${esc(note)}</p>`:''}
+ <div class="row"><button id="mbuild">Build a deck around it</button><button class="ghost" id="msheet">Build sheet</button>${lead.map(([d,i])=>`<button class="ghost" data-mup="${i}">Upgrade my ${esc(d.name)} deck</button>`).join('')}</div></div>`}
+function cmdWire(k){if($('mbuild'))$('mbuild').onclick=()=>{closeCard();buildFor(k)};if($('msheet'))$('msheet').onclick=()=>{closeCard();openSheet(k)};
+ document.querySelectorAll('#mbox [data-mup]').forEach(b=>b.onclick=()=>{const d=S.decks[+b.dataset.mup],cm=d?.cmds||[],nm=x=>S.meta[x]?.n||S.col[x]?.n||capF(x);if(!d)return;closeCard();
+  toUpgrade(['Commander',...cm.map(x=>'1 '+nm(x)),'','Deck',...Object.entries(d.cards).filter(([x])=>!cm.includes(x)).map(([x,q])=>q+' '+nm(x))].join('\n'),null)})}
+// Pick the commander on the Build tab (even one that isn't free) and build with the current settings.
+async function buildFor(k){if(!S.meta[k]?.ok){toast('Look up card data for that commander first');return}
+ cmdExtra=k;$('cq').value='';renderCmds();$('cmd').value=k;$('cmd').dispatchEvent(new Event('change'));goTab('build');
+ $('buildStat').textContent=`Building around ${S.meta[k].n}…`;await build();if(built)reveal($('out'))}
 const closeCard=()=>$('modal').classList.remove('on');
 $('modal').addEventListener('click',e=>{if(e.target.id=='modal')closeCard()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeCard()});
@@ -1318,7 +1333,7 @@ function renderCards(){const f=freeMap(),h=held(),q=norm($('fq').value),ft=$('ft
   (tribes.length?`<div class="arch"><span class="pct">Tribes</span>${tribes.map(([t,n])=>`<button class="ghost${fTribe==t?' on':''}" data-tribe="${esc(t)}">${esc(t[0].toUpperCase()+t.slice(1))}<b>${n}</b></button>`).join('')}</div>`:'');
  const rows=all.filter(([k,c])=>{const m=S.meta[k];
   if(q&&!(k.includes(q)||(m?.t||'').toLowerCase().includes(q)||(m?.o||'').toLowerCase().includes(q)))return false;
-  if(ft&&!new RegExp(ft,'i').test(m?.t||''))return false;
+  if(ft=='commander'?!(m?.ok&&m.cmd&&m.legal!==false):ft&&!new RegExp(ft,'i').test(m?.t||''))return false;
   if(fs=='free'&&!f[k])return false;if(fs=='held'&&!h[k])return false;if(fs=='nodata'&&m)return false;
   if(fCol.size){const ci=m?.ci;if(ci==null)return false;const key=ci.length>1?'M':ci||'C';if(!fCol.has(key)&&![...ci].some(x=>fCol.has(x)))return false}
   if(fCat){const c=CATS.find(x=>x[0]==fCat);if(!m||!m.ok||!c[2](m))return false}
