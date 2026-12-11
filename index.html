@@ -158,7 +158,28 @@ button.ck,button.ck:hover:not(:disabled){background:none;box-shadow:none;border:
 #msg{background:#110c0a;border:1px solid #ff8a2a88;color:var(--ink);box-shadow:0 0 16px #ff6a0a44}
 #modal .box{border:1px solid #070504;box-shadow:0 0 0 1px #5e5248,0 20px 50px #000c}
 a{color:var(--acc)}input[type=range],input[type=checkbox]{accent-color:var(--glow)}
-.tag{border-color:#e3a35c;color:#e3a35c}.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:6px 0 12px}.tabs button{border-radius:10px 10px 0 0;border-bottom:0}
+.tag{border-color:#e3a35c;color:#e3a35c}
+/* sample hands: tiles shaped like cards; lands in brass-edged iron */
+.hand{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#1a1512}
+.hand h3{margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hverd{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;letter-spacing:.02em}
+.hverd.keep{background:#24391f;color:#c6e7a8;border:1px solid #4d7a3c}.hverd.risk{background:#4a3410;color:#ffd98a;border:1px solid #8a6420}.hverd.mull{background:#4a1a10;color:#ffc2b0;border:1px solid #8a3a26}
+.htiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:10px 0}
+.htile{position:relative;display:flex;flex-direction:column;gap:3px;aspect-ratio:63/88;min-height:0;padding:7px;border-radius:7px;border:2px solid #463b33;background:linear-gradient(180deg,#2e2621,#1b1613);color:var(--ink);font:inherit;font-size:.72rem;line-height:1.25;text-align:left;overflow:hidden;cursor:pointer;box-shadow:none}
+.htile:hover{border-color:#6e5d4f}.htile.land{border-color:#7a6440;background:linear-gradient(180deg,#3a3021,#1e1912)}
+.htile b{font-size:.78rem;font-weight:600}.htile .ot{margin-top:4px;color:#d9cbb9;font-size:.68rem;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}.htile .mc{color:var(--brass)}.htile small{color:var(--mute)}
+.htile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.htile.bot{opacity:.45;outline:2px dashed var(--acc);outline-offset:1px}.htile.new{border-color:var(--acc);box-shadow:0 0 12px #ff8a2a55}
+.htile .bt{position:absolute;left:4px;right:4px;bottom:4px;z-index:1;padding:2px 0;border-radius:4px;background:#000c;color:var(--amber);text-align:center;font-weight:600}
+.hstat{font-size:.85rem;color:var(--mute);margin:4px 0 0}
+@media(max-width:600px){.hand{padding:10px}.htiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.htile{padding:5px;border-radius:6px;font-size:.6rem;gap:2px}.htile b{font-size:.66rem}.htile .ot{display:none}.htile .bt{font-size:.6rem}}
+/* EDHREC salt score tags */
+.salt{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;border:1px solid #8a5a3a;color:#f0b48a;font-size:.72rem;line-height:1.5;vertical-align:1px;white-space:nowrap}
+.salt.hi{border-color:#c0502e;color:#ff9f80;background:#3a1a10}
+/* wishlist price drops */
+.drop{color:#b5e39a;font-size:.8rem}small.drop{display:block;margin-top:2px}
+#cpFmt{width:auto;min-height:40px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:6px 0 12px}.tabs button{border-radius:10px 10px 0 0;border-bottom:0}
 .filt{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:8px}@media(max-width:700px){.filt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filt input{grid-column:1/-1}}
 .crow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) 44px 70px 70px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 .crow.h{font-size:13px;color:var(--mute);font-weight:600}.crow .r{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.crow .t{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -581,8 +602,9 @@ html.dfi-on{overflow:hidden}
    <label><input type="checkbox" id="afAll" style="width:auto;min-height:0;margin-right:6px">Include commanders sleeved in your decks</label>
    <div class="row"><button class="ghost" id="afEdh" hidden>Check EDHREC archetypes</button></div><p class="stat" id="afStat" aria-live="polite"></p>
    <div class="sup" id="afList"></div></div>
- <div class="panel"><h2>Pull a list from your collection</h2>
-  <p class="hint">Paste a Moxfield or Archidekt export (Export → Text). Deckforge splits it into cards you can pull now, cards locked in another deck, and cards to buy.</p>
+ <div class="panel"><h2>Check a decklist or precon</h2>
+  <p class="hint">Paste a Moxfield or Archidekt export (Export → Text), or pick an official Commander precon. Deckforge splits it into cards you can pull now, cards locked in another deck, and cards to buy, with what those would cost as singles.</p>
+  <label for="pcPick">Commander precon</label><select id="pcPick" disabled><option value="">Loading precons…</option></select>
   <label for="ilist">Decklist</label><textarea id="ilist" placeholder="1 Atraxa, Praetors' Voice (2X2) 190&#10;1x Sol Ring (cmm) 400 [Ramp]"></textarea>
   <div class="row"><button id="check">Check against collection</button></div>
   <div id="listOut"></div></div>
@@ -655,7 +677,7 @@ function importCSV(text){const rows=parseCSV(text);const h=rows.shift().map(x=>x
  const old=Object.fromEntries(S.decks.map(d=>[d.name,d]));
  S.col=col;S.decks=[];
  for(const [name,cards] of Object.entries(bdecks)){const o=old[name];S.decks.push({id:Date.now()+Math.random(),name,cards,mb:1,...(o?.cmdManual?{cmds:o.cmds,cmdManual:1}:{})})}
- for(const k in S.wish)if(S.wish[k].mb)delete S.wish[k];for(const [k,w] of Object.entries(wants))if(!S.wish[k])S.wish[k]={n:w.n,q:w.q,mb:1};
+ const pw={};for(const k in S.wish)if(S.wish[k].mb){pw[k]=S.wish[k];delete S.wish[k]}for(const [k,w] of Object.entries(wants))if(!S.wish[k]){const o=pw[k];S.wish[k]={n:w.n,q:w.q,mb:1,...(o?.p0?{p0:o.p0,pl:o.pl,pd:o.pd}:{})}}
  S.imp={at:Date.now(),binders:binders.size,decks:Object.keys(bdecks).length,wants:Object.keys(wants).length};
  detectCmds();stale();save();renderAll();renderWish();
  toast(`Imported ${Object.keys(col).length} unique cards`+(S.imp.decks?` · ${S.imp.decks} ManaBox decks held`:'')+(S.imp.wants?` · ${S.imp.wants} list cards on the wishlist`:''));
@@ -1199,6 +1221,8 @@ function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics
   if(n<lo)add('warn',`Light on ${l}: ${n} (aim for ${lo}–${hi})`);else if(n>hi)add('warn',`${capF(l)}: ${n}, more than the ${lo}–${hi} ${b.br<=2&&r=='W'?'bracket '+b.br+' tables expect':'this deck needs'}`)}
  if(b.sup){const u=b.sup,nm=b.cm.n.split(',')[0];u.onp<u.tgt?add('warn',`${u.onp} of ${u.slots} spells follow ${nm}'s plan: aim for ${u.tgt}`):add('ok',`${u.onp} of ${u.slots} spells follow ${nm}'s plan`);
   if(u.fill)add('warn',`${u.fill} filler card${u.fill==1?'':'s'}, marked in the list: upgrade ${u.fill==1?'it':'these'} first`)}
+ if(SALT){const sl=[b.cm,...all.map(c=>c.m)].map(m=>[m.n,SALT[norm(m.n)]||0]).filter(x=>x[1]>=1.5).sort((x,y)=>y[1]-x[1]);
+  if(sl.length)add(b.br<=2?'warn':'ok',`${sl.length} card${sl.length==1?'':'s'} players often find salty (EDHREC salt score 1.5 or more): ${nameList(sl.map(x=>x[0]),5)}. ${b.br<=2?'Worth swapping out for a casual table, or mentioning before the game':'Worth mentioning in the pre-game chat'}`)}
  return out}
 // How it plays: a few sentences from the commander's text, what this build leans on, its key cards and what to watch out for.
 const PLAN={tokens:'makes tokens',sacrifice:'sacrifices creatures for value',drain:'drains the table',lifegain:'gains life',counters:'grows creatures with +1/+1 counters',artifacts:'leans on artifacts',enchantments:'leans on enchantments',graveyard:'works from the graveyard',spells:'rewards casting instants and sorceries',landfall:'rewards playing lands',equipment:'suits up with Equipment',blink:'flickers creatures for value',mill:'mills',combat:'rewards attacking',flying:'wins in the air',treasure:'makes Treasure',discard:'makes players discard'};
@@ -1223,7 +1247,7 @@ const sx=X.sc?(()=>{const sh=[...X.ctags].filter(t=>X.ctags2.has(t)).map(t=>(TLA
  const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^./,ch=>ch.toLowerCase()));
  const s5=w.length?`Watch out for: ${andList(w)}.`:'';
  return[s1,sx,si,s2,s3,s4,s5].filter(Boolean).join(' ')}
-function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
+function render(){if(HAND&&HAND.b!==built)HAND=null;saltLater(()=>{if(built)render()});const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
  const groups={};for(const c of all)(groups[cat(c)]=groups[cat(c)]||[]).push(c);
  const order=['Ramp','Card draw','Removal','Board wipes','Creatures','Other spells','Lands'];
  const curve=Array(8).fill(0);for(const c of b.cards)curve[Math.min(7,Math.floor(c.m.cmc||0))]++;const mx=Math.max(...curve,1);
@@ -1241,10 +1265,11 @@ function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckC
  <div class="roles">${rolesHtml}</div>
  <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
  ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
- <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button><button class="ghost" id="bPodGo">Pod test</button><button class="ghost" id="bToUp">Upgrade this deck</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
+ <div class="row" style="margin-top:14px"><button id="copy">${esc(CPF[cpFmt()])}</button><select id="cpFmt" aria-label="Decklist format">${Object.entries({mox:'Moxfield or ManaBox',arena:'MTG Arena',mtgo:'MTGO'}).map(([v,l])=>`<option value="${v}"${cpFmt()==v?' selected':''}>${l}</option>`).join('')}</select><button class="ghost" id="bHandGo" aria-expanded="${!!handOn(b)}" aria-controls="bHand">Sample hand</button><button class="ghost" id="bPodGo">Pod test</button><button class="ghost" id="bToUp">Upgrade this deck</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
+ <div class="hand" id="bHand"${handOn(b)?'':' hidden'}>${handOn(b)?handHTML(b):''}</div>
  <div class="pod" id="bPod" style="margin-top:4px;border-top:0;padding-top:0">${b.pod?podMini(b.pod):''}</div><div class="stat" id="bPodStat" aria-live="polite"></div>
  <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
- ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
+ ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${saltTag(c.k)}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
 // When the collection doesn't really support the commander, say so: how far short it is, the filler that keeps it playable
 // (and the bracket it will really play at), and a buy list of EDHREC's best cards for it, each replacing filler first.
 function supHTML(b,X){const u=b.sup;if(!u||u.level=='good')return'';const thin=u.level=='thin';
@@ -1269,6 +1294,112 @@ async function buyPrices(b){if(!LIVE||!b?.sup||b.sup.level=='good')return;
  for(let pass=0;pass<2;pass++){const L=buyList(b,whyCtx(b));if(!L)return;const need=L.filter(u=>!S.meta[u.k]).map(u=>u.n);if(!need.length)return;
   try{await enrich(need,true)}catch(e){}if(built!==b)return;const el=$('bBuy');if(el)el.innerHTML=buyHTML(b,whyCtx(b))}}
 const listText=(b=built)=>{return['1 '+b.cm.n,...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n')};
+
+/* ---------- decklist formats ---------- */
+// Copy a built deck for Moxfield or ManaBox (commander first, then the 99), MTG Arena (Commander and Deck sections, which
+// Arena's importer reads into a Historic Brawl deck) or MTGO (the 99, a blank line, then the commander as the sideboard,
+// saved as a .txt file because MTGO imports decks from files).
+const CPF={mox:'Copy decklist',arena:'Copy for Arena',mtgo:'Save MTGO file'};
+function cpFmt(){const f=S.opt?.cpFmt;return CPF[f]?f:'mox'}
+function deckAs(b,f){const cmd=['1 '+b.cm.n],main=[...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)];
+ if(f=='arena')return['Commander',...cmd,'','Deck',...main].join('\n');if(f=='mtgo')return[...main,'',...cmd].join('\r\n')+'\r\n';return listText(b)}
+async function copyDeck(b){const f=cpFmt(),t=deckAs(b,f);
+ if(f=='mtgo'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=(b.cm.n.split(',')[0].replace(/[^\w\s-]/g,'').trim()||'Deckforge')+'.txt';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved. In MTGO, import it from the Collection screen');return}
+ try{await navigator.clipboard.writeText(t);toast(f=='arena'?'Copied for Arena: import it as a Historic Brawl deck. Cards Arena doesn’t have are skipped':'Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}
+
+/* ---------- sample hands ---------- */
+// Opening hands from the built deck. The 99 are shuffled (the commander starts in the command zone) and seven drawn.
+// Mulligans follow the London rule with Commander's free first mulligan: draw a fresh seven, then put one card on the
+// bottom for each mulligan after the first. Draw takes the next card, one a turn, as nobody skips their first draw in a
+// multiplayer game. The odds underneath come from 3,000 shuffles of the same 99, judged by the same rules as the hand.
+const BPM={plains:'W',island:'U',swamp:'B',mountain:'R',forest:'G'};
+const hLand=m=>/\bLand\b/.test(String(m?.t||'').split(' // ')[0]);
+let HAND=null;
+const handOn=b=>!!(HAND&&b&&HAND.b===b);
+function handLib(b){const out=[];for(const c of [...b.cards,...b.nb])out.push({k:c.k,m:c.m});
+ for(const [n,q] of Object.entries(b.basics)){const k=norm(n),m=S.meta[k]?.t?S.meta[k]:{n,t:'Basic Land',cmc:0};for(let i=0;i<q;i++)out.push({k,m})}
+ return out}
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const landPm=m=>m.pm||BPM[norm(m.n||'').replace('snow-covered ','')]||'';
+function handRead(cards,ci){const lands=cards.filter(c=>hLand(c.m)),spells=cards.filter(c=>!hLand(c.m)),L=lands.length;
+ const ramp=spells.filter(c=>(c.m.roles||'').includes('R')&&(c.m.cmc||0)<=3),cheap=spells.filter(c=>(c.m.cmc||0)<=2),mid=spells.filter(c=>(c.m.cmc||0)<=4);
+ const have=new Set(lands.flatMap(c=>landPm(c.m).split(''))),miss=String(ci||'').split('').filter(x=>'WUBRG'.includes(x)&&!have.has(x));
+ const pl=(n,w)=>`${n} ${w}${n==1?'':'s'}`;let v;
+ if(L<=1)v=['mull','Mulligan',L?'only one land':'no lands'];
+ else if(L>=6)v=['mull','Mulligan',`${L} lands and almost nothing to cast`];
+ else if(L==2)v=ramp.length?['keep','Keep',`2 lands, and ${ramp[0].m.n} to ramp`]:cheap.length>=2?['risk','Risky',`2 lands, but ${cheap.length} cheap spells to cast`]:['risk','Risky','2 lands and little to cast early'];
+ else if(L==5)v=mid.length?['keep','Keep','5 lands, a little light on action']:['mull','Mulligan','5 lands and only expensive spells'];
+ else v=['keep','Keep',[pl(L,'land'),ramp.length?pl(ramp.length,'ramp spell'):'',cheap.length?pl(cheap.length,'cheap spell'):''].filter(Boolean).join(', ')];
+ return{cls:v[0],lab:v[1],why:v[2],miss,L}}
+function handOdds(b){if(b._odds)return b._odds;const lib=handLib(b),N=3000,ci=b.cm.ci,isL=lib.map(c=>hLand(c.m)?1:0),ix=lib.map((_,i)=>i);let keep=0,risk=0,t3=0,t4=0;
+ for(let n=0;n<N;n++){for(let i=0;i<11;i++){const j=i+Math.floor(Math.random()*(ix.length-i));[ix[i],ix[j]]=[ix[j],ix[i]]}
+  const r=handRead(ix.slice(0,7).map(i=>lib[i]),ci);if(r.cls=='keep')keep++;else if(r.cls=='risk')risk++;
+  let l=0;for(let i=0;i<10;i++)l+=isL[ix[i]];if(l>=3)t3++;if(l+isL[ix[10]]>=4)t4++}
+ return b._odds={keep:keep/N,risk:risk/N,mull:1-(keep+risk)/N,t3:t3/N,t4:t4/N,nl:isL.reduce((a,x)=>a+x,0)}}
+function handNew(b){const lib=shuf(handLib(b));HAND={b,hand:lib.slice(0,7),lib:lib.slice(7),mull:0,ph:'open',bot:new Set(),drew:0}}
+function handAct(t){const H=HAND;
+ if(t.id=='hNew')handNew(H.b);
+ else if(t.id=='hMull'){const lib=shuf([...H.hand,...H.lib]);Object.assign(H,{mull:H.mull+1,hand:lib.slice(0,7),lib:lib.slice(7),bot:new Set(),drew:0});H.ph=H.mull>1?'bottom':'open'}
+ else if(t.id=='hKeep'){if(H.ph=='bottom'){if(H.bot.size!=H.mull-1)return;const down=H.hand.filter((_,i)=>H.bot.has(i));H.hand=H.hand.filter((_,i)=>!H.bot.has(i));H.lib.push(...down);H.bot=new Set()}H.ph='play'}
+ else if(t.id=='hDraw'){if(H.ph=='bottom'||!H.lib.length)return;H.hand.push(H.lib.shift());H.drew++;H.ph='play'}
+ else{const i=+t.dataset.hi,c=H.hand[i];if(!c)return;if(H.ph!='bottom'){openCard(c.k,c.m.n);return}H.bot.has(i)?H.bot.delete(i):H.bot.size<H.mull-1&&H.bot.add(i)}
+ drawHand(t.id||'')}
+function drawHand(focus){const el=$('bHand');if(!el)return;const on=handOn(built);el.hidden=!on;el.innerHTML=on?handHTML(built):'';
+ if(focus){const f=el.querySelector('#'+focus);if(f&&!f.disabled)f.focus()}}
+function handTile(c,i,H){const m=c.m,bot=H.bot.has(i),kept=H.hand.length-H.drew,turn=i>=kept?i-kept+1:0;
+ const src=/^https:\/\//.test(m.img||'')?m.img:LIVE&&m.id?`https://api.scryfall.com/cards/${encodeURIComponent(m.id)}?format=image&version=normal`:'',img=src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:'';
+ return`<button type="button" class="htile${hLand(m)?' land':''}${bot?' bot':''}${turn?' new':''}" data-hi="${i}"${H.ph=='bottom'?` aria-pressed="${bot}"`:''} aria-label="${esc(m.n)}${bot?', going to the bottom':turn?`, drawn on turn ${turn}`:''}"><b>${esc(m.n)}</b>${m.mc?`<span class="mc">${esc(m.mc)}</span>`:''}<small>${esc(String(m.t||'').split(' // ')[0])}</small>${m.o?`<span class="ot">${esc(String(m.o).split('\n')[0].slice(0,140))}</span>`:''}${img}${bot?'<span class="bt">Bottom</span>':turn?`<span class="bt">Turn ${turn}</span>`:''}</button>`}
+function handHTML(b){const H=HAND,o=handOdds(b),kept=H.hand.slice(0,H.hand.length-H.drew),r=handRead(kept,b.cm.ci),need=H.mull-1,pc=x=>Math.round(x*100)+'%';
+ const state=H.ph=='bottom'?`Mulligan ${H.mull}: tap ${need} card${need==1?'':'s'} to put on the bottom (${H.bot.size} of ${need} picked)`
+  :H.ph=='play'?`Kept ${kept.length}${H.drew?`, drawn ${H.drew} (turn ${H.drew})`:''}`:H.mull?`Seven after a free mulligan`:'Opening seven';
+ return`<h3>Sample hand <span class="hverd ${r.cls}">${r.lab}</span></h3>
+ <p class="stat" aria-live="polite">${esc(state)} · ${esc(r.why)}${r.miss.length?` · no ${r.miss.map(x=>COLS[x][0]).join(' or ')} source yet`:''}</p>
+ <div class="htiles">${H.hand.map((c,i)=>handTile(c,i,H)).join('')}</div>
+ <div class="row"><button class="ghost" id="hNew">New hand</button><button class="ghost" id="hMull"${H.ph=='play'?' disabled':''}>Mulligan</button>${H.ph=='bottom'?`<button id="hKeep"${H.bot.size==need?'':' disabled'}>Keep these</button>`:H.ph=='open'?'<button id="hKeep">Keep</button>':''}<button class="ghost" id="hDraw"${H.ph=='bottom'||!H.lib.length?' disabled':''}>Draw a card</button></div>
+ <p class="hstat">Across 3,000 shuffles of these 99 (${o.nl} lands): ${pc(o.keep)} of opening sevens are keeps, ${pc(o.risk)} risky and ${pc(o.mull)} mulligans. A third land by turn 3 in ${pc(o.t3)} of games, a fourth by turn 4 in ${pc(o.t4)}, from land draws alone before any ramp.</p>`}
+
+/* ---------- salt ---------- */
+// EDHREC's salt scores: a yearly player vote, 0 to 4, on how unpleasant a card is to play against. Read from EDHREC's
+// Top Salt list (100 cards a page, saltiest first) down to a score of 1, and kept on this device for a week.
+let SALT=null,saltP=null,saltNo=0;
+function loadSalt(){if(SALT)return Promise.resolve(SALT);if(Date.now()-saltNo<6e5)return Promise.resolve(null);
+ return saltP=saltP||(async()=>{try{const hit=await IDB.get('salt:v1');if(hit&&Date.now()-hit.t<6048e5)return SALT=hit.v}catch(e){}
+  const v={};
+  try{for(let p=0;p<20;p++){const r=await fetch(`https://json.edhrec.com/pages/top/salt${p?'--'+p:''}.json`,{headers:{Accept:'application/json'}});if(!r.ok)break;
+    const cv=((await r.json()).container?.json_dict?.cardlists||[]).flatMap(L=>L.cardviews||[]);if(!cv.length)break;let low=9;
+    for(const c of cv){const x=+c.salt;if(!c.name||!(x>=0))continue;low=Math.min(low,x);if(x>=1)v[norm(c.name)]=Math.round(x*100)/100}
+    if(low<1)break}}catch(e){}
+  if(!Object.keys(v).length){saltNo=Date.now();return null}
+  SALT=v;IDB.set('salt:v1',{t:Date.now(),v});return v})().finally(()=>{saltP=null})}
+function saltTag(k){const x=SALT?.[k];if(!(x>=1.5))return'';return`<span class="salt${x>=2?' hi':''}" title="EDHREC salt score ${x.toFixed(1)} out of 4: many players dislike facing this card">${x>=2?'very salty':'salty'} ${x.toFixed(1)}</span>`}
+function saltLater(redo){if(!SALT&&!saltP&&Date.now()-saltNo>=6e5)loadSalt().then(v=>{if(v)redo()})}
+
+/* ---------- precons ---------- */
+// Commander precon decklists from Forge (github.com/Card-Forge/forge), kept in precons.json beside the app and refreshed
+// weekly by a GitHub Action. Picking one puts its list in the checker: what you can pull, what's sleeved in another deck,
+// and what the rest would cost as singles.
+let PC=null,pcP=null,PCSEL=null;
+function loadPrecons(){return pcP=pcP||fetch('precons.json').then(r=>r.ok?r.json():null).then(j=>{const el=$('pcPick');
+  if(!j?.decks?.length){pcP=null;el.innerHTML='<option value="">Precons unavailable offline</option>';return PC=null}PC=j;const by={};
+  j.decks.forEach((d,i)=>(by[d.y]=by[d.y]||[]).push([d,i]));
+  el.innerHTML=`<option value="">Choose one of ${j.decks.length} precons…</option>`+Object.keys(by).sort((a,b)=>b-a).map(y=>`<optgroup label="${y}">${by[y].map(([d,i])=>`<option value="${i}">${esc(d.n)} · ${esc(j.names[d.cmd[0]].split(' // ')[0])} (${esc(d.set)})</option>`).join('')}</optgroup>`).join('');
+  el.disabled=false;return PC}).catch(()=>{pcP=null;$('pcPick').innerHTML='<option value="">Precons unavailable offline</option>';return null})}
+$('pcPick').addEventListener('change',e=>{const d=PC?.decks?.[+e.target.value];if(e.target.value===''||!d)return;PCSEL=d;const nm=i=>PC.names[i];
+ $('ilist').value=[...d.cmd.map(i=>'1 '+nm(i)),...d.cards.filter(([i])=>!d.cmd.includes(i)).map(([i,q])=>q+' '+nm(i))].join('\n');checkList()});
+$('ilist').addEventListener('input',()=>{PCSEL=null;$('pcPick').value=''});
+
+/* ---------- wishlist prices ---------- */
+// Each wishlist card remembers its price in pounds when it was added (p0) and when last checked (pl). Once a day, while
+// Scryfall is reachable, Deckforge fetches fresh prices for the wishlist and says when any card has become noticeably
+// cheaper: at least 10% and 20p down.
+const DROP=(now,was)=>was>0&&now>0&&was-now>=Math.max(0.2,was*0.1);
+async function wishPrices(force){const e=Object.entries(S.wish);if(!LIVE||!e.length)return null;if(!force&&Date.now()-(S.wpAt||0)<20*36e5)return null;
+ const names=[...new Set(e.map(([,w])=>w.n))];
+ try{for(let i=0;i<names.length;i+=75)await scryBatch(names.slice(i,i+75))}catch(x){return null}
+ const drops=[];for(const [k,w] of e){const p=gbp(k);if(!p)continue;if(!w.p0)Object.assign(w,{p0:p,pd:Date.now()});if(DROP(p,w.pl||w.p0))drops.push([w.n,w.pl||w.p0,p]);w.pl=p}
+ S.wpAt=Date.now();save();renderWish();
+ if(drops.length)toast(drops.length==1?`Price drop: ${drops[0][0]} is now £${drops[0][2].toFixed(2)} (was £${drops[0][1].toFixed(2)})`:`${drops.length} wishlist cards are cheaper than last time. See the Wishlist on the Collection tab`);
+ return drops.length}
 
 /* ---------- Scryfall link ---------- */
 async function detect(){try{const r=await fetch('https://api.scryfall.com/cards/named?exact=Sol%20Ring',{headers:{Accept:'application/json'}});LIVE=r.ok}catch(e){LIVE=false}
@@ -1927,11 +2058,11 @@ async function checkList(){const p=parseList($('ilist').value);const ks=Object.k
  for(const k of ks){const {n,q}=p[k];if(BASICS.has(k)){pull.push([k,n,q]);continue}
   const own=S.col[k]?.q||0,free=Math.max(0,own-(h[k]||0));const a=Math.min(q,free),b=Math.min(q-a,own-free);
   if(a)pull.push([k,n,a]);if(b)locked.push([k,n,b,where[k]||[]]);if(q-a-b>0)buy.push([k,n,q-a-b])}
- lastList={pull,locked,buy};LD=null;renderList();$('check').disabled=false}
+ lastList={pull,locked,buy,pc:PCSEL};LD=null;renderList();$('check').disabled=false}
 function renderList(){const L=lastList;if(!L)return;const sum=a=>a.reduce((x,i)=>x+i[2],0);
  const cost=L.buy.reduce((x,[k,,q])=>x+gbp(k)*q,0);
  const rows=(a,extra)=>a.map(i=>`<div><span>${i[2]}× ${ck(i[0],i[1])}</span><span class="c">${extra(i)}</span></div>`).join('')||'<div class="stat">None</div>';
- $('listOut').innerHTML=`<div class="tri"><div><b>${sum(L.pull)}</b>Pull now</div><div><b>${sum(L.locked)}</b>In other decks</div><div><b>${sum(L.buy)}</b>To buy${cost?` · <span class="price">£${cost.toFixed(2)}</span>`:''}</div></div>
+ $('listOut').innerHTML=`${L.pc&&PC?`<p class="stat">Precon: <b>${esc(L.pc.n)}</b> (${esc(L.pc.set)}, ${L.pc.y}), led by ${L.pc.cmd.map(i=>ck(norm(PC.names[i]),PC.names[i].split(' // ')[0])).join(' and ')}</p>`:''}<div class="tri"><div><b>${sum(L.pull)}</b>Pull now</div><div><b>${sum(L.locked)}</b>In other decks</div><div><b>${sum(L.buy)}</b>To buy${cost?` · <span class="price">£${cost.toFixed(2)}</span>`:''}</div></div>
  <div class="row"><button class="ghost" id="lwish" ${L.buy.length?'':'disabled'}>Add ${sum(L.buy)} to wishlist</button><button class="ghost" id="lwish2" ${L.locked.length?'':'disabled'}>Wishlist locked cards too</button><button class="ghost" id="lcopy">Copy pull list</button></div>
  <h3 class="stat" style="margin:12px 0 0">Pull from your binder</h3><div class="lst">${rows(L.pull,i=>BASICS.has(i[0])?'basic':esc(S.meta[i[0]]?.t?.split('—')[0]||''))}</div>
  <h3 class="stat" style="margin:12px 0 0">Locked in another deck</h3><div class="lst">${rows(L.locked,i=>esc(i[3].join(', ')))}</div>
@@ -1946,14 +2077,14 @@ function renderList(){const L=lastList;if(!L)return;const sum=a=>a.reduce((x,i)=
  $('lcopy').onclick=async()=>{try{await navigator.clipboard.writeText(L.pull.map(([,n,q])=>q+' '+n).join('\n'));toast('Pull list copied')}catch(e){toast('Copy blocked by this view')}}}
 
 /* ---------- wishlist ---------- */
-function addWish(items){let n=0;for(const [k,name,q] of items){S.wish[k]=S.wish[k]||{n:name,q:0};S.wish[k].q+=q;n+=q}save();renderWish();toast(`${n} card(s) added to wishlist`)}
+function addWish(items){let n=0;for(const [k,name,q] of items){S.wish[k]=S.wish[k]||{n:name,q:0};S.wish[k].q+=q;n+=q;const p=gbp(k);if(p&&!S.wish[k].p0)Object.assign(S.wish[k],{p0:p,pl:p,pd:Date.now()})}save();renderWish();toast(`${n} card(s) added to wishlist`)}
 function renderWish(){$('fxNote').textContent=fxNote()+'.';const e=Object.entries(S.wish);if(!e.length){$('wish').innerHTML='<p class="empty" style="padding:16px">Nothing on the wishlist. Check a list above to add missing cards.</p>';return}
- const tot=e.reduce((x,[k,w])=>x+gbp(k)*w.q,0),priced=e.filter(([k])=>gbp(k)).length;
- $('wish').innerHTML=`<div class="deckhead"><div class="stat"><b>${e.reduce((x,[,w])=>x+w.q,0)}</b> cards · ${priced<e.length?`${priced} of ${e.length} priced · `:''}est. <b class="price">£${tot.toFixed(2)}</b></div>
+ const tot=e.reduce((x,[k,w])=>x+gbp(k)*w.q,0),priced=e.filter(([k])=>gbp(k)).length,cheap=e.filter(([k,w])=>DROP(gbp(k),w.p0));
+ $('wish').innerHTML=`<div class="deckhead"><div class="stat"><b>${e.reduce((x,[,w])=>x+w.q,0)}</b> cards · ${priced<e.length?`${priced} of ${e.length} priced · `:''}est. <b class="price">£${tot.toFixed(2)}</b>${cheap.length?` · <span class="drop">${cheap.length} cheaper than when added</span>`:''}${S.wpAt?` · prices checked ${new Date(S.wpAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`:''}</div>
  <div class="row"><button class="ghost" id="wcopy">Copy for Cardmarket Wants</button>${LIVE?'<button class="ghost" id="wprice">Refresh prices</button>':''}<button class="ghost" id="wclear">Clear</button></div></div>
- <div class="lst" style="max-height:none">${e.sort((a,b)=>gbp(b[0])*b[1].q-gbp(a[0])*a[1].q).map(([k,w])=>`<div><span>${w.q}× ${ck(k,w.n)}</span><span class="c"><span class="price">${gbp(k)?'£'+(gbp(k)*w.q).toFixed(2):''}</span> <a href="${esc(cmLink(w.n))}">Buy</a> <button class="ghost" data-got="${esc(k)}">Bought</button> <button class="ghost" data-rm="${esc(k)}" aria-label="Remove ${esc(w.n)}">✕</button></span></div>`).join('')}</div>`;
+ <div class="lst" style="max-height:none">${e.sort((a,b)=>gbp(b[0])*b[1].q-gbp(a[0])*a[1].q).map(([k,w])=>`<div><span>${w.q}× ${ck(k,w.n)}${DROP(gbp(k),w.p0)?`<small class="drop">↓ £${(w.p0-gbp(k)).toFixed(2)} since you added it (was £${w.p0.toFixed(2)})</small>`:''}</span><span class="c"><span class="price">${gbp(k)?'£'+(gbp(k)*w.q).toFixed(2):''}</span> <a href="${esc(cmLink(w.n))}">Buy</a> <button class="ghost" data-got="${esc(k)}">Bought</button> <button class="ghost" data-rm="${esc(k)}" aria-label="Remove ${esc(w.n)}">✕</button></span></div>`).join('')}</div>`;
  $('wcopy').onclick=async()=>{try{await navigator.clipboard.writeText(e.map(([,w])=>w.q+' '+w.n).join('\n'));toast('Copied — paste into Cardmarket → Wants → Add Deck List')}catch(x){toast('Copy blocked by this view')}};
- if($('wprice'))$('wprice').onclick=async()=>{for(const [k] of e)if(S.meta[k])S.meta[k].src='stale';await enrich(e.map(([,w])=>w.n));renderWish()};
+ if($('wprice'))$('wprice').onclick=async ev=>{ev.target.disabled=true;ev.target.textContent='Checking…';const n=await wishPrices(true);renderWish();if(n===0)toast('Prices checked: no drops since last time')};
  let arm=0;$('wclear').onclick=ev=>{if(!arm){arm=1;ev.target.textContent='Tap again';return}S.wish={};save();renderWish()}}
 $('wish').addEventListener('click',e=>{const g=e.target.dataset.got,r=e.target.dataset.rm;
  if(g){const w=S.wish[g];S.col[g]=S.col[g]||{n:w.n,q:0,r:''};S.col[g].q+=w.q;delete S.wish[g];save();renderAll();renderWish();toast(`${w.n} added to collection`)}
@@ -2167,19 +2298,19 @@ function cutWhy(o,X){if(o.flag)return capF(o.flag);if(o.cut.basic)return'A basic
  if((m.cmc||0)>=6)r.push(`costs ${m.cmc}`);
  return capF(r.slice(0,2).join(' · '))||`Weakest ${cat(c).toLowerCase().replace(/s$/,'')} here`}
 const upLoc=c=>UP.R.theirs?OT.col[c.k]?.b||'Their collection':c.from?`From your ${c.from.join(', ')} deck`:binderOf(c.k)||'Your collection';
-function upRender(){const R=UP.R,{b,X,sw}=R,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;
+function upRender(){saltLater(()=>{if(UP.R)upRender()});const R=UP.R,{b,X,sw}=R,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;
  const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0),total=1+b.cards.length+b.nb.length+nBas+b.extra,avg=(b.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(b.cards.length||1)).toFixed(2);
  const cnt=r=>b.cards.filter(c=>(c.m.roles||'').includes(r)).length;
  const roles=[['Ramp','R',10],['Draw','D',10],['Removal','X',8],['Wipes','W',2]].map(([l,r,t])=>`<div class="${cnt(r)<t-2?'low':''}"><b>${cnt(r)}</b>${l} · aim ${t}</div>`).join('')+`<div><b>${b.nb.length+nBas}</b>Lands</div><div><b>${b.cards.filter(c=>c.m.gc).length}</b>Game Changers</div>`;
  const RN={R:'ramp',D:'card draw',X:'removal',W:'a board wipe'};
  const row=(o,i)=>{const inWhy=o.add?(o.kind=='role'?`Adds ${RN[o.role]}, which the deck is short of`:o.kind=='land'?`Makes ${[...new Set(o.add.m.pm||'')].filter(x=>b.cm.ci.includes(x)).join('/')}`:whyOf(o.add,X,1))||capF(cat(o.add).toLowerCase()):'';const inWhy1=o.add?.rin?`EDHREC Recs ${o.add.rin}/100 · `+inWhy.replace(/^./,ch=>ch.toLowerCase()):inWhy,inWhy2=o.combo?`${inWhy1} · completes a combo with ${o.combo.names.filter(n=>norm(n)!=o.add.k).join(' + ')} (${comboRule(o.combo,4).what})`:inWhy1;
   return`<li class="${o.on?'':'off'}"><label><input type="checkbox" data-us="${i}"${o.on?' checked':''}><span>
-  <span class="o"><b>Out</b>${o.cut.basic?esc('1 '+o.cut.basic):ck(o.cut.k,o.cut.m.n)}<small>${esc(cutWhy(o,X))}</small></span>
-  <span class="i"><b>In</b>${o.add?ck(o.add.k,o.add.m.n)+`<small>${esc(inWhy2)} · ${esc(upLoc(o.add))}</small>`:`<i>nothing suitable in ${R.theirs?'their':'your'} collection</i><small>Buy or proxy a replacement</small>`}</span></span></label></li>`};
+  <span class="o"><b>Out</b>${o.cut.basic?esc('1 '+o.cut.basic):ck(o.cut.k,o.cut.m.n)+saltTag(o.cut.k)}<small>${esc(cutWhy(o,X))}</small></span>
+  <span class="i"><b>In</b>${o.add?ck(o.add.k,o.add.m.n)+saltTag(o.add.k)+`<small>${esc(inWhy2)} · ${esc(upLoc(o.add))}</small>`:`<i>nothing suitable in ${R.theirs?'their':'your'} collection</i><small>Buy or proxy a replacement</small>`}</span></span></label></li>`};
  const f=R.theirs?Object.fromEntries(Object.entries(OT.col).map(([k,c])=>[k,c.q])):freeMap(),inDeck=new Set([...Object.keys(UP.P.main)]);
  const recBuy=R.RC?Object.values(R.RC.in).filter(x=>!inDeck.has(x.k)&&!f[x.k]&&!/land/i.test(x.t)).sort((a,b)=>b.s-a.s).slice(0,8):[];
  const buy=recBuy.length?[]:upgradesFor(b.cm,R.E,f,{},inDeck,b.br).filter(u=>!u.free&&!u.land).slice(0,8);
- const recRow=x=>`<div class="up"><div>${ck(x.k,x.n)}<div class="sub">EDHREC Recs ${x.s}/100${x.t?' · '+esc(x.t.toLowerCase()):''}${!R.theirs&&S.col[x.k]?' · your copy is in a deck':''}</div></div><div class="r">${gbp(x.k)?`<span class="price">£${gbp(x.k).toFixed(2)}</span>`:''}${R.theirs?'':`<button class="ghost" data-sw="${esc(x.k)}" data-sn="${esc(x.n)}">+ Wishlist</button>`}</div></div>`;
+ const recRow=x=>`<div class="up"><div>${ck(x.k,x.n)}${saltTag(x.k)}<div class="sub">EDHREC Recs ${x.s}/100${x.t?' · '+esc(x.t.toLowerCase()):''}${!R.theirs&&S.col[x.k]?' · your copy is in a deck':''}</div></div><div class="r">${gbp(x.k)?`<span class="price">£${gbp(x.k).toFixed(2)}</span>`:''}${R.theirs?'':`<button class="ghost" data-sw="${esc(x.k)}" data-sn="${esc(x.n)}">+ Wishlist</button>`}</div></div>`;
  const on=sw.filter(o=>o.on).length;
  $('uOut').innerHTML=`<div class="deckhead"><div><h2>${esc(b.cm.n)}${b.partner?' + '+esc(S.meta[b.secret].n):''}</h2><div class="stat">Bracket ${b.br} · avg mana value ${avg}</div></div><div class="big">${total}<span class="stat"> / 100</span></div></div>
  ${b.warns.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
@@ -2567,7 +2698,10 @@ $('out').addEventListener('click',async e=>{
  if(e.target.id=='bBuyWish'&&built){addWish((buyList(built,whyCtx(built))||[]).map(u=>[u.k,u.n,1]));e.target.disabled=true;return}
  if(e.target.id=='bToUp'&&built){toUpgrade(['Commander','1 '+built.cm.n,'','Deck',...[...built.cards,...built.nb].map(c=>'1 '+c.m.n),...Object.entries(built.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n'),built.br);return}
  if(e.target.id=='whyTog'){S.opt=S.opt||{};S.opt.why=S.opt.why===false;save();render();return}
- if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
+ if(e.target.id=='copy'&&built){copyDeck(built);return}
+ if(e.target.id=='bHandGo'&&built){const on=!handOn(built);on?handNew(built):HAND=null;e.target.setAttribute('aria-expanded',on);drawHand();return}
+ const ht=e.target.closest('#bHand [data-hi],#hNew,#hMull,#hKeep,#hDraw');if(ht&&handOn(built)){handAct(ht);return}});
+$('out').addEventListener('change',e=>{if(e.target.id!='cpFmt')return;S.opt=S.opt||{};S.opt.cpFmt=e.target.value;save();const c=$('copy');if(c)c.textContent=CPF[cpFmt()]});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
 $('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();rereadAll(S.meta);if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
 let wipeArm=0;$('wipe').addEventListener('click',e=>{if(!wipeArm){wipeArm=1;e.target.textContent='Tap again to clear';setTimeout(()=>{wipeArm=0;e.target.textContent='Clear all'},3000);return}S={col:{},decks:[],meta:{},wish:{},scan:null,opt:{deckUse:'none',v:2},imp:null};built=null;$('sheet').hidden=true;SH=null;save();renderWish();renderAll();$('out').innerHTML='<div class="empty">Cleared.</div>';wipeArm=0;e.target.textContent='Clear all'});
@@ -2606,7 +2740,7 @@ $('install').addEventListener('click',async()=>{if(!installEvt)return;installEvt
 addEventListener('appinstalled',()=>{$('install').hidden=true;toast('Deckforge is installed — open it from your apps')});
 // iPhone and iPad Safari have no install prompt, so explain the manual route (iPadOS reports itself as a Mac with touch).
 if(!standalone()&&(/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent))$('iosHint').hidden=false;
-const liveP=detect();
+const liveP=detect().then(()=>wishPrices());loadPrecons();
 if(S.decks.some(d=>!('cmds' in d))){detectCmds();save()}
 if(migrateOpt())save();
 if(rereadAll(S.meta))save();

@@ -1,0 +1,46 @@
+# Refreshes precons.json from Forge's Commander precon decklists once a week, so new precons appear in the precon check.
+# Run it by hand from the Actions tab (Update precons → Run workflow) whenever you like.
+name: Update precons
+
+on:
+  schedule:
+    - cron: '53 4 * * 1'   # Mondays, 04:53 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: precons
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/build_precons.py
+      - name: Commit if changed
+        id: commit
+        run: |
+          if git diff --quiet -- precons.json && git ls-files --error-unmatch precons.json >/dev/null 2>&1; then
+            echo "No change"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precons.json
+          git commit -m "Update precons from Forge"
+          git pull --rebase origin main
+          git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      # A push made by this workflow may not start a Pages build on its own, so ask for one.
+      - name: Rebuild the site
+        if: steps.commit.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request failed; the next push will publish it"
