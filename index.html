@@ -53,7 +53,7 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 .cat .why{display:block;font-size:12.5px;line-height:1.3;color:var(--mute);margin:1px 0 3px}
 .budget{gap:8px 10px}.budget label{margin:0;font-weight:600}.budget input{width:96px;min-height:40px}
 .play{margin:12px 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--glow) 7%,transparent);border:1px solid color-mix(in srgb,var(--glow) 30%,transparent)}
-.play h3{font:600 14px 'IBM Plex Sans';margin:0 0 4px;color:var(--brass)}.play p{margin:0;font-size:15px;line-height:1.5}
+.play h3{font:600 14px 'IBM Plex Sans';margin:0 0 4px;color:var(--brass)}.play.csup h3{color:var(--amber)}.csup .up:last-of-type{border-bottom:0}.play p{margin:0;font-size:15px;line-height:1.5}
 .check{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .check summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .check ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
@@ -527,7 +527,7 @@ html.dfi-on{overflow:hidden}
 <section class="tab" data-tab="collection" id="t-collection" aria-label="Collection">
  <p class="panel needcol">Import your ManaBox CSV on the <a href="#/upload">Upload</a> tab first. Everything here is worked out from it.</p>
  <div class="panel" id="colPanel"><h2>Collection</h2>
-  <div class="tabs" role="tablist"><button id="tabCards" class="" role="tab">Cards</button><button id="tabSup" class="ghost" role="tab">Commander support</button></div>
+  <div class="tabs" role="tablist"><button id="tabCards" class="" role="tab">Cards</button><button id="tabSup" class="ghost" role="tab">Commander support</button><button id="tabStap" class="ghost" role="tab">Staples</button></div>
   <div id="vCards">
    <div id="cCats"></div><div id="cTags"></div>
    <div class="filt"><input id="fq" placeholder="Search name, type or text…" aria-label="Search collection">
@@ -541,7 +541,13 @@ html.dfi-on{overflow:hidden}
   <div id="vSup" hidden>
    <p class="hint">Every commander you own, scored on how well your <b>free</b> cards support it: enough playables, the core roles (ramp, draw, removal, wipes) and cards that share its themes or creature types. Load EDHREC to add how much of its most-played list you own.</p>
    <div class="row"><select id="supSort" aria-label="Sort commanders" style="width:auto"><option value="s">Sort: readiness</option><option value="e">Sort: EDHREC coverage</option><option value="n">Sort: name</option></select><button class="ghost" id="supEdh">Add EDHREC coverage</button></div>
-   <div class="sup" id="supList"></div></div></div>
+   <div class="sup" id="supList"></div></div>
+  <div id="vStap" hidden>
+   <p class="hint">EDHREC's 100 most-played staples for decks of each colour, and which of them you have. For every staple you can't use (missing, or sleeved in another deck), Deckforge suggests the free cards in your collection that come closest to doing the same job, so you can substitute them into a deck.</p>
+   <div class="ctiles" id="stTiles" aria-label="Colours"></div>
+   <div class="row"><select id="stId" aria-label="Colour identity" style="width:auto"></select><select id="stShow" aria-label="Show" style="width:auto"><option value="">All staples</option><option value="free">Free to use</option><option value="held">In your decks</option><option value="miss">Missing</option></select></div>
+   <p class="stat" id="stStat" aria-live="polite"></p>
+   <div id="stList"></div></div></div>
  <div class="panel"><h2>Wishlist</h2>
   <p class="hint">Cards you need to buy. Prices are Scryfall's Cardmarket trend, shown in pounds. <span id="fxNote"></span></p>
   <div id="wish"></div></div>
@@ -711,12 +717,95 @@ const borrowFrom=()=>{const L=looseMap(),w=whereMap(),o={};for(const [k,c] of Ob
 const freeMap=()=>{const h=held(),f={};for(const [k,c] of Object.entries(S.col)){const q=c.q-(h[k]||0);if(q>0)f[k]=q}return f};
 
 /* ---------- card data ---------- */
-const RX={R:/add \{|add (one|two|three) mana|mana of any|search your library for (a|up to \w+) (basic )?lands?|costs? \{\d\} less/,D:/draws? (a|two|three|four|x|that many|cards)|draw cards? equal/,X:/(destroy|exile) target|deals? \w+ damage to (any target|target creature)|counter target|return target (creature|nonland permanent)[^.]*to its owner's hand|target creature gets -/,W:/(destroy|exile) all|all creatures get -|each creature deals|deals \w+ damage to each creature/,T:/search your library for (a|an|up to \w+) (card|creature|artifact|enchantment|instant|sorcery|planeswalker)/,E:/extra turn/,M:/destroy all lands|each player sacrifices .* lands/};
-const TX={tokens:/create[s]? [^.]*token/,sacrifice:/sacrifice (a|an|another)/,counters:/\+1\/\+1 counter/,artifacts:/artifact/,enchantments:/enchantment/,graveyard:/graveyard/,spells:/instant or sorcery|noncreature spell/,lifegain:/gains? [^.]*life|lifelink/,landfall:/landfall|lands? (you control )?enters/,equipment:/equip/,blink:/exile [^.]*return [^.]*to the battlefield/,mill:/\bmills?\b/,drain:/(opponent|player)s? loses? \w+ life/,combat:/whenever [^.]*attacks|combat damage/,flying:/flying/,treasure:/treasure/,discard:/discards?/};
-function fromScry(c){const fs=c.card_faces||[];const o=((c.oracle_text||'')+' '+fs.map(f=>f.oracle_text||'').join(' ')).toLowerCase();const t=c.type_line||'';
- const land=/land/i.test(t);let roles='';for(const [r,x] of Object.entries(RX))if(x.test(o)&&!(land&&(r=='R'||r=='T')))roles+=r;
- return{n:c.name.split(' // ')[0],ok:1,ci:(c.color_identity||[]).join(''),t,cmc:c.cmc||0,mc:c.mana_cost||fs[0]?.mana_cost||'',roles,tags:VOCAB.filter(v=>TX[v].test(o)),gc:!!c.game_changer,legal:c.legalities?.commander!=='banned',cmd:/legendary.*creature/i.test(t)||/can be your commander/.test(o),pm:(c.produced_mana||[]).filter(x=>'WUBRG'.includes(x)).join(''),
-  id:c.id,o:(c.oracle_text||fs.map(f=>f.name+': '+(f.oracle_text||'')).join('\n')),pt:c.power!=null?c.power+'/'+c.toughness:(fs[0]?.power!=null?fs[0].power+'/'+fs[0].toughness:''),img:c.image_uris?.normal||fs[0]?.image_uris?.normal||'',img2:!c.image_uris&&fs[1]?.image_uris?.normal||'',lay:c.layout||'',faces:fs.length>1?fs.map(f=>f.name):undefined,uri:c.scryfall_uri||'',eur:c.prices?.eur||c.prices?.eur_foil||'',usd:c.prices?.usd||'',src:'scryfall'}}
+function fromScry(c){const fs=c.card_faces||[];const t=c.type_line||'',o=((c.oracle_text||'')+' '+fs.map(f=>f.oracle_text||'').join(' ')).toLowerCase();
+ return readCard({n:c.name.split(' // ')[0],ok:1,ci:(c.color_identity||[]).join(''),t,cmc:c.cmc||0,mc:c.mana_cost||fs[0]?.mana_cost||'',roles:'',tags:[],gc:!!c.game_changer,legal:c.legalities?.commander!=='banned',cmd:/legendary.*creature/i.test(t)||/can be your commander/.test(o),pm:(c.produced_mana||[]).filter(x=>'WUBRG'.includes(x)).join(''),
+  id:c.id,o:(c.oracle_text||fs.map(f=>f.name+': '+(f.oracle_text||'')).join('\n')),pt:c.power!=null?c.power+'/'+c.toughness:(fs[0]?.power!=null?fs[0].power+'/'+fs[0].toughness:''),img:c.image_uris?.normal||fs[0]?.image_uris?.normal||'',img2:!c.image_uris&&fs[1]?.image_uris?.normal||'',lay:c.layout||'',faces:fs.length>1?fs.map(f=>f.name):undefined,uri:c.scryfall_uri||'',eur:c.prices?.eur||c.prices?.eur_foil||'',usd:c.prices?.usd||'',src:'scryfall'})}
+/* ---------- reading a card ---------- */
+// READV goes up whenever these rules change, so cards already stored in this browser are read again (rereadAll).
+const READV=2;
+// Reading a card: its jobs (roles) and themes (tags) from what its rules text does, not just the words it uses.
+// Jobs: R ramp, D card draw, X removal, W board wipe, T tutor, B tempo (bounce, small damage), E extra turns, M mass land destruction.
+// Card data without rules text (the built-in sample, some Claude lookups) keeps the jobs and themes it came with.
+const RNUM={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,x:9,'that many':9};
+const rnum=w=>{w=String(w||'').trim();return /^\d+$/.test(w)?+w:RNUM[w]??0};
+function readCard(m){if(!m||!m.o)return m;
+ const t=String(m.t||''),t1=t.split(' // ')[0].toLowerCase(),spell=/\b(instant|sorcery)\b/.test(t1),land=/\bland\b/.test(t1)&&!/creature/.test(t1),perm=!spell;
+ // Lower-case text without reminder text; the card's own names become "this", so "sacrifice this" reads the same on every card.
+ const names=[...new Set([m.n,...(m.faces||[]),...String(m.n||'').split(' // ')].filter(Boolean).flatMap(n=>[n,n.split(',')[0]]))].filter(n=>n.length>2).sort((a,b)=>b.length-a.length);
+ const raw=String(m.o).toLowerCase();let o=raw.replace(/\([^)]*\)/g,'');for(const n of names)o=o.split(n.toLowerCase()).join('this');
+ o=o.replace(/^this: /gm,'');
+ const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),sent=lines.flatMap(l=>l.split(/(?<=\.)\s+(?=[a-z{+−-])/));
+ const roles=new Set(),tags=new Set();
+ // Ramp: a permanent that makes mana every turn, or a spell or permanent that puts lands onto the battlefield.
+ if(!land){let amt=0;
+  for(const l of lines){const a=l.match(/^([^:"]*):\s*add\b([^.]*)/);if(!a)continue;const cost=a[1];if(!/\{t\}|tap an untapped|tap (two|three|x) untapped/.test(cost)||/sacrifice this|exile this/.test(cost))continue;
+   const sym=(a[2].match(/\{[wubrgc]\}/g)||[]).length,word=a[2].match(/\b(one|two|three|x) mana\b/),each=/for each|equal to/.test(a[2]);amt=Math.max(amt,each?2:word?rnum(word[1]):sym||1)}
+  if(perm&&amt){const mv=m.cmc||0;if(mv<=3||(mv<=4&&amt>=2)||(mv<=5&&amt>=3))roles.add('R')}
+  for(const s of sent){if(/search your library for [^.]*\b(lands?|plains|islands?|swamps?|mountains?|forests?)\b[^.]*(put|onto the battlefield)/.test(s)&&/onto the battlefield/.test(s)&&!/each (player|opponent)/.test(s)){if((m.cmc||0)<=4)roles.add('R')}
+   if(/put (a|up to (one|two)) lands? cards? from your hand onto the battlefield|you may play (an|two) additional lands?/.test(s)&&(m.cmc||0)<=3)roles.add('R');
+}
+  for(const l of lines)if(perm&&/create[^.]*treasure/.test(l)&&(/whenever|at the beginning/.test(l)||/create (x|two|three|four|that many)[^.]*treasure/.test(l))&&(m.cmc||0)<=4)roles.add('R')}
+ // Card draw: repeatable draw (triggers and activated abilities), or a one-off that draws two or more. Cantrips, looting and
+ // draw-for-everyone (Howling Mine, wheels) don't count.
+ for(const l of lines){const act=/^[^"]*\{[^}]+\}[^:"]*:|^[^":]*(tap|sacrifice|discard|pay|exile|remove)[^:"]*:/.test(l)&&l.indexOf(':')<l.indexOf('draw'),selfSac=act&&/^[^:]*(sacrifice|exile) this/.test(l);
+  for(const s of l.split(/(?<=\.)\s+/)){const d=s.match(/(^|[^a-z])(?:you |you may |may |then )?draw (a|an|one|two|three|four|five|six|seven|x|that many|\d+) (additional )?cards?|draw cards equal to|target player draws (a|an|one|two|three|four|five|six|seven|x|that many|\d+) cards?/);if(!d)continue;
+   if(/(each player|each opponent|that player|target opponent|an opponent|its controller|their controller|each other player|they) (may )?draws?/.test(s)&&!/you (may )?draw/.test(s))continue;
+   const n=/equal to|that many|draws? x\b/.test(s)?9:rnum(d[2]||d[4]),disc=s.match(/then discard (a|an|one|two|three|x|\d+) cards?/),net=n-(disc?rnum(disc[1]):0);
+   const rep=perm&&!selfSac&&(/\bwhenever\b|at the beginning of/.test(s)||act||/^\{|^[a-z ]*:/.test(l)&&act);
+   if(rep?net>=1:net>=2)roles.add('D')}}
+ if(perm&&/\b(whenever|at the beginning of)\b[^.]*exile the top (card|\w+ cards) of your library/.test(o)&&/you may (play|cast) (it|that card|them|those cards|cards exiled)/.test(o))roles.add('D');
+ if(spell&&/exile the top (two|three|four|five|x) cards of your library/.test(o)&&/you may (play|cast)/.test(o))roles.add('D');
+ // Removal: destroy, exile, steal, shrink or burn one thing for good (damage counts if it can kill a 4-toughness creature);
+ // counterspells; edicts. Bounce and small burn are tempo (B).
+ const TGT='(creature|permanent|artifact|enchantment|planeswalker|battle|nonland|noncreature|nontoken|nonartifact|token|attacking|blocking|tapped|legendary)';
+ for(const s of sent){if(/graveyard/.test(s)&&/target [^.]*card/.test(s))continue;
+  const dx=s.match(new RegExp(`(destroy|exile) (?:up to (?:one|two|three|x) |another |any number of |each of up to \\w+ )?(?:other )?target ((?:(?!card|player|spell|graveyard)[^.,;])*?)\\b${TGT}`));
+  if(dx&&!/you control|you own/.test(s.slice(dx.index,dx.index+dx[0].length+20))&&!/return (it|that card|them|those cards) to the battlefield/.test(s))roles.add('X');
+  if(/counter (?:up to one )?target (?:[a-z ,]*?)spell/.test(s))roles.add('X');
+  if(/deals? x damage divided[^.]*among (any number of|one or two|up to \w+) targets/.test(s))roles.add('X');
+  const dm=s.match(/deals? (\d+|x|damage equal to[^.]*?) damage to (any target|any one target|target (?:[a-z ]*?)(creature|planeswalker)|up to (?:one|two) target)/);
+  if(dm){const v=/^\d+$/.test(dm[1])?+dm[1]:9;roles.add(v>=4?'X':'B')}
+  if(/deals damage equal to (its|this creature's|that creature's|[a-z ]*'s) power to (target|another target|up to one target)[^.]*creature|fights? (?:up to one |another )?target (?:[a-z ]*?)creature|target creature you control fights/.test(s))roles.add('X');
+  const sh=s.match(/target (?:[a-z ]*?)creature[^.]*gets -(\d+|x)\/-(\d+|x)/);if(sh){const v=/^\d+$/.test(sh[2])?+sh[2]:9;roles.add(v>=4?'X':'B')}
+  if(/(target player|target opponent|each opponent|that player|defending player|each player) sacrifices (a|an|one|two|x)? ?(?:[a-z]+ )?(creature|permanent|planeswalker|attacking creature|artifact|enchantment)/.test(s))roles.add('X');
+  if(/gain control of (?:up to one )?target (?:[a-z ]*?)(creature|permanent|artifact|planeswalker)/.test(s)&&!/until end of turn|until your next turn/.test(s))roles.add('X');
+  if(/(put|puts) target (?:[a-z ]*?)(creature|permanent|nonland permanent) (on the bottom|on top|into) (of )?its owner's library|owner of target (?:[a-z ]*?)(creature|permanent) shuffles it/.test(s))roles.add('X');
+  if(/return (?:up to (?:one|two) |another )?target (?:[a-z ]*?)(creature|permanent|nonland permanent|artifact|enchantment)[^.]*to (its|their) owner'?s'? hands?/.test(s)&&!/you control/.test(s))roles.add('B')}
+ if(/\baura\b/.test(t1)&&/enchanted creature (can't attack or block|can't attack, block|loses all abilities|can't block, and its activated|doesn't untap)|enchanted permanent (can't attack or block|loses all abilities)/.test(o))roles.add('X');
+ // Board wipes: destroy, exile, shrink, burn or bounce everything (or everything an opponent has). Exiling graveyards isn't one.
+ const W=/(destroy|exile) (all|each) (?!graveyards|cards|lands\b|land\b)(?:other )?(?:[a-z-]+ )*?(creatures?|permanents?|artifacts|enchantments|planeswalkers)|all (?:other )?creatures (?:[a-z ]*)?get -([2-9]|\d\d|x)\/-|each (?:other )?creature (?:[a-z ]*)?gets -([2-9]|\d\d|x)\/-|creatures (your opponents control|you don't control) get -([2-9]|\d\d|x)\/-|deals? ([2-9]|\d\d|x) damage to each (?:other )?(creature|nonflying creature)|return all (?:other )?(?:[a-z-]+ )*?(creatures|permanents) to (their|its) owners?'? hands?|each player sacrifices (all|that many|x|two|three) (creatures|permanents)/;
+ if(W.test(o))roles.add('W');
+ if(/\boverload\b/.test(raw)&&/target/.test(o)&&(roles.has('X')||roles.has('B')||/target (?:[a-z ]*?)(creature|permanent|artifact)/.test(o)))roles.add('W');
+ // Tutors, extra turns and mass land destruction (the last two only matter for bracket rules).
+ {const sq=o.match(/search your library(?: and\/or graveyard)? for (a|an|up to \w+) ([^.]*)/);if(!land&&sq&&/^(card|creature|artifact|enchantment|instant|sorcery|planeswalker|aura|equipment|legendary|[a-z-]+ (card|creature))/.test(sq[2])&&!/\b(lands?|plains|islands?|swamps?|mountains?|forests?)\b/.test(sq[2].split(/,| and put| and reveal|\bput\b/)[0]))roles.add('T')}
+ if(/extra turn/.test(o))roles.add('E');
+ if(/destroy all lands|each player sacrifices [^.]*lands|destroy all nonbasic lands/.test(o))roles.add('M');
+ // Themes: only when the card makes, sacrifices or rewards the thing. Graveyard hate is marked separately so graveyard decks skip it.
+ const hate=/exile (all|each) graveyards?|exile (all cards from |each card from |)(target player's|each opponent's|target opponent's|all|each player's) graveyards?|exile (up to (one|two|three|x) )?target cards? from (a|a single|any|an opponent's) graveyard|exile all cards from all graveyards|would be put into (a|an opponent's|any) graveyard from anywhere, exile it instead|cards in graveyards can't|creature cards in graveyards and libraries can't|players can't cast spells from graveyards/;
+ if(hate.test(o))tags.add('gyhate');
+ const oNoHate=sent.filter(s=>!hate.test(s)).join('\n');
+ const TH={
+  tokens:/create[^.]*(\d+\/\d+|x\/x|creature|copy of|copies of)[^.]*tokens?|(creature )?tokens? you control|whenever (a|another|one or more) (creature )?tokens?|for each (creature )?token|\bpopulate\b|\bamass\b|\bincubate\b|\bfabricate\b/,
+  sacrifice:/(^|[\n.:,]\s*|you may |then |to |or |and )sacrifice (a|an|another|one|two|three|x|any number of|up to \w+) (?!lands?\b)|whenever (a|another|one or more|this or another) (other )?(nontoken )?(creature|creatures|permanent|artifact)s? (you control )?(die|dies|is put into a graveyard)|whenever you sacrifice|\bexploit\b|\bcasualty\b/,
+  counters:/\+1\/\+1 counters?|\bproliferate\b/,
+  artifacts:/artifacts? you control|whenever (you cast )?an? (artifact|another artifact|noncreature artifact)|whenever one or more artifacts|for each artifact|artifact spells?|artifact (creature )?tokens?|affinity for artifacts|\bmetalcraft\b|\bimprovise\b|sacrifice an artifact|number of artifacts|artifact cards? (in|from) your graveyard|\bartifact creatures? you control/,
+  enchantments:/enchantments? you control|whenever (you cast )?an? (enchantment|aura)|whenever an enchantment|whenever one or more enchantments|for each enchantment|enchantment spells?|\bconstellation\b|aura spells?|auras? you control|number of enchantments|enchantment (creature )?tokens?|\bbestow\b/,
+  graveyard:/from your graveyard|in your graveyard|cards? in graveyards|from a graveyard|in a graveyard|\bflashback\b|\bunearth\b|\bescape\b|\bembalm\b|\beternalize\b|\bdredge\b|\bdisturb\b|\bscavenge\b|\bretrace\b|\bjump-start\b|\bdelve\b|\bencore\b|mill (a|one|two|three|four|five|x|\d+) cards?/,
+  spells:/instants? (or|and) sorcer(y|ies)|instant or sorcery|noncreature spells?|whenever you cast (an instant|a sorcery|your (second|first) spell)|\bmagecraft\b|\bprowess\b|\bstorm\b/,
+  lifegain:/whenever you gain life|\blifelink\b|you gain (\d+|x|that much|an amount of) life|you gain life equal|gain \d+ life for each|life you gained/,
+  landfall:/\blandfall\b|whenever a land (you control )?enters|lands? you control enters?|whenever one or more lands|play an additional land|put (a|up to \w+) lands? cards? (from your hand )?onto the battlefield/,
+  equipment:/\bequip\b|equipped creature|\bequipment\b/,
+  blink:/exile (another |up to one |up to two |target |each )?[^.]*(you control|you own)[^.]*(, then|\. then|\. at the beginning of the next end step,) return (it|that card|those cards|them|that creature)|return (it|that card|those cards|them) to the battlefield under (its|their) owner'?s'? control|\bflicker\b/,
+  mill:/\bmills?\b/,
+  drain:/(each opponent|target opponent|each player|target player|that player|opponents?|defending player) loses? (\d+|x|that much|life equal|half)/,
+  combat:/whenever [^.]*\battacks?\b|deals combat damage to (a player|an opponent|one or more players|that player)|attacking creatures? you control|whenever you attack|additional combat phase|extra combat/,
+  flying:/(^|\n)(?:[a-z' -]+, )*flying(?:, [a-z' -]+)*(\n|$)|(have|gains?|gain) flying|creatures? (you control )?with flying (you control )?(get|have|gain)|whenever a creature with flying/,
+  treasure:/treasures?/,
+  discard:/\bdiscards?\b|\bmadness\b/};
+ for(const [v,rx] of Object.entries(TH))if(rx.test(v=='graveyard'?oNoHate:o))tags.add(v);
+ if(tags.has('gyhate')&&!/from your graveyard|in your graveyard/.test(oNoHate))tags.delete('graveyard');
+ m.roles=[...'RDXWTBEM'].filter(r=>roles.has(r)).join('');m.tags=[...tags];m.rv=READV;return m}
+const rereadAll=metas=>{let n=0;for(const m of Object.values(metas||{}))if(m&&m.ok&&m.o&&m.rv!==READV){readCard(m);n++}if(n&&S.scan)S.scan.stale=1;return n>0};
 // Scryfall caps /cards/collection, /cards/search and /cards/named at 2 requests a second, so those calls start at least
 // 520 ms apart, and a 429 (too many requests) waits 2 s and tries once more.
 let scryLast=0;
@@ -737,7 +826,7 @@ Return only the JSON array, no prose.
 Cards:
 ${names.join('\n')}`;
  const r=await sample(p,{modelTier:'default'});const t=r.text,a=t.indexOf('['),b=t.lastIndexOf(']');const arr=JSON.parse(t.slice(a,b+1));
- for(const m of arr){if(!m||!m.n)continue;m.ok=m.ok===false?0:1;m.tags=(m.tags||[]).filter(x=>VOCAB.includes(x));S.meta[norm(m.n)]=m}
+ for(const m of arr){if(!m||!m.n)continue;m.ok=m.ok===false?0:1;m.tags=(m.tags||[]).filter(x=>VOCAB.includes(x));readCard(m);S.meta[norm(m.n)]=m}
  for(const n of names)if(!S.meta[norm(n)])S.meta[norm(n)]={n,ok:0}}
 async function enrich(extra,quiet){const pool=extra||Object.values(S.col).map(c=>c.n);const need=[...new Set(pool)].filter(n=>{const m=S.meta[norm(n)];return(!m||(LIVE&&m.src!='scryfall'&&m.ok))&&!BASICS.has(norm(n))});
  if(!need.length){if(!quiet)toast('All cards already have data');return}
@@ -813,6 +902,8 @@ const comboNote=()=>`Combos from <a href="https://commanderspellbook.com" target
 /* ---------- builder ---------- */
 // Themes that feed each other: a card with a related theme gets half the credit of an exact match
 // (Blood Artist's drain suits a sacrifice commander; treasure suits artifacts).
+// A card's type counts as half a theme match: an artifact for an artifacts commander, an instant for a spellslinger.
+const typeTags=m=>{const t=String(m.t||'').split(' // ')[0],o=new Set();if(/artifact/i.test(t)&&!/land/i.test(t))o.add('artifacts');if(/enchantment/i.test(t))o.add('enchantments');if(/instant|sorcery/i.test(t))o.add('spells');if(/equipment/i.test(t))o.add('equipment');return o};
 const REL={sacrifice:['drain','tokens'],tokens:['sacrifice','drain','combat'],drain:['sacrifice','lifegain'],lifegain:['drain'],graveyard:['mill','discard','sacrifice'],mill:['graveyard'],discard:['graveyard'],
  artifacts:['treasure','equipment'],treasure:['artifacts'],equipment:['combat','artifacts'],combat:['equipment','tokens']};
 const sub=(a,b)=>[...a].every(x=>b.includes(x));
@@ -826,8 +917,11 @@ function candidates(cm,br,X={}){const f=X.pool||(X.borrow?ownedMap():freeMap()),
  const tS=X.theme!==undefined?X.theme:edhTheme,th=tS?themesFor(cm).find(t=>t.slug==tS)||{v:tS.replace(/-/g,' '),slug:tS}:null,AR=th?archOf(th):null;const ci=X.ci!==undefined?X.ci:cm.ci||'',ctags=new Set(cm.tags||[]),ctypes=tribesOf(cm),anti=antiTribesOf(cm),tfm=tapsForMana(cm),AT=AR?.tribe||'',E=X.E!==undefined?X.E:curEdh(cm);
  const gcCap=br<=2?0:br==3?3:99,MC=manaCtx(cm,null,AT?[AT]:[]);
  for(const k of Object.keys(f)){const m=MM?.[k]||S.meta[k];if(!m||!m.ok||k==norm(cm.n)||BASICS.has(k)||X.skip?.has(k))continue;
-  if(!X.all){if(m.legal===false||!sub(m.ci||'',ci))continue;if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue}
-  const mt=m.tags||[],ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))?.5:0;
+  const mt=m.tags||[],tyT=typeTags(m);
+  if(!X.all){if(m.legal===false||!sub(m.ci||'',ci))continue;if(br<=3&&/[EM]/.test(m.roles||''))continue;if(gcCap==0&&m.gc)continue;
+   // Graveyard hate (Relic, Bojuka Bog) works against a graveyard commander, so it never goes in.
+   if(mt.includes('gyhate')&&!mt.includes('graveyard')&&(ctags.has('graveyard')||S2?.tags.has('graveyard')))continue}
+  const ex=mt.filter(x=>ctags.has(x)).length,rel=ex?0:mt.some(x=>(REL[x]||[]).some(y=>ctags.has(y)))||[...tyT].some(x=>ctags.has(x))?.5:0;
   // Mana that needs something the commander doesn't bring (a Dragon, metalcraft, legendaries) is close to a blank here.
   const mBad=!X.all&&!manaUsable(m,MC);
   const syn=ex+rel+(ctypes.some(x=>ofTribe(m,x))?1:0)+(tfm&&manaPerm(m)&&!mBad?1:0);
@@ -835,16 +929,20 @@ function candidates(cm,br,X={}){const f=X.pool||(X.borrow?ownedMap():freeMap()),
   // With a creature-type archetype (Soldiers, Elves…) creatures of other types sink, unless EDHREC's players of that theme run them.
   const offT=AT&&cre&&!ofTribe(m,AT)&&!(e&&e.syn>0)?2:0;
   // A secret commander: the same reading for it, plus a boost for cards that suit both. The plan box adds its own boost.
-  let syn2=0,e2=null;if(S2){const x2=mt.filter(x=>S2.tags.has(x)).length;syn2=x2+(x2?0:mt.some(x=>(REL[x]||[]).some(y=>S2.tags.has(y)))?.5:0)+(S2.types.some(x=>ofTribe(m,x))?1:0)+(S2.tfm&&manaPerm(m)?1:0);e2=S2.E?.cards[k]||null}
+  let syn2=0,e2=null;if(S2){const x2=mt.filter(x=>S2.tags.has(x)).length;syn2=x2+(x2?0:mt.some(x=>(REL[x]||[]).some(y=>S2.tags.has(y)))||[...tyT].some(x=>S2.tags.has(x))?.5:0)+(S2.types.some(x=>ofTribe(m,x))?1:0)+(S2.tfm&&manaPerm(m)?1:0);e2=S2.E?.cards[k]||null}
   const both=S2&&((syn>0||e)&&(syn2>0||e2)),im=IT?intentHits(m,IT).length:0;
   // A creature that does nothing for this commander (no shared theme, no ramp/draw/removal, not in EDHREC's lists) is poor filler.
   const idle=cre&&!syn&&!fit&&!e&&!ro&&!syn2&&!e2&&!im?(E?1.5:1):0;
   // Creatures of a type the commander works against (Humans for Kinnan) sink, unless EDHREC's players run them anyway.
-  const antiP=cre&&[...anti,...(S2?.anti||[])].some(x=>isType(m,x))&&!(e&&e.syn>0)&&!(e2&&e2.syn>0)?2:0;const rar=X.noRar?0:{mythic:1,rare:.7,uncommon:.3}[S.col[k]?.r]||0;
-  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+rar*(br>=3?1:.4)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+(E?(e?e.inc*7+Math.max(0,e.syn)*5:-.6):0)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP-(mBad?8:0)+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
+  const antiP=cre&&[...anti,...(S2?.anti||[])].some(x=>isType(m,x))&&!(e&&e.syn>0)&&!(e2&&e2.syn>0)?2:0;
+  const s=syn*2.5+(ro.includes('R')?1.5:0)+(ro.includes('D')?1.5:0)+(ro.includes('X')?1.5:0)+(ro.includes('W')?1:0)+(ro.includes('T')?(br>=3?1.5:.3):0)+(ro.includes('B')?.75:0)+(m.gc&&br>=4?3:0)-Math.max(0,(m.cmc||0)-4)*(br>=4?.8:.5)+(E?(e?e.inc*7+Math.max(0,e.syn)*5:-.6):0)-(lm[k]?pen:0)+(fit?2.5:0)-idle-offT-antiP-(mBad?8:0)+syn2*2+(e2?(e2.inc*7+Math.max(0,e2.syn)*5)*.7:0)+(both?1.5:0)+Math.min(3,im)*1.8+(k==sk?1000:0);
   // A commander pulled from another deck pays a penalty, so it's only used when it's clearly worth it; with "use every card" there's no penalty.
-  out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit})}
- return{list:out.sort((a,b)=>b.s-a.s),gcCap}}
+  // Every card has to earn its slot: it follows the commander's plan (onp), EDHREC's decks for this commander run it (edh),
+  // or it does a job (ramp, draw, removal, board wipe, tutor). Anything else is filler, used only to reach 99.
+  const onp=syn-rel>0||fit||im>0||syn2>=1||!!(e&&e.syn>0)||!!(e2&&e2.syn>0),edh=!!(e&&(e.inc>=.05||e.syn>0))||!!(e2&&(e2.inc>=.05||e2.syn>0));
+  out.push({k,m,s,land:/land/i.test(m.t||'')&&!/creature/i.test(m.t||''),from:lm[k]||null,arch:fit,onp,edh,earn:onp||edh||/[RDXWT]/.test(ro),inc:e?.inc||0})}
+ // Best score first; ties go to the card EDHREC's decks play more, then to the cheaper card.
+ return{list:out.sort((a,b)=>(b.s-a.s)||(b.inc-a.inc)||((a.m.cmc||0)-(b.m.cmc||0))),gcCap}}
 /* ---------- what a card's mana needs ---------- */
 // Some mana abilities only work some of the time: "Activate only if you control a Dragon" (Mox Jasper), metalcraft (Mox
 // Opal), colours "among legendary creatures you control" (Mox Amber), tapping an untapped creature (Springleaf Drum), or
@@ -934,28 +1032,43 @@ function landValue(m,ci,share,tg=new Set()){const r=landRead(m),nc=ci.length,inC
  const sh=k=>k.startsWith('type:')?(share.typeOf?share.typeOf(k.slice(5)):0):(share[k]||0);
  let restr=0;for(const x of r.restr)restr=Math.max(restr,[...x.cols].filter(c=>ci.includes(c)).length*sh(x.kind));
  return 2.5*Math.min(nc,free+Math.min(.8,.15*filt)+.6*restr)-1.1*r.tap+on}
-function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}=candidates(cm,br,X);const ci=cm.ci||'';
- const pick=new Map();let gc=0;
- const take=(fn,n)=>{for(const c of list){if(n<=0)break;if(pick.has(c.k)||c.land||!fn(c))continue;if(c.m.gc){if(gc>=gcCap)continue;gc++}pick.set(c.k,c);n--}};
+// Job ranges a deck aims for: ramp 10–12, draw 10–12, removal 8–10, board wipes 2–4 (0–1 in brackets 1–2).
+const JOBS=br=>[['ramp','R',10,12],['card draw','D',10,12],['removal','X',8,10],['board wipes','W',br<=2?0:2,br<=2?1:4]];
+function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list:ranked,gcCap}=candidates(cm,br,X);const ci=cm.ci||'';
+ // Cards that earn a slot come first; filler only reaches 99 when they run out.
+ const list=[...ranked.filter(c=>c.earn||c.land||c.k==X.sk),...ranked.filter(c=>!c.earn&&!c.land&&c.k!=X.sk)];
+ const pick=new Map();let gc=0,mv5=0,mv6=0;
+ // Deck shape: jobs filled to their minimum first and kept under their maximum, at most 10 cards costing 5 or more and 5 costing 6 or more.
+ const JB=Object.fromEntries(JOBS(br).map(([,r,lo,hi])=>[r,{lo,hi,n:0}])),jobs=c=>[...'RDXW'].filter(r=>(c.m.roles||'').includes(r));
+ const fits=c=>{if(c.k==X.sk)return true;if(c.m.gc&&gc>=gcCap)return false;const v=c.m.cmc||0;if(v>=6&&mv6>=5||v>=5&&mv5>=10)return false;
+  const j=jobs(c);if(j.includes('W')&&JB.W.n>=JB.W.hi)return false;return!(j.length&&!c.onp&&j.every(r=>JB[r].n>=JB[r].hi))};
+ const add=c=>{pick.set(c.k,c);const v=c.m.cmc||0;if(v>=5)mv5++;if(v>=6)mv6++;if(c.m.gc)gc++;for(const r of jobs(c))JB[r].n++};
+ const drop=c=>{pick.delete(c.k);const v=c.m.cmc||0;if(v>=5)mv5--;if(v>=6)mv6--;if(c.m.gc)gc--;for(const r of jobs(c))JB[r].n--};
+ const take=(fn,n)=>{for(const c of list){if(n<=0)break;if(pick.has(c.k)||c.land||!fn(c)||!fits(c))continue;add(c);n--}};
  const has=r=>c=>(c.m.roles||'').includes(r);
- const Q={R:10,D:10,X:8,W:br<=1?1:3};
- take(c=>has('R')(c)&&c.m.cmc<=3,7);take(has('R'),Q.R-[...pick.values()].filter(has('R')).length);
- take(has('D'),Q.D);take(has('X'),Q.X);take(has('W'),Q.W);
- const slots=99-L;let big=[...pick.values()].filter(c=>c.m.cmc>=6).length;
- for(const c of list){if(pick.size>=slots)break;if(pick.has(c.k)||c.land)continue;if(c.m.gc){if(gc>=gcCap)continue}if(c.m.cmc>=6){if(big>=7)continue;big++}if(c.m.gc)gc++;pick.set(c.k,c)}
+ take(c=>has('R')(c)&&c.m.cmc<=3,7);for(const r of 'RDXW')take(has(r),JB[r].lo-JB[r].n);
+ const slots=99-L;
+ for(const c of list){if(pick.size>=slots)break;if(pick.has(c.k)||c.land||!fits(c))continue;add(c)}
+ // Short of cards: relax the curve and job caps before falling back to extra lands.
+ for(const c of list){if(pick.size>=slots)break;if(pick.has(c.k)||c.land||c.m.gc&&gc>=gcCap)continue;add(c)}
  // Combos the bracket doesn't allow: the weaker piece in the 99 goes (never the commander or a secret commander), and the
  // best card left that doesn't complete one of its own takes the slot.
  const avoid=[],out=new Set(),makesBad=k=>(findCombos([ck],[...pick.keys(),k],k)||[]).some(c=>comboBad(c,br));
  if(CB&&br<=3)for(let g=0;g<30;g++){const c=(findCombos([ck],pick.keys())||[]).find(c=>comboBad(c,br));if(!c)break;
-  const k=c.keys.filter(x=>pick.has(x)&&x!=X.sk).sort((a,b)=>pick.get(a).s-pick.get(b).s)[0];if(!k)break;const gone=pick.get(k);pick.delete(k);out.add(k);if(gone.m.gc)gc--;avoid.push({n:gone.m.n,c});
-  for(const x of list){if(pick.has(x.k)||out.has(x.k)||x.land||(x.m.gc&&gc>=gcCap)||makesBad(x.k))continue;pick.set(x.k,x);if(x.m.gc)gc++;break}}
+  const k=c.keys.filter(x=>pick.has(x)&&x!=X.sk).sort((a,b)=>pick.get(a).s-pick.get(b).s)[0];if(!k)break;const gone=pick.get(k);drop(gone);out.add(k);avoid.push({n:gone.m.n,c});
+  for(const x of list){if(pick.has(x.k)||out.has(x.k)||x.land||!fits(x)||makesBad(x.k))continue;add(x);break}}
  // Mana rocks and dorks whose mana this deck can't use (Mox Jasper without Dragons) go, and the next best card that works takes the slot.
  const dropped=[],AT=(X.theme!==undefined?X.theme:edhTheme)?archOf(themesFor(cm).find(t=>t.slug==(X.theme!==undefined?X.theme:edhTheme))||{v:'',slug:''})?.tribe:'';
  for(let g=0;g<6;g++){const C=manaCtx(cm,[...pick.values()].map(c=>c.m),AT?[AT]:[]),bad=[...pick.values()].filter(c=>c.k!=X.sk&&!manaUsable(c.m,C));if(!bad.length)break;
-  for(const c of bad){dropped.push(`${c.m.n} needs ${manaNeedTxt(c.m,C)}`);pick.delete(c.k);out.add(c.k);if(c.m.gc)gc--}
-  for(const x of list){if(pick.size>=slots)break;if(pick.has(x.k)||out.has(x.k)||x.land||(x.m.gc&&gc>=gcCap)||(CB&&br<=3&&makesBad(x.k))||!manaUsable(x.m,C))continue;pick.set(x.k,x);if(x.m.gc)gc++}}
+  for(const c of bad){dropped.push(`${c.m.n} needs ${manaNeedTxt(c.m,C)}`);drop(c);out.add(c.k)}
+  for(const x of list){if(pick.size>=slots)break;if(pick.has(x.k)||out.has(x.k)||x.land||!fits(x)||(CB&&br<=3&&makesBad(x.k))||!manaUsable(x.m,C))continue;add(x)}}
  const warns=[];if(dropped.length)warns.push(`Left out ${dropped.length==1?'a mana card':dropped.length+' mana cards'} this deck can't make good use of: ${dropped.slice(0,5).join('; ')}${dropped.length>5?` and ${dropped.length-5} more`:''}.`);
  if(X.sk&&S.meta[X.sk]&&!pick.has(X.sk))warns.push(`Your secret commander, ${S.meta[X.sk].n}, isn't free in your collection, so it's not in this list. Buy or proxy a copy and swap it in.`);
+ // How well the collection supports this commander: cards on its plan against a target of 30 in 63 spell slots, plus filler.
+ // Thin support also says which bracket the deck will really play at until it's upgraded.
+ const spk=[...pick.values()].filter(c=>c.k!=X.sk),onp=spk.filter(c=>c.onp).length,fl=spk.filter(c=>!c.earn).sort((a,b)=>a.s-b.s),tgt=Math.round(slots*30/63),short=Math.max(0,slots-pick.size);
+ const level=onp<tgt*.8||fl.length>=10||short>0?'thin':onp<tgt||fl.length>=4?'light':'good';
+ const sup={level,onp,tgt,slots,fill:fl.length,fillers:fl.map(c=>c.m.n),short,br:level=='thin'&&br>=3?br-1:br};
  if(pick.size<slots){warns.push(`Only ${pick.size} free non-land cards fit this commander — added extra lands to reach 100.`);L=99-pick.size}
  // lands
  // Each non-basic is valued for the colours it makes for these spells (landValue); with basics on hand one only goes in if it
@@ -984,7 +1097,7 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list,gcCap}
  if(!useBasics){const f=freeMap();let short=0;for(const b in basics){const have=f[b.toLowerCase()]||0;if(basics[b]>have){short+=basics[b]-have;basics[b]=have}}if(short)warns.push(`Short ${short} basic lands in your free collection.`)}
  const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=!X.borrow&&deckUse()=='cmd';if(fromD.length&&X.borrow)warns.push(`${fromD.length} card${fromD.length==1?' comes':'s come'} from your other decks. Under From your other decks below, each one has a verdict: proxy it, buy another copy, or swap in a similar card you have free.`);else if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
- return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,combos:CB===undefined?undefined:findCombos([ck],[...pick.keys(),...nb.map(c=>c.k)]),theme:edhTheme,borrow:!!X.borrow,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
+ return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,sup,combos:CB===undefined?undefined:findCombos([ck],[...pick.keys(),...nb.map(c=>c.k)]),theme:edhTheme,borrow:!!X.borrow,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
 // EDHREC's lists are the best guide to what actually works with a commander, so the build fetches them first when it can
 // (for the chosen archetype too); without them it falls back to reading the cards' text.
 async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
@@ -993,7 +1106,7 @@ async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick
  if(LIVE&&!EDH[slugOf(cm.n)+(edhTheme?'/'+edhTheme:'')]){$('buildStat').textContent=`Checking EDHREC for ${cm.n}…`;try{await edhFetch(cm.n,edhTheme)}catch(x){}if($('cmd').value!=ck)return;if(EDH[slugOf(cm.n)]){renderEdh();renderCmdArch()}}
  const sc=secretK&&S.meta[secretK];if(sc&&LIVE&&!EDH[slugOf(sc.n)]){$('buildStat').textContent=`Checking EDHREC for ${sc.n}…`;try{await edhFetch(sc.n)}catch(x){}if($('cmd').value!=ck)return}
  const text=$('intent').value.trim();
- built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text,borrow:$('borrow').checked});render();if($('refine'))$('refine').hidden=false;
+ built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text,borrow:$('borrow').checked});render();buyPrices(built);if($('refine'))$('refine').hidden=false;
  $('buildStat').textContent=`Pool: ${built.pool} free cards in ${built.cm.ci||'colourless'} identity.${sc?` Secret commander: ${sc.n}.`:''}${built.it?` Your plan: ${built.it.labels.join(', ')}.`:''}`}
 async function refine(){if(!built)return;const sample=await claudeP;if(!sample){toast('Claude refine is unavailable in this view');return}
  const {list}=candidates(built.cm,built.br);const pool=list.slice(0,450).concat(list.filter(c=>c.land).slice(0,80));const byName=new Map(pool.map(c=>[norm(c.m.n),c]));
@@ -1022,7 +1135,7 @@ Reply with only JSON: {"cards":[{"name":"...","qty":1}],"notes":"3-6 short lines
 function renderMeta(){const names=Object.keys(S.col).filter(k=>!BASICS.has(k));const have=names.filter(k=>S.meta[k]).length,unk=names.filter(k=>S.meta[k]&&!S.meta[k].ok).length;
  $('metaBar').style.width=(names.length?have/names.length*100:0)+'%';
  $('metaStat').textContent=names.length?`${have} of ${names.length} cards looked up`+(unk?` · ${unk} not recognised (skipped)`:''):'Import a collection first.'}
-function renderAll(){setTimeout(()=>{try{$('vSup').hidden?renderCards():renderSup()}catch(e){}});const n=Object.values(S.col).reduce((a,c)=>a+c.q,0),f=freeMap();
+function renderAll(){setTimeout(()=>{try{!$('vStap').hidden?(STA[stSel]&&stDraw(STA[stSel])):$('vSup').hidden?renderCards():renderSup()}catch(e){}});const n=Object.values(S.col).reduce((a,c)=>a+c.q,0),f=freeMap();
  const I=S.imp;
  $('colStat').innerHTML=n?`<b>${n}</b> cards · <b>${Object.keys(S.col).length}</b> unique · <b>${Object.values(f).reduce((a,b)=>a+b,0)}</b> free${I?`<br>From ManaBox on ${new Date(I.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}: ${I.binders} binder${I.binders==1?'':'s'} · ${I.decks} deck${I.decks==1?'':'s'} · ${I.wants} list card${I.wants==1?'':'s'} on the wishlist`:''}`:'No collection loaded.';
  document.body.classList.toggle('nocol',!n);$('nextSteps').hidden=!n;
@@ -1057,8 +1170,9 @@ function whyOf(c,x,allRoles){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return x.p
  if(r2.length){if(synN)out.unshift(`suits both ${x.nm} and ${x.nm2}`);const said=new Set(out.map(t=>t.toLowerCase().split(x.nm.toLowerCase()).join('@')));out.push(...r2.filter(t=>!said.has(t.toLowerCase().split(x.nm2.toLowerCase()).join('@'))))}
  const hits=intentHits(m,x.IT);if(hits.length)out.unshift('matches your plan: '+hits.slice(0,2).join(', '));
  // its job, unless that's already the heading it's listed under (no "Ramp" under Ramp)
- const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=allRoles?'':cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
+ const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=allRoles?'':cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor',B:'tempo'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
  if(m.gc)out.push('Game Changer');
+ if(c.earn===false&&!c.land)return capF(['filler: upgrade first',...out].slice(0,3).join(' · '));
  return capF(out.slice(0,4).join(' · '))||(/[RDXWT]/.test(m.roles||'')?'':"Filler: best of what's left")}
 // Deck check: the rules a table will ask about (100 cards, singleton, colour identity, banned cards, bracket limits) and the
 // build's health (lands for its curve, colour sources, early plays, role counts). Bracket rules as of the Oct 2025 update:
@@ -1091,12 +1205,16 @@ function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics
  const sp=b.cards,avg=sp.reduce((a,c)=>a+(c.m.cmc||0),0)/(sp.length||1),lands=b.nb.length+nBas,ramp=sp.filter(c=>(c.m.roles||'').includes('R')).length;
  const lo=(avg<=2.5?33:avg<=3?34:avg<=3.5?35:36)-(ramp>=12?1:0),hi=lo+3;
  lands<lo?add('warn',`${lands} lands is light for an average mana value of ${avg.toFixed(2)}: aim for ${lo}–${hi}`):lands>hi?add('warn',`${lands} lands is a lot for an average mana value of ${avg.toFixed(2)}: ${lo}–${hi} would free up slots`):add('ok',`${lands} lands suits an average mana value of ${avg.toFixed(2)}`);
- const cheap=sp.filter(c=>(c.m.cmc||0)<=2).length,top=sp.filter(c=>(c.m.cmc||0)>=6).length;
+ const cheap=sp.filter(c=>(c.m.cmc||0)<=2).length,mv5=sp.filter(c=>(c.m.cmc||0)>=5).length,top=sp.filter(c=>(c.m.cmc||0)>=6).length;
  cheap<10?add('warn',`Only ${cheap} plays at 2 mana or less, so opening turns may be slow`):add('ok',`${cheap} plays at 2 mana or less`);
- if(top>8)add('warn',`${top} cards at 6 mana or more: expect clunky hands`);
+ if(b.br<=3&&avg>3.2)add('warn',`Average mana value ${avg.toFixed(2)} is high for bracket ${b.br}: aim for 3.2 or less`);
+ if(mv5>10||top>5)add('warn',`${mv5} cards at 5 mana or more (${top} at 6 or more): aim for 10 or fewer, and 5 or fewer at 6+`);
  if(ci.length>=2){const src={};for(const L of ci)src[L]=b.nb.filter(c=>landMakes(c.m,L)).length+(b.basics[BASIC[L]]||0);const need=ci.length>=3?9:12,weak=ci.split('').filter(L=>src[L]<need);
   weak.length?add('warn',`Few ${weak.map(L=>COLS[L][0].toLowerCase()).join(' and ')} sources (${weak.map(L=>src[L]).join(', ')} land${weak.length==1&&src[weak[0]]==1?'':'s'}): aim for ${need}+ each`):add('ok','Colour sources: '+ci.split('').map(L=>`${L} ${src[L]}`).join(' · '))}
- for(const [l,r,t,min] of [['ramp','R',10,8],['card draw','D',10,8],['removal','X',8,6],['board wipes','W',2,1]]){const n=sp.filter(c=>(c.m.roles||'').includes(r)).length;if(n<min)add('warn',`Light on ${l}: ${n} (aim for ${t})`)}
+ for(const [l,r,lo,hi] of JOBS(b.br)){const n=sp.filter(c=>(c.m.roles||'').includes(r)).length;
+  if(n<lo)add('warn',`Light on ${l}: ${n} (aim for ${lo}–${hi})`);else if(n>hi)add('warn',`${capF(l)}: ${n}, more than the ${lo}–${hi} ${b.br<=2&&r=='W'?'bracket '+b.br+' tables expect':'this deck needs'}`)}
+ if(b.sup){const u=b.sup,nm=b.cm.n.split(',')[0];u.onp<u.tgt?add('warn',`${u.onp} of ${u.slots} spells follow ${nm}'s plan: aim for ${u.tgt}`):add('ok',`${u.onp} of ${u.slots} spells follow ${nm}'s plan`);
+  if(u.fill)add('warn',`${u.fill} filler card${u.fill==1?'':'s'}, marked in the list: upgrade ${u.fill==1?'it':'these'} first`)}
  return out}
 // How it plays: a few sentences from the commander's text, what this build leans on, its key cards and what to watch out for.
 const PLAN={tokens:'makes tokens',sacrifice:'sacrifices creatures for value',drain:'drains the table',lifegain:'gains life',counters:'grows creatures with +1/+1 counters',artifacts:'leans on artifacts',enchantments:'leans on enchantments',graveyard:'works from the graveyard',spells:'rewards casting instants and sorceries',landfall:'rewards playing lands',equipment:'suits up with Equipment',blink:'flickers creatures for value',mill:'mills',combat:'rewards attacking',flying:'wins in the air',treasure:'makes Treasure',discard:'makes players discard'};
@@ -1126,10 +1244,12 @@ function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckC
  const order=['Ramp','Card draw','Removal','Board wipes','Creatures','Other spells','Lands'];
  const curve=Array(8).fill(0);for(const c of b.cards)curve[Math.min(7,Math.floor(c.m.cmc||0))]++;const mx=Math.max(...curve,1);
  const cnt=r=>b.cards.filter(c=>(c.m.roles||'').includes(r)).length;const gcs=all.filter(c=>c.m.gc).length;
- const rolesHtml=[['Ramp','R',10],['Draw','D',10],['Removal','X',8],['Wipes','W',2]].map(([l,r,t])=>`<div class="${cnt(r)<t-2?'low':''}"><b>${cnt(r)}</b>${l} · aim ${t}</div>`).join('')+`<div><b>${b.nb.length+nBas}</b>Lands</div><div><b>${gcs}</b>Game Changers</div>`;
+ const rolesHtml=JOBS(b.br).map(([,r,lo,hi])=>`<div class="${cnt(r)<lo||cnt(r)>hi?'low':''}"><b>${cnt(r)}</b>${{R:'Ramp',D:'Draw',X:'Removal',W:'Wipes'}[r]} · aim ${lo}–${hi}</div>`).join('')
+  +(b.sup?`<div class="${b.sup.onp<b.sup.tgt?'low':''}"><b>${b.sup.onp}</b>On plan · aim ${b.sup.tgt}</div><div class="${b.sup.fill?'low':''}"><b>${b.sup.fill}</b>Filler</div>`:'')+`<div><b>${b.nb.length+nBas}</b>Lands</div><div><b>${gcs}</b>Game Changers</div>`;
  const avg=(b.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(b.cards.length||1)).toFixed(2);
  $('out').innerHTML=`<div class="deckhead"><div><h2>${esc(b.cm.n)}</h2><div class="stat">Bracket ${b.br} · avg mana value ${avg}${b.arch?` · <b>${esc(b.arch)}</b>: ${all.filter(c=>c.arch).length} cards ✦ suit it, listed first`:''}</div></div><div class="big">${total}<span class="stat"> / 100</span></div></div>
  ${[b.cmdWarn,...b.warns].filter(Boolean).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
+ ${supHTML(b,X)}
  <div class="play"><h3>How it plays</h3><p>${esc(playNote(b,X,chk))}</p></div>
  <details class="check"${nBad||nWarn?' open':''}><summary>Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}${!nBad&&!nWarn?'all good':''}</summary>
   <ul>${chk.map(x=>`<li class="ck-${x.l}"><span aria-hidden="true">${x.l=='ok'?'✓':x.l=='warn'?'!':'✗'}</span> ${esc(x.t)}</li>`).join('')}</ul><p class="stat">${comboNote()}</p></details>
@@ -1140,7 +1260,30 @@ function render(){const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckC
  <div class="row" style="margin-top:14px"><button id="copy">Copy decklist</button><button class="ghost" id="bPodGo">Pod test</button><button class="ghost" id="bToUp">Upgrade this deck</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
  <div class="pod" id="bPod" style="margin-top:4px;border-top:0;padding-top:0">${b.pod?podMini(b.pod):''}</div><div class="stat" id="bPodStat" aria-live="polite"></div>
  <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
- ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
+ ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
+// When the collection doesn't really support the commander, say so: how far short it is, the filler that keeps it playable
+// (and the bracket it will really play at), and a buy list of EDHREC's best cards for it, each replacing filler first.
+function supHTML(b,X){const u=b.sup;if(!u||u.level=='good')return'';const thin=u.level=='thin';
+ const why=`${u.onp} of ${u.slots} spells follow its plan (aim for ${u.tgt})${u.fill?`, and ${u.fill} slot${u.fill==1?' is':'s are'} filler`:''}${u.short?`. There weren't enough cards in its colours, so ${u.short} slot${u.short==1?'':'s'} went to extra lands`:''}.`;
+ const brl=u.br<b.br?` Until you add upgrades, expect it to play like a bracket ${u.br} deck rather than bracket ${b.br}.`:'';
+ const fl=u.fill?`<p style="margin-top:8px"><b>Filler for now</b>, cheap cards that keep it playable${u.br<b.br?` at bracket ${u.br}`:''} (swap these out first): ${esc(nameList(u.fillers,8))}.</p>`:'';
+ return`<div class="play csup"><h3>${thin?`Your collection doesn't really support ${esc(X.nm)} yet`:`Support for ${esc(X.nm)} is a bit light`}</h3><p>${why}${brl}</p>${fl}<div id="bBuy">${buyHTML(b,X)}</div></div>`}
+// EDHREC's most-played cards for this commander that aren't free in the collection, each paired with the card it replaces:
+// filler first (weakest first), then cards that do a job but aren't on the plan.
+function buyList(b,X){if(!X.E)return null;const inDeck=new Set([...b.cards,...b.nb].map(c=>c.k)),sk=b.secret;
+ const ups=upgradesFor(b.cm,X.E,freeMap(),whereMap(),inDeck,b.br).filter(u=>!u.free&&!u.land).slice(0,12);
+ const outs=[...b.cards.filter(c=>c.earn===false&&c.k!=sk).sort((x,y)=>x.s-y.s),...b.cards.filter(c=>c.earn!==false&&!c.onp&&c.k!=sk).sort((x,y)=>x.s-y.s)];
+ return ups.map((u,i)=>({...u,out:outs[i]||null}))}
+function buyHTML(b,X){const L=buyList(b,X);if(!L)return`<p class="hint" style="margin-top:8px">EDHREC's list for this commander isn't loaded, so there's no buy list yet. Build again when you're online, or open the build sheet.</p>`;
+ if(!L.length)return'';const w=whereMap(),priced=L.filter(u=>u.price>0),tot=priced.reduce((a,u)=>a+u.price,0);
+ return`<h3 style="margin-top:12px">Buy list: best upgrades for ${esc(X.nm)}</h3><p class="hint">EDHREC's most-played cards for this commander that you don't have free, each with the card it replaces${priced.length?` · about <span class="price">£${tot.toFixed(2)}</span> for the ${priced.length} with prices`:''}.</p>
+ <div>${L.map(u=>`<div class="up"><div>${ck(u.k,u.n)}<div class="sub">${perc(u.c.inc)} of decks${u.c.syn>0?` · synergy +${Math.round(u.c.syn*100)}%`:''}${u.out?` · replaces ${esc(u.out.m.n)}`:''}${w[u.k]?` · your copy is in ${esc(w[u.k].join(', '))}`:''}</div></div><div class="r">${u.price?`<span class="price">£${u.price.toFixed(2)}</span>`:''}<button class="ghost" data-bw="${esc(u.k)}" data-bn="${esc(u.n)}">+ Wishlist</button></div></div>`).join('')}</div>
+ <div class="row"><button class="ghost" id="bBuyWish">Wishlist all ${L.length}</button><button class="ghost" data-sheet="${esc(b.ck)}">Open build sheet</button></div>`}
+// Prices for buy-list cards that haven't been looked up yet, then the list again.
+// Two passes, because cards that turn out to be off-colour or banned drop out and new ones move up into the list.
+async function buyPrices(b){if(!LIVE||!b?.sup||b.sup.level=='good')return;
+ for(let pass=0;pass<2;pass++){const L=buyList(b,whyCtx(b));if(!L)return;const need=L.filter(u=>!S.meta[u.k]).map(u=>u.n);if(!need.length)return;
+  try{await enrich(need,true)}catch(e){}if(built!==b)return;const el=$('bBuy');if(el)el.innerHTML=buyHTML(b,whyCtx(b))}}
 const listText=(b=built)=>{return['1 '+b.cm.n,...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n')};
 
 /* ---------- Scryfall link ---------- */
@@ -1303,7 +1446,7 @@ let fCol=new Set(),showN=150;
 const CATS=[['cmd','Commanders',m=>m.cmd&&m.legal!==false],['R','Ramp',m=>(m.roles||'').includes('R')],['D','Card draw',m=>(m.roles||'').includes('D')],['X','Removal',m=>(m.roles||'').includes('X')],
  ['W','Board wipes',m=>(m.roles||'').includes('W')],['T','Tutors',m=>(m.roles||'').includes('T')],['cre','Creatures',m=>/creature/i.test(m.t||'')],
  ['oth','Other spells',m=>!/land|creature/i.test(m.t||'')&&!/[RDXWT]/.test(m.roles||'')],['land','Lands',m=>/land/i.test(m.t||'')&&!/creature/i.test(m.t||'')],['gc','Game Changers',m=>!!m.gc]];
-const TLAB={tokens:'Tokens',sacrifice:'Sacrifice',counters:'+1/+1 counters',artifacts:'Artifacts',enchantments:'Enchantments',graveyard:'Graveyard',spells:'Spellslinger',lifegain:'Lifegain',landfall:'Landfall',equipment:'Equipment',blink:'Blink',mill:'Mill',drain:'Drain',combat:'Combat',flying:'Flying',treasure:'Treasure',discard:'Discard'};
+const TLAB={gyhate:'Graveyard hate',tokens:'Tokens',sacrifice:'Sacrifice',counters:'+1/+1 counters',artifacts:'Artifacts',enchantments:'Enchantments',graveyard:'Graveyard',spells:'Spellslinger',lifegain:'Lifegain',landfall:'Landfall',equipment:'Equipment',blink:'Blink',mill:'Mill',drain:'Drain',combat:'Combat',flying:'Flying',treasure:'Treasure',discard:'Discard'};
 const TYPES=['Creature','Planeswalker','Instant','Sorcery','Artifact','Enchantment','Battle','Land'];
 const GORDER={cat:['Lands','Ramp','Card draw','Board wipes','Removal','Creatures','Other spells','No card data'],col:['White','Blue','Black','Red','Green','Multicolour','Colourless','No card data'],
  type:[...TYPES,'Other','No card data'],rarity:['Mythic','Rare','Uncommon','Common','Special','Unknown'],mv:['0','1','2','3','4','5','6','7+','Lands','No card data']};
@@ -1379,8 +1522,89 @@ function renderSup(){const f=freeMap(),lm=leadMap(),h={};for(const d of S.decks)
   ${mini('Ramp',r.R,10)}${mini('Draw',r.D,10)}${mini('Removal',r.X,8)}${mini('Wipes',r.W,2)}${mini('Synergy',r.syn,30)}
   ${e!=null?`<div class="mini"><span>EDHREC</span><div class="bar"><i style="width:${e*100}%"></i></div><span class="r">${Math.round(e*100)}%</span></div>`:''}
   <div class="row">${free?`<button data-sb="${esc(k)}">Build this</button>`:`<span class="pct">Commander copy is in ${esc(where.join(', '))}</span>`}<button class="ghost" data-sheet="${esc(k)}">Build sheet</button></div></div>`).join('')}
-$('tabCards').onclick=()=>{$('vCards').hidden=false;$('vSup').hidden=true;$('tabCards').className='';$('tabSup').className='ghost';renderCards()};
-$('tabSup').onclick=()=>{$('vCards').hidden=true;$('vSup').hidden=false;$('tabSup').className='';$('tabCards').className='ghost';renderSup()};
+const colView=v=>{for(const [id,el] of [['tabCards','vCards'],['tabSup','vSup'],['tabStap','vStap']]){$(el).hidden=id!=v;$(id).className=id==v?'':'ghost'}};
+$('tabCards').onclick=()=>{colView('tabCards');renderCards()};
+$('tabSup').onclick=()=>{colView('tabSup');renderSup()};
+$('tabStap').onclick=()=>{colView('tabStap');renderStaples()};
+/* ---------- staples ---------- */
+// EDHREC's 100 most-played staples for decks of each colour identity (json.edhrec.com/pages/commanders/<identity>/staples.json),
+// checked against the collection: free to use, sleeved in a deck, or missing. For each staple you can't use, the free cards
+// that come closest to doing the same job are offered as substitutes (similarFree). Each list is kept for a week.
+const ST_IDS=[['mono-white','W','White'],['mono-blue','U','Blue'],['mono-black','B','Black'],['mono-red','R','Red'],['mono-green','G','Green'],['colorless','','Colourless'],
+ ...Object.entries({azorius:'WU',dimir:'UB',rakdos:'BR',gruul:'RG',selesnya:'GW',orzhov:'WB',izzet:'UR',golgari:'BG',boros:'RW',simic:'GU',esper:'WUB',grixis:'UBR',jund:'BRG',naya:'RGW',bant:'GWU',abzan:'WBG',jeskai:'URW',sultai:'BGU',mardu:'RWB',temur:'GUR','yore-tiller':'WUBR','glint-eye':'UBRG','dune-brood':'BRGW','ink-treader':'RGWU','witch-maw':'GWUB','five-color':'WUBRG'})
+  .map(([sl,ci])=>[sl,ci,sl.split('-').map(capF).join('-').replace('Five-Color','Five-colour')])];
+const stDeckLab=sl=>sl.startsWith('mono-')?sl:sl=='colorless'?'colourless':ST_IDS.find(x=>x[0]==sl)[2];
+const STA={};let stSel='mono-white',stShow='',stTok=0,stLast=null;
+async function stFetch(slug){if(STA[slug])return STA[slug];const key='staples:'+slug;let hit=null;try{hit=await IDB.get(key)}catch(e){}if(hit&&Date.now()-hit.t<6048e5)return STA[slug]=hit.v;
+ const r=await fetch(`https://json.edhrec.com/pages/commanders/${slug}/staples.json`,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error(r.status==404?'EDHREC has no staples list for that colour':'EDHREC error '+r.status);
+ const j=await r.json(),list=[],seen=new Set();for(const L of j.container?.json_dict?.cardlists||[])for(const v of L.cardviews||[]){if(!v?.name)continue;const k=norm(v.name);if(seen.has(k))continue;seen.add(k);
+  list.push({k,n:v.name.split(' // ')[0],inc:v.potential_decks?Math.min(1,(v.num_decks||0)/v.potential_decks):0})}
+ const val={list,at:Date.now()};STA[slug]=val;try{await IDB.set(key,{t:Date.now(),v:val})}catch(e){}return val}
+const stCount=v=>{const f=freeMap();let free=0,held=0,miss=0;for(const x of v.list)f[x.k]?free++:S.col[x.k]?held++:miss++;return{free,held,miss}};
+// What a card does, in finer detail than its jobs, for matching substitutes: the kind of ramp, draw or removal, protection, recursion…
+const FXC=new WeakMap();
+function fxOf(m){let f=FXC.get(m);if(f)return f;f=new Set();const t=String(m.t||'').split(' // ')[0].toLowerCase(),o=String(m.o||'').toLowerCase().replace(/\([^)]*\)/g,''),ro=m.roles||'';
+ if(/\bland\b/.test(t)&&!/creature/.test(t)){f.add('land');const r=landRead(m);if(r.free.has('*')||r.free.size>=2)f.add('land:fix');if(/\{t\}[^:\n]*:[^.\n]*(draw|destroy|exile|create|return|search|counter|put)/.test(o))f.add('land:utility');FXC.set(m,f);return f}
+ if(ro.includes('R')){f.add('ramp');if(/artifact/.test(t)&&/\badd\b/.test(o))f.add('ramp:rock');else if(/creature/.test(t)&&/\badd\b/.test(o))f.add('ramp:dork');if(/search your library for[^.]*(land|plains|island|swamp|mountain|forest)/.test(o))f.add('ramp:land');if(/treasure/.test(o))f.add('ramp:treasure')}
+ if(ro.includes('D')){f.add('draw');f.add(/instant|sorcery/.test(t)?'draw:burst':'draw:engine')}
+ if(ro.includes('X')){f.add('removal');if(/counter (?:up to one )?target [^.]*spell/.test(o))f.add('rem:spell');if(/(destroy|exile) (?:up to one |another )?target (nonland )?permanent|owner of target (nonland )?permanent|target nonland permanent/.test(o))f.add('rem:any');
+  for(const x of ['creature','artifact','enchantment','planeswalker'])if(new RegExp(`(destroy|exile|gain control of)[^.]*target[^.]*\\b${x}|target[^.]*\\b${x}[^.]*(gets -|fights)|sacrifices? (a|an) ${x}`).test(o))f.add('rem:'+x)}
+ if(ro.includes('W')){f.add('wipe');if(/(all|each) (nonland )?permanents/.test(o))f.add('wipe:any');if(/creatures?/.test(o))f.add('wipe:creature');if(/all artifacts/.test(o))f.add('wipe:artifact');if(/all enchantments/.test(o))f.add('wipe:enchantment')}
+ if(ro.includes('T'))f.add('tutor');if(ro.includes('B'))f.add('tempo');
+ if(/(gains?|have|has|get|gets) [^.]*\b(hexproof|indestructible|shroud|protection from)|phases? out|can't be the targets? of/.test(o)&&/creatures? you control|target creature|equipped creature|permanents you control|you control gain|commander/.test(o))f.add('protect');
+ if(/return [^.]*cards? from your graveyard to (your hand|the battlefield)|return target [^.]*card from your graveyard/.test(o))f.add('recur');
+ if(/creatures you control get \+\d/.test(o))f.add('anthem');if((m.tags||[]).includes('tokens'))f.add('tokens');if(/equipment/.test(t))f.add('equipment');
+ if(/\bflash\b/.test(o)||/instant/.test(t))f.add('fast');
+ FXC.set(m,f);return f}
+const FXW={ramp:2,draw:2,removal:2,wipe:2,tutor:2,tempo:1,protect:3,recur:2,anthem:2,tokens:1,equipment:1,land:.5,'land:fix':2,'land:utility':2};
+const fxW=x=>FXW[x]??(x.includes(':')?3:1);
+const FXL={ramp:'ramp','ramp:rock':'mana rock','ramp:dork':'mana creature','ramp:land':'land ramp','ramp:treasure':'Treasure',draw:'card draw','draw:engine':'repeatable draw','draw:burst':'draws several',
+ removal:'removal','rem:creature':'removes a creature','rem:artifact':'removes an artifact','rem:enchantment':'removes an enchantment','rem:planeswalker':'removes a planeswalker','rem:any':'removes any permanent','rem:spell':'counterspell',
+ wipe:'board wipe','wipe:creature':'wipes creatures','wipe:any':'wipes everything','wipe:artifact':'wipes artifacts','wipe:enchantment':'wipes enchantments',tutor:'tutor',tempo:'tempo',protect:'protection',recur:'graveyard recursion',
+ anthem:'team pump',tokens:'tokens',equipment:'Equipment',land:'land','land:fix':'fixing land','land:utility':'utility land'};
+const fxLab=sh=>[...sh].filter(x=>!(FXK[x]&&sh.some(y=>y.startsWith(FXK[x])))).sort((a,b)=>fxW(b)-fxW(a)).slice(0,2).map(x=>FXL[x]||x).join(' · ');
+// Free cards that do the same job as a staple, best first: shared effects (the specific ones count most), card type, instant
+// speed, close mana value, and a little extra when the card is itself one of this colour's staples. Lands only stand in for lands.
+// A job only counts in full when the kind matches too: a counterspell is removal, but it doesn't stand in for creature removal.
+// Removing or wiping any permanent covers the narrower kinds.
+const FXK={removal:'rem:',ramp:'ramp:',wipe:'wipe:',draw:'draw:'};
+const fxHas=(pf,x)=>pf.has(x)||x.startsWith('rem:')&&x!='rem:spell'&&pf.has('rem:any')||x.startsWith('wipe:')&&pf.has('wipe:any');
+function similarFree(m,pool,n=3){const fs=fxOf(m),main=[...fs].filter(x=>x!='fast');if(!main.some(x=>x!='land'))return[];
+ const ty=x=>['land','creature','artifact','enchantment','instant','sorcery','planeswalker'].find(y=>String(x.t||'').split(' // ')[0].toLowerCase().includes(y))||'',mt=ty(m),me=norm(m.n),out=[];
+ for(const p of pool){if(p.k==me)continue;const pf=fxOf(p.m);if(pf.has('land')!=fs.has('land'))continue;const shared=main.filter(x=>x!='land'&&fxHas(pf,x));if(!shared.length)continue;
+  const w=x=>{const pre=FXK[x];if(pre&&main.some(y=>y.startsWith(pre))&&!shared.some(y=>y.startsWith(pre)))return .5;return fxW(x)};
+  const s=shared.reduce((a,x)=>a+w(x),0)-main.filter(x=>x.includes(':')&&!fxHas(pf,x)).length*.5+(ty(p.m)==mt?1:0)+(fs.has('fast')&&pf.has('fast')?.7:0)-Math.abs((p.m.cmc||0)-(m.cmc||0))*.45+(p.st?1:0);
+  if(s>=2.5)out.push({k:p.k,m:p.m,s,shared})}
+ return out.sort((a,b)=>b.s-a.s).slice(0,n)}
+const ST_ORDER=['Ramp','Card draw','Removal','Board wipes','Protection','Tutors','Recursion','Other','Lands'];
+const stCat=m=>{if(!m)return'Other';const f=fxOf(m);return f.has('land')?'Lands':f.has('ramp')?'Ramp':f.has('draw')?'Card draw':f.has('wipe')?'Board wipes':f.has('removal')?'Removal':f.has('protect')?'Protection':f.has('tutor')?'Tutors':f.has('recur')?'Recursion':'Other'};
+async function renderStaples(){const tok=++stTok;
+ const tiles=()=>{$('stTiles').innerHTML=ST_IDS.slice(0,6).map(([sl,,l])=>{const v=STA[sl],c=v?stCount(v):null;return`<button class="ctile${stSel==sl?' on':''}${c&&!c.free?' zero':''}" data-st="${sl}" aria-pressed="${stSel==sl}"><b>${c?c.free:'…'}</b>${esc(l)}<span>${c?`free · ${c.held} in decks · ${v.list.length} staples`:'loading'}</span></button>`}).join('')};
+ tiles();const sel=$('stId');if(!sel.options.length)sel.innerHTML=ST_IDS.map(([sl,,l])=>`<option value="${sl}">${esc(l)}</option>`).join('');sel.value=stSel;$('stShow').value=stShow;
+ for(const [sl] of ST_IDS.slice(0,6))stFetch(sl).then(()=>{if(tok==stTok)tiles()}).catch(()=>{});
+ if(!STA[stSel]){$('stStat').textContent='Loading EDHREC staples…';$('stList').innerHTML=''}
+ let v;try{v=await stFetch(stSel)}catch(e){if(tok!=stTok)return;$('stStat').textContent=netErr(e)?"EDHREC can't be reached from this view. Open the hosted app (GitHub Pages) to see staples.":e.message;return}
+ if(tok!=stTok)return;
+ // card data (type, text and price) for staples not looked up yet
+ const need=v.list.filter(x=>!S.meta[x.k]).map(x=>x.n);if(need.length&&LIVE){$('stStat').textContent=`Looking up ${need.length} staples on Scryfall…`;try{await enrich(need,true)}catch(e){}if(tok!=stTok)return;tiles()}
+ stDraw(v)}
+function stDraw(v){const f=freeMap(),w=whereMap(),[,ci,lab]=ST_IDS.find(x=>x[0]==stSel),c=stCount(v),stK=new Set(v.list.map(x=>x.k));
+ const pool=Object.keys(f).filter(k=>{const m=S.meta[k];return m&&m.ok&&m.o&&m.legal!==false&&!BASICS.has(k)&&sub(m.ci||'',ci)}).map(k=>({k,m:S.meta[k],st:stK.has(k)}));
+ const rows=v.list.map(x=>{const m=S.meta[x.k]?.ok?S.meta[x.k]:null,st=f[x.k]?'free':S.col[x.k]?'held':'miss';return{...x,m,st,cat:stCat(m),subs:st=='free'||!m?[]:similarFree(m,pool)}});
+ const show=rows.filter(r=>!stShow||r.st==stShow),miss=rows.filter(r=>r.st=='miss'),cost=miss.reduce((a,r)=>a+gbp(r.k),0),nSub=rows.filter(r=>r.subs.length).length;
+ const dl=stDeckLab(stSel),are=n=>n==1?'is':'are';
+ $('stStat').innerHTML=`<b>${esc(capF(dl))} decks</b>: ${c.free} of EDHREC's ${v.list.length} staples ${are(c.free)} free to use, ${c.held} more ${are(c.held)} in your decks and ${c.miss} ${are(c.miss)} missing${cost?` (about <span class="price">£${cost.toFixed(2)}</span> for those with prices)`:''}.${nSub?` ${nSub} of the rest ${nSub==1?'has':'have'} substitutes from your free cards.`:''}`;
+ const subTxt=r=>r.st=='free'?'':r.subs.length?`<div class="sub">${r.st=='held'?'Instead of pulling it':'Until you get one'}, swap in ${r.subs.map(x=>`${ck(x.k,x.m.n)} <span class="pct">(${esc(fxLab(x.shared))})</span>`).join(', ')}</div>`:r.m?`<div class="sub">No free card does the same job closely enough.</div>`:'';
+ const right=r=>r.st=='free'?'<span class="tag">free</span>':r.st=='held'?`<span class="pct">in ${esc(nameList(w[r.k]||[],2))}</span>`:`${gbp(r.k)?`<span class="price">£${gbp(r.k).toFixed(2)}</span>`:''}<button class="ghost" data-stw="${esc(r.k)}" data-stn="${esc(r.n)}">+ Wishlist</button>`;
+ const groups=ST_ORDER.map(g=>[g,show.filter(r=>r.cat==g)]).filter(([,a])=>a.length);
+ $('stList').innerHTML=groups.length?groups.map(([g,a])=>`<details open><summary><h3 style="display:inline">${g} (${a.length})</h3></summary>${a.map(r=>`<div class="up"><div>${ck(r.k,r.n)} <span class="pct">· in ${perc(r.inc)} of ${esc(dl)} decks</span>${subTxt(r)}</div><div class="r">${right(r)}</div></div>`).join('')}</details>`).join('')
+  +(miss.length&&(!stShow||stShow=='miss')?`<div class="row"><button class="ghost" id="stWishAll">Wishlist all ${miss.length} missing</button></div>`:''):'<div class="empty">No staples to show with this filter.</div>';
+ stLast={rows}}
+$('vStap').addEventListener('click',e=>{const t=e.target,tl=t.closest('[data-st]');if(tl){stSel=tl.dataset.st;renderStaples();return}
+ if(t.dataset.stw){addWish([[t.dataset.stw,t.dataset.stn,1]]);t.disabled=true;t.textContent='Added';return}
+ if(t.id=='stWishAll'&&stLast){addWish(stLast.rows.filter(r=>r.st=='miss').map(r=>[r.k,r.n,1]));t.disabled=true}});
+$('stId').addEventListener('change',e=>{stSel=e.target.value;renderStaples()});
+$('stShow').addEventListener('change',e=>{stShow=e.target.value;if(STA[stSel])stDraw(STA[stSel])});
 for(const id of ['fq','ft','fs','fo'])$(id).addEventListener('input',()=>{showN=150;renderCards()});
 $('fc').addEventListener('click',e=>{const x=e.target.dataset.fc;if(!x)return;fCol.has(x)?fCol.delete(x):fCol.add(x);renderCards()});
 $('cCats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;fCat=fCat==b.dataset.cat?'':b.dataset.cat;showN=150;renderCards()});
@@ -2355,11 +2579,13 @@ $('intent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault()
 $('intent').addEventListener('change',()=>{if(built&&built.ck==$('cmd').value)build()});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
  if(e.target.id=='bPodGo'){bPodRun();return}
+ const bw=e.target.closest('[data-bw]');if(bw){addWish([[bw.dataset.bw,bw.dataset.bn,1]]);bw.disabled=true;bw.textContent='Added';return}
+ if(e.target.id=='bBuyWish'&&built){addWish((buyList(built,whyCtx(built))||[]).map(u=>[u.k,u.n,1]));e.target.disabled=true;return}
  if(e.target.id=='bToUp'&&built){toUpgrade(['Commander','1 '+built.cm.n,'','Deck',...[...built.cards,...built.nb].map(c=>'1 '+c.m.n),...Object.entries(built.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n'),built.br);return}
  if(e.target.id=='whyTog'){S.opt=S.opt||{};S.opt.why=S.opt.why===false;save();render();return}
  if(e.target.id=='copy'){try{await navigator.clipboard.writeText(listText());toast('Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
-$('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
+$('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();rereadAll(S.meta);if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
 let wipeArm=0;$('wipe').addEventListener('click',e=>{if(!wipeArm){wipeArm=1;e.target.textContent='Tap again to clear';setTimeout(()=>{wipeArm=0;e.target.textContent='Clear all'},3000);return}S={col:{},decks:[],meta:{},wish:{},scan:null,opt:{deckUse:'none',v:2},imp:null};built=null;$('sheet').hidden=true;SH=null;save();renderWish();renderAll();$('out').innerHTML='<div class="empty">Cleared.</div>';wipeArm=0;e.target.textContent='Clear all'});
 claudeP.then(s=>{if(!s&&$('refine'))$('refine').remove()});
 // Upgrade a deck
@@ -2384,7 +2610,7 @@ $('uOut').addEventListener('click',e=>{const t=e.target;if(!UP?.R)return;const o
  if(t.id=='uBuy')copyText([...$('uOut').querySelectorAll('.up .ck')].map(b=>'1 '+b.dataset.n).join('\n'),'Buy list copied — paste into Cardmarket → Wants → Add Deck List');
  if(t.dataset.sw){addWish([[t.dataset.sw,t.dataset.sn,1]]);t.disabled=true;t.textContent='Added'}});
 {const u=S.opt?.up;if(u){$('uList').value=u.list||'';if(u.br)$('uBr').value=u.br;$('uIntent').value=u.intent||'';if(u.from)$('uFrom').value=u.from;$('uOther').hidden=$('uFrom').value!='theirs';upIntent()}}
-OTS.get('c').then(v=>{OT=v||null;renderOther();if(OT)lookOther()});
+OTS.get('c').then(v=>{OT=v||null;if(OT&&rereadAll(OT.meta))OTS.set('c',OT).catch(()=>{});renderOther();if(OT)lookOther()});
 
 /* ---------- installable app ---------- */
 // The service worker lets the installed app open offline; Chrome and Edge then offer "Install", which this button triggers.
@@ -2399,6 +2625,7 @@ if(!standalone()&&(/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.t
 const liveP=detect();
 if(S.decks.some(d=>!('cmds' in d))){detectCmds();save()}
 if(migrateOpt())save();
+if(rereadAll(S.meta))save();
 /* ---------- sections ---------- */
 // One tab at a time. Addresses are #/upload, #/collection, #/finder, #/build and #/upgrade, so the phone's back gesture steps back through tabs,
 // and each tab keeps its own scroll position. The last tab used opens next time.
