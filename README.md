@@ -11,9 +11,9 @@ The app has six sections on a nav bar (along the bottom on a phone, across the t
 - **Upgrade:** paste a deck that's already being played and get swaps from your collection or someone else's, then test it in simulated pods
 - **Life:** the life counter
 
-The look is a cold lab: a dark steel floor, bone-white slab panels, cyan light and cable-blue accents, with Chakra Petch titles and IBM Plex Sans text. The header shows the lab bench (a card strapped to a slab, cables pulsing with current, an arm sparking over it); its motion pauses on the slim header of the other tabs and stops if your phone has reduced motion turned on.
+The look is a molten forge: soot-black iron plates held with rivets, edges glowing like metal fresh from the fire, molten orange buttons and gauges, and titles that glow like hot iron, set in Big Shoulders Display with IBM Plex Sans text. The header shows the smithy (a hearth roaring behind an anvil, a red-hot card on the anvil, a hammer striking it in a burst of sparks, steam rising from the quench bucket); its motion pauses on the slim header of the other tabs and stops if your phone has reduced motion turned on.
 
-Each time the app opens, the lab lights stutter on, a card is strapped to the slab and wired up, an arm strikes it with lightning and the Deckforge mark burns in (about 3.6 seconds; tap to skip, tap the title in the header to see it again; reduced motion shows the finished picture for a moment instead).
+Each time the app opens, the forge flares into life, a card is laid on the anvil with tongs, the hammer strikes it three times in showers of sparks, it hisses in the quench and the finished card turns to face you with the Deckforge mark glowing (about 3.7 seconds; tap to skip, tap the title in the header to see it again; reduced motion shows the finished picture for a moment instead).
 
 Links between sections take you to the right tab (Build this, Build sheet, Open in builder, Rank my commanders). The back button or gesture steps back through tabs, each tab keeps its scroll position, and the app reopens on the last tab you used. Each tab has its own address (`#/upload`, `#/collection`, `#/finder`, `#/build`) to bookmark.
 
