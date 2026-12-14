@@ -1827,8 +1827,9 @@ const deckLocked=(k,f,lm)=>!!S.col[k]&&!f[k]&&!lm[k];
 const lockedCmds=(f,lm)=>Object.keys(S.col).filter(k=>{const m=S.meta[k];return m?.ok&&m.cmd&&m.legal!==false&&deckLocked(k,f,lm)});
 const finderAll=()=>{const sc=S.scan,so=$('fSort').value,who=$('fWho').value,f=freeMap(),lm=leadMap();return sc.rows.filter(r=>!deckLocked(r.k,f,lm)).filter(r=>who=='own'?r.own!='buy':who=='buy'?r.own=='buy':true).sort(FSORT[so]||FSORT.b)};
 /* ---------- deck finder search ---------- */
-// One box for a commander's name, a colour or an archetype. Every word has to match. Colour words match colour identity:
-// "green" = has green, "mono red" = only red, guild/shard/wedge names and letter codes ("Golgari", "Esper", "bg") = exactly those colours,
+// One box for a commander's name, a colour or an archetype. Every word has to match. Colour words match colour identity
+// exactly: the colours named together are the whole identity, so "white" = mono-white and "blue red green" = Temur, the same
+// as the colour buttons. "mono red" = only red, guild/shard/wedge names and letter codes ("Golgari", "Esper", "bg") = exactly those colours,
 // "colourless", "three colour". Other words match the name, the type line (creature types) or EDHREC's archetypes, including the
 // related words Deckforge links to each archetype, so "sacrifice" finds Aristocrats commanders.
 let FQ='';
@@ -1837,11 +1838,12 @@ const CWORD={white:'W',blue:'U',black:'B',red:'R',green:'G'},NUMW={one:1,two:2,t
 const ciKey=s=>[...new Set(String(s||'').toUpperCase().replace(/[^WUBRG]/g,''))].sort().join('');
 const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,'');
 function findTests(q){q=fold(q).replace(/\b(one|two|three|four|five|[1-5])[\s-]*colou?rs?\b/g,(m,n)=>' #'+(NUMW[n]||n)+' ').replace(/\bmono[\s-]+(?=white|blue|black|red|green)/g,'mono');
- return q.split(/[\s,]+/).filter(Boolean).map(w=>{const ci=r=>ciKey(r.ci);
+ const words=q.split(/[\s,]+/).filter(Boolean),want=ciKey(words.map(w=>CWORD[w]||'').join(''));
+ return words.map(w=>{const ci=r=>ciKey(r.ci);
   if(/^#[1-5]$/.test(w))return{w,c:1,f:r=>ci(r).length==+w[1]};
   if(w=='colourless'||w=='colorless')return{w,c:1,f:r=>!ci(r)};
   if(w=='mono')return{w,c:1,f:r=>ci(r).length<=1};
-  if(CWORD[w])return{w,c:1,f:r=>ci(r).includes(CWORD[w])};
+  if(CWORD[w])return{w,c:1,f:r=>ci(r)==want};
   const mo=w.match(/^mono(white|blue|black|red|green)$/);if(mo)return{w,c:1,f:r=>ci(r)==CWORD[mo[1]]};
   if(GROUP[w]){const g=ciKey(GROUP[w]);return{w,c:1,f:r=>ci(r)==g}}
   const code=/^[wubrg]{2,5}$/.test(w)&&new Set(w).size==w.length?ciKey(w):null,t=w.length>3?w.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):w;
