@@ -326,6 +326,40 @@ body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-
 .tab[data-tab=upload] .panel:has(#metaBar){order:3}
 .tab[data-tab=build] #out{order:2}.tab[data-tab=build] #edhPanel{order:3}.tab[data-tab=build] .panel:has(#ilist){order:4}
 @media(min-width:901px){.tab.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.tab.two .side{display:block}}
+/* Build tab, deck mode: the settings column goes, the deck page takes the width, EDHREC's panel shows under Upgrades */
+#t-build.deckmode{grid-template-columns:minmax(0,1fr)}#t-build.deckmode .side.a{display:none}
+#t-build.deckmode:not([data-bt=up]) #edhPanel,#t-build.deckmode:not([data-edh="1"]) #edhPanel{display:none}
+.cover{position:relative;margin:-18px -18px 0;padding-top:64px;min-height:clamp(260px,34vw,380px);display:flex;align-items:flex-end;border-radius:10px 10px 0 0;overflow:hidden;isolation:isolate;
+ background:repeating-linear-gradient(0deg,#ffffff06 0 1px,#0000 1px 4px),radial-gradient(ellipse at 62% 40%,#7a2a0c,#2c1208 46%,#0a0605 82%)}
+.cover .cimg{position:absolute;inset:0;z-index:0}.cover .cimg img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block}
+.cover::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#0007,#0000 26%,#0000 42%,#110c0ad9 82%,#110c0a),linear-gradient(90deg,#110c0aa6,#0000 62%)}
+.cover::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #5e5248,inset 0 -3px 0 #ff8a2a,inset 0 -14px 22px -12px #ff7a1a99}
+.cover .cin{position:relative;z-index:2;width:100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;padding:22px 22px 20px}
+.cover .ctxt{min-width:0;flex:1 1 380px}.cover .cpip{margin:0 0 6px;filter:drop-shadow(0 1px 2px #000)}
+.cover h2{font-size:clamp(34px,6.4vw,64px);font-weight:800;letter-spacing:.01em;color:#ffe6c2;text-shadow:0 2px 3px #000,0 0 26px #ff7a1a66;overflow-wrap:anywhere}
+.cover .csub{margin:4px 0 0;color:#e8d6c0;text-shadow:0 1px 2px #000}
+.cover .chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0}
+.cover .chips li{padding:3px 10px;border-radius:6px;background:#110c0ad0;border:1px solid #5e5248;font-size:14px;color:#f1e6d8;white-space:nowrap}
+.cover .chips b{font:700 18px 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffdca6;margin-right:2px}.cover .chips li.off{border-color:var(--warn);color:#ffd2c4}
+.cover .cact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cover .cact select{width:auto;margin:0}
+.cover .ctop{position:absolute;z-index:2;left:12px;top:10px}.cover .ctop button{margin:0;padding:0 14px;font-size:14px;background:#110c0ad0;border-color:#5e5248}
+.cover .by{position:absolute;z-index:2;right:12px;top:10px;font-size:12px;color:#f1e6d8d9;text-shadow:0 1px 2px #000;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.cover{min-height:320px}.cover .cin{padding:18px 16px 16px}.cover .cact{width:100%;display:grid;grid-template-columns:1fr 1fr}.cover .cact>*{width:100%}.cover .by{max-width:45%}}
+.dtabs{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:7;display:flex;gap:4px;margin:0 -18px 14px;padding:6px 10px;background:linear-gradient(180deg,#3a312b,#1f1916);border-bottom:1px solid #070504;box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 #5e5248,0 6px 14px #0005}
+@media(min-width:761px){.dtabs{top:61px}}
+.dtabs button{position:relative;flex:1;min-height:44px;margin:0;padding:0 8px;justify-content:center;text-align:center;border-radius:9px;border:1px solid transparent;background:none;box-shadow:none;color:var(--mute);font-weight:600;font-size:15px}
+.dtabs button:hover{color:var(--ink)}
+.dtabs button[aria-selected=true]{color:#ffdca6;border-color:#ff8a2a55;background:#ff8a2a14;box-shadow:inset 0 0 14px #ff8a2a22;text-shadow:0 0 6px #ff8a2a99}
+.dtabs button[aria-selected=true]::after{content:"";position:absolute;left:26%;right:26%;bottom:3px;height:3px;border-radius:2px;background:#ff8a2a;box-shadow:0 0 8px #ff8a2a}
+.dtabs .tbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:6px;padding:0 5px;border-radius:10px;background:var(--warn);color:#1a0d08;font-size:12px;font-weight:700;text-shadow:none;vertical-align:1px}
+.bpan:focus{outline:none}.bpan:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:6px}
+.bpan>.hint:first-child{margin-top:0}
+.dlhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 4px}.dlhead h3{margin:0}
+.ckline{margin:0 0 10px}
+.pcu{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #3a312b}.pcu>div{flex:1 1 320px;min-width:0}.pcu .cpip{vertical-align:-2px}.pcu .sub{margin:4px 0 0}
+.dmini{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dmart{width:132px;aspect-ratio:4/3;border-radius:8px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px #5e5248;
+ background:radial-gradient(ellipse at 60% 40%,#7a2a0c,#2c1208 50%,#0a0605 85%)}.dmart img{width:100%;height:100%;object-fit:cover;display:block}
+.dmtx{flex:1 1 160px;display:grid;gap:2px}.dmtx b{font:700 24px 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffe6c2}
 .needcol{display:none}body.nocol .needcol{display:block}
 .panel{scroll-margin-top:12px}
 #sheet{min-height:calc(100vh - 100px)}
@@ -1305,7 +1339,15 @@ const sx=X.sc?(()=>{const sh=[...X.ctags].filter(t=>X.ctags2.has(t)).map(t=>(TLA
  const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^./,ch=>ch.toLowerCase()));
  const s5=w.length?`Watch out for: ${andList(w)}.`:'';
  return[s1,sx,si,s2,s3,s4,s5].filter(Boolean).join(' ')}
-function render(){if(HAND&&HAND.b!==built)HAND=null;if(BRTO.b!==built)BRTO={b:built,up:BRTO.up,upb:BRTO.upb};saltLater(()=>{if(built)render()});const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
+// Once a deck is built the Build tab is that deck's page: a cover with the commander's art, then four tabs (the deck
+// itself, upgrades, optimising, precons). "Change build" goes back to the settings, which keep a card to reopen the deck.
+let DSEEN=null,BMODE='setup',BTAB='deck';
+const BTABS=[['deck','Deck'],['up','Upgrades'],['opt','Optimise'],['pc','Precons']];
+function render(){if(!built)return;if(HAND&&HAND.b!==built)HAND=null;if(BRTO.b!==built)BRTO={b:built,up:BRTO.up,upb:BRTO.upb};
+ const fresh=DSEEN!==built;if(fresh){DSEEN=built;BMODE='deck';BTAB='deck'}
+ saltLater(()=>{if(built)render()});const b=built,X=whyCtx(b),showWhy=S.opt?.why!==false,chk=deckCheck(b),nBad=chk.filter(x=>x.l=='bad').length,nWarn=chk.filter(x=>x.l=='warn').length;const all=[...b.cards,...b.nb];const nBas=Object.values(b.basics).reduce((a,x)=>a+x,0);const total=1+all.length+nBas;
+ const sec=$('t-build');sec.classList.toggle('deckmode',BMODE=='deck');sec.dataset.bt=BTAB;sec.dataset.edh=$('cmd').value==b.ck?'1':'';
+ if(BMODE!='deck'){$('out').innerHTML=deckMini(b,total);coverArt(b);return}
  const groups={};for(const c of all)(groups[cat(c)]=groups[cat(c)]||[]).push(c);
  const order=['Ramp','Card draw','Removal','Board wipes','Creatures','Other spells','Lands'];
  const curve=Array(8).fill(0);for(const c of b.cards)curve[Math.min(7,Math.floor(c.m.cmc||0))]++;const mx=Math.max(...curve,1);
@@ -1313,24 +1355,78 @@ function render(){if(HAND&&HAND.b!==built)HAND=null;if(BRTO.b!==built)BRTO={b:bu
  const rolesHtml=JOBS(b.br).map(([,r,lo,hi])=>`<div class="${cnt(r)<lo||cnt(r)>hi?'low':''}"><b>${cnt(r)}</b>${{R:'Ramp',D:'Draw',X:'Removal',W:'Wipes'}[r]} · aim ${lo}–${hi}</div>`).join('')
   +(b.sup?`<div class="${b.sup.onp<b.sup.tgt?'low':''}"><b>${b.sup.onp}</b>On plan · aim ${b.sup.tgt}</div><div class="${b.sup.fill?'low':''}"><b>${b.sup.fill}</b>Filler</div>`:'')+`<div><b>${b.nb.length+nBas}</b>Lands</div><div><b>${gcs}</b>Game Changers</div>`;
  const avg=(b.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(b.cards.length||1)).toFixed(2);
- $('out').innerHTML=`<div class="deckhead"><div><h2>${esc(b.cm.n)}</h2><div class="stat">Bracket ${b.br} · avg mana value ${avg}${b.arch?` · <b>${esc(b.arch)}</b>: ${all.filter(c=>c.arch).length} cards ✦ suit it, listed first`:''}</div></div><div class="big">${total}<span class="stat"> / 100</span></div></div>
- ${[b.cmdWarn,...b.warns].filter(Boolean).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
- ${supHTML(b,X)}
+ const pan=(k,h)=>`<div class="bpan" role="tabpanel" id="bpan-${k}" aria-labelledby="btab-${k}" tabindex="0"${BTAB==k?'':' hidden'}>${h}</div>`;
+ const ckLine=nBad||nWarn?`<p class="stat ckline">Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}. <button class="linkb" data-btab="opt">See Optimise</button></p>`:'';
+ const deckTab=`${[b.cmdWarn,...b.warns].filter(Boolean).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}${ckLine}
  <div class="play"><h3>How it plays</h3><p>${esc(playNote(b,X,chk))}</p></div>
+ <div class="roles">${rolesHtml}</div>
+ <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
+ ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
+ <div class="dlhead"><h3>Decklist</h3><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
+ <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
+ ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${saltTag(c.k)}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`;
+ const thin=b.sup&&b.sup.level!='good';
+ const upTab=`<p class="hint">Cards worth adding to ${esc(X.nm)}: the best buys, cards from your other decks, and swaps from your collection.${$('cmd').value==b.ck?' EDHREC’s full list for this commander is below.':''}</p>
+ ${thin?supHTML(b,X):`<div class="play"><div id="bBuy">${buyHTML(b,X)}</div></div>`}
+ <div id="bwBox" data-bwd="build">${bwInit(b)?bwHTML(b):''}</div>
+ <div class="play"><h3>Swaps from your collection</h3><p>The Upgrade tab reads this list, suggests swaps from your free cards for each weak slot, and pod-tests the deck with and without them, against generic decks, three of your own decks or precons you pick.</p><div class="row"><button class="ghost" id="bToUp">Upgrade this deck</button></div></div>`;
+ const optTab=`<p class="hint">Check the deck against the rules, see how it really plays, and test it.</p>
  <details class="check"${nBad||nWarn?' open':''}><summary>Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}${!nBad&&!nWarn?'all good':''}</summary>
   <ul>${chk.map(x=>`<li class="ck-${x.l}"><span aria-hidden="true">${x.l=='ok'?'✓':x.l=='warn'?'!':'✗'}</span> ${esc(x.t)}</li>`).join('')}</ul><p class="stat">${comboNote()}</p></details>
  <details class="check brk" data-brbox="build"${labOpen('brbuild',brEst(brFacts(b))>b.br)}>${brHTML(b,'build')}</details>
  <details class="check rcv" data-rcbox="build"${labOpen('rcbuild',!!b.rc)}>${rcHTML('build')}</details>
- <details class="check pcv" data-pcbox="build"${labOpen('pcbuild',false)}>${pcHTML(b,'build')}</details>
- <div id="bwBox" data-bwd="build">${bwInit(b)?bwHTML(b):''}</div>
- <div class="roles">${rolesHtml}</div>
- <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
- ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
- <div class="row" style="margin-top:14px"><button id="copy">${esc(CPF[cpFmt()])}</button><select id="cpFmt" aria-label="Decklist format">${Object.entries({mox:'Moxfield or ManaBox',arena:'MTG Arena',mtgo:'MTGO'}).map(([v,l])=>`<option value="${v}"${cpFmt()==v?' selected':''}>${l}</option>`).join('')}</select><button class="ghost" id="bHandGo" aria-expanded="${!!handOn(b)}" aria-controls="bHand">Sample hand</button><button class="ghost" id="bPodGo">Pod test</button><button class="ghost" id="bToUp">Upgrade this deck</button><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
+ <div class="play"><h3>Play it</h3><p>Draw opening hands, or play the deck in simulated four-player games against its bracket.</p>
+ <div class="row"><button class="ghost" id="bHandGo" aria-expanded="${!!handOn(b)}" aria-controls="bHand">Sample hand</button><button class="ghost" id="bPodGo">Pod test</button>${window.claude?.use?'<button class="ghost" id="bRefine">Refine with Claude</button>':''}</div>
  <div class="hand" id="bHand"${handOn(b)?'':' hidden'}>${handOn(b)?handHTML(b):''}</div>
- <div class="pod" id="bPod" style="margin-top:4px;border-top:0;padding-top:0">${b.pod?podMini(b.pod):''}</div><div class="stat" id="bPodStat" aria-live="polite"></div>
- <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
- ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${saltTag(c.k)}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}
+ <div class="pod" id="bPod" style="margin-top:4px;border-top:0;padding-top:0">${b.pod?podMini(b.pod):''}</div><div class="stat" id="bPodStat" aria-live="polite"></div></div>`;
+ const pcTab=`<p class="hint">Official precons next to this deck: which ones bring cards it could use, and how its numbers compare.</p>
+ <div class="play" id="bPcUse">${pcUseHTML(b,X)}</div>
+ <details class="check pcv" data-pcbox="build"${labOpen('pcbuild',true)}>${pcHTML(b,'build')}</details>`;
+ $('out').innerHTML=`${coverHTML(b,total,avg)}
+ <div class="dtabs" role="tablist" aria-label="${esc(b.cm.n)}">${BTABS.map(([k,l])=>`<button type="button" role="tab" id="btab-${k}" data-btab="${k}" aria-controls="bpan-${k}" aria-selected="${BTAB==k}" tabindex="${BTAB==k?0:-1}">${l}${k=='opt'&&nBad?`<span class="tbadge" title="${nBad} problem${nBad==1?'':'s'} in the deck check"><span class="sr">, ${nBad} problem${nBad==1?'':'s'}</span><span aria-hidden="true">${nBad}</span></span>`:''}</button>`).join('')}</div>
+ ${pan('deck',deckTab)}${pan('up',upTab)}${pan('opt',optTab)}${pan('pc',pcTab)}`;
+ coverArt(b);if(BTAB=='up')buyPrices(b,true);
+ if(fresh&&TAB=='build')requestAnimationFrame(()=>{const r=$('out').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)$('out').scrollIntoView({behavior:smooth(),block:'start'})})}
+// The cover: the commander's art (a Scryfall art crop) under its name, colours and the deck's headline numbers.
+const artFor=b=>S.art?.[b.ck]||S.art?.[norm(b.cm.n)];
+function coverHTML(b,total,avg){const a=artFor(b),sc=b.secret&&S.meta[b.secret];
+ return`<header class="cover deckhead${a?'':' noart'}"><div class="cimg">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
+ <div class="cin"><div class="ctxt">${cpips(b.cm.ci||'')}<h2>${esc(b.cm.n)}</h2>${sc?`<p class="csub">with ${esc(sc.n)} as secret commander</p>`:''}
+  <ul class="chips"><li${total!=100?' class="off"':''}><b>${total}</b> of 100 cards</li><li>Bracket <b>${b.br}</b> ${esc(BRN[b.br]||'')}</li><li><b>${avg}</b> average mana value</li>${b.arch?`<li>${esc(b.arch)}</li>`:''}</ul></div>
+  <div class="cact"><button id="copy">${esc(CPF[cpFmt()])}</button><select id="cpFmt" aria-label="Decklist format">${Object.entries({mox:'Moxfield or ManaBox',arena:'MTG Arena',mtgo:'MTGO'}).map(([v,l])=>`<option value="${v}"${cpFmt()==v?' selected':''}>${l}</option>`).join('')}</select></div></div>
+ <div class="ctop"><button class="ghost" id="bEdit">Change build</button></div><span class="by">${a?.a?'Art: '+esc(a.a):''}</span></header>`}
+// Settings mode keeps a card for the deck already built, to reopen it.
+function deckMini(b,total){const a=artFor(b);return`<div class="dmini"><div class="dmart${a?'':' noart'}">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
+ <div class="dmtx"><small>Your current deck</small><b>${esc(b.cm.n)}</b><span class="stat">Bracket ${b.br} ${esc(BRN[b.br]||'')} · ${total} of 100 cards</span></div><button id="bOpen">Open deck</button></div>
+ <p class="hint">Change the settings and build again for a new deck, or open this one.</p>`}
+// Fetch the art when it isn't stored yet, then drop it into the cover (or the card) without redrawing the page.
+function coverArt(b,tries=0){if(!LIVE||artFor(b)||artMiss.has(b.ck))return;
+ if(artBusy){if(tries<8)setTimeout(()=>{if(built===b)coverArt(b,tries+1)},1500);return}
+ fetchArt([b.cm.n]).then(()=>{const a=artFor(b);if(built!==b||!a)return;for(const el of document.querySelectorAll('#out .cimg,#out .dmart')){el.innerHTML=`<img src="${esc(a.u)}" alt="" decoding="async">`;el.classList.remove('noart');el.closest('.cover')?.classList.remove('noart')}
+  const by=document.querySelector('#out .cover .by');if(by)by.textContent=a.a?'Art: '+a.a:''})}
+function setBTab(k,focus){if(!BTABS.some(t=>t[0]==k))return;BTAB=k;$('t-build').dataset.bt=k;
+ for(const [t] of BTABS){const btn=$('btab-'+t),p=$('bpan-'+t);if(!btn||!p)continue;const on=t==k;btn.setAttribute('aria-selected',on);btn.tabIndex=on?0:-1;p.hidden=!on}
+ if(focus)$('btab-'+k)?.focus();if(k=='up'&&built)buyPrices(built,true);
+ const bar=document.querySelector('#out .dtabs');if(bar){const r=bar.getBoundingClientRect();if(r.top<0||r.top>innerHeight-80)bar.scrollIntoView({behavior:smooth(),block:'start'})}}
+// Precons that bring cards for this deck: ones inside the commander's colours, ranked by the cards EDHREC's players run
+// with this commander that you don't own. A precon this commander leads comes first.
+let pcUseTry=0;
+function pcUseHTML(b,X){const h='<h3>Precons with cards for this deck</h3>';
+ if(!PC||!PCS){if(!pcUseTry){pcUseTry=1;Promise.all([loadPrecons(),loadPcStats()]).then(()=>{pcUseTry=PC&&PCS?0:2;const el=$('bPcUse');if(el&&built)el.innerHTML=pcUseHTML(built,whyCtx(built))})}
+  return h+`<p class="stat">${pcUseTry==2?'The precon lists didn’t load. They come with the app, so try again when you’re online.':'Loading the precons…'}</p>`}
+ const ci=b.cm.ci||'',E=X.E,st=new Map(PCS.decks.map(d=>[d.n+'|'+d.y,d])),nm=X.nm;
+ const rows=PC.decks.map((d,i)=>{const s=st.get(d.n+'|'+d.y);if(!s||!sub(s.ci,ci))return null;const led=d.cmd.some(j=>norm(PC.names[j])==b.ck);const gain=[];let have=0;
+  if(E)for(const [j] of d.cards){if(d.cmd.includes(j))continue;const n=PC.names[j],k=norm(n),e=E.cards[k];if(!e||e.inc<.1||BASICS.has(k))continue;if(S.col[k])have++;else gain.push({n,inc:e.inc})}
+  gain.sort((p,q)=>q.inc-p.inc);return{d,i,s,led,gain,have,score:(led?100:0)+gain.reduce((a,g)=>a+g.inc,0)}}).filter(Boolean).sort((p,q)=>q.d.y-p.d.y)
+  .filter((r,j,a)=>a.findIndex(x=>x.d.n==r.d.n&&x.s.c==r.s.c)==j);
+ if(!rows.length)return h+`<p>No official precon fits inside ${esc(nm)}’s colours.</p>`;
+ const show=(E?rows.filter(r=>r.led||r.gain.length):rows.filter(r=>r.led)).sort((p,q)=>q.score-p.score||q.d.y-p.d.y).slice(0,6);
+ const row=r=>`<div class="pcu"><div><b>${esc(r.d.n)}</b> ${cpips(r.s.ci)} <small>${esc(r.s.c)} · ${esc(r.d.set||'')} ${r.d.y}</small>${r.led?' <span class="tag">same commander</span>':''}
+  <p class="sub">${E?(r.gain.length?`${r.gain.length} card${r.gain.length==1?'':'s'} from EDHREC’s list for this commander that you don’t own: ${esc(nameList(r.gain.map(g=>g.n),5))}.`:'You already own every card in it from EDHREC’s list for this commander.')+(r.gain.length&&r.have?` You own ${r.have} more of its cards on that list.`:''):'Same commander, so most of its cards suit this deck.'}</p></div>
+  <button class="ghost" data-pcchk="${r.i}">Check against my collection</button></div>`;
+ const intro=E?`<p class="hint">Precons inside ${esc(nm)}’s colours (${rows.length} of them), ranked by the cards EDHREC’s players run with ${esc(nm)} that you don’t own. Checking one shows which of its cards you can pull now and what the rest would cost.</p>`
+  :`<p class="hint">EDHREC’s list for ${esc(nm)} isn’t loaded, so the ${rows.length} precons inside its colours can’t be ranked by the cards its players run yet.</p>${LIVE?'<div class="row"><button class="ghost" id="bEdhGet">Load EDHREC data</button></div>':''}`;
+ return h+intro+(show.length?show.map(row).join(''):E?`<p>None of the ${rows.length} precons in these colours brings cards ${esc(nm)} players run that you don’t own.</p>`:'')}
 // When the collection doesn't really support the commander, say so: how far short it is, the filler that keeps it playable
 // (and the bracket it will really play at), and a buy list of EDHREC's best cards for it, each replacing filler first.
 function supHTML(b,X){const u=b.sup;if(!u||u.level=='good')return'';const thin=u.level=='thin';
@@ -1351,7 +1447,7 @@ function buyHTML(b,X){const L=buyList(b,X);if(!L)return`<p class="hint" style="m
  <div class="row"><button class="ghost" id="bBuyWish">Wishlist all ${L.length}</button><button class="ghost" data-sheet="${esc(b.ck)}">Open build sheet</button></div>`}
 // Prices for buy-list cards that haven't been looked up yet, then the list again.
 // Two passes, because cards that turn out to be off-colour or banned drop out and new ones move up into the list.
-async function buyPrices(b){if(!LIVE||!b?.sup||b.sup.level=='good')return;
+async function buyPrices(b,force){if(!LIVE||!b||(!force&&(!b.sup||b.sup.level=='good')))return;if(b.bpDone)return;b.bpDone=1;
  for(let pass=0;pass<2;pass++){const L=buyList(b,whyCtx(b));if(!L)return;const need=L.filter(u=>!S.meta[u.k]).map(u=>u.n);if(!need.length)return;
   try{await enrich(need,true)}catch(e){}if(built!==b)return;const el=$('bBuy');if(el)el.innerHTML=buyHTML(b,whyCtx(b))}}
 const listText=(b=built)=>{return['1 '+b.cm.n,...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)].join('\n')};
@@ -2958,6 +3054,12 @@ let intT=0;$('intent').addEventListener('input',()=>{showIntent();clearTimeout(i
 $('intent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}});
 $('intent').addEventListener('change',()=>{if(built&&built.ck==$('cmd').value)build()});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
+ const bt=e.target.closest('[data-btab]');if(bt){setBTab(bt.dataset.btab,bt.getAttribute('role')!='tab');return}
+ if(e.target.id=='bEdit'){BMODE='setup';render();$('t-build').scrollIntoView({behavior:smooth(),block:'start'});$('cq').focus({preventScroll:true});return}
+ if(e.target.id=='bOpen'&&built){BMODE='deck';render();$('out').scrollIntoView({behavior:smooth(),block:'start'});return}
+ if(e.target.id=='bRefine'){refine();return}
+ if(e.target.id=='bEdhGet'&&built){e.target.disabled=true;e.target.textContent='Loading EDHREC…';try{await edhFetch(built.cm.n,edhTheme)}catch(x){toast(String(x.message||'EDHREC can’t be reached'))}render();return}
+ const pk=e.target.closest('[data-pcchk]');if(pk){BMODE='setup';render();const sel=$('pcPick');sel.value=pk.dataset.pcchk;sel.dispatchEvent(new Event('change'));setTimeout(()=>reveal($('ilist').closest('.panel')),60);return}
  if(e.target.id=='bPodGo'){bPodRun();return}
  const bw=e.target.closest('[data-bw]');if(bw){addWish([[bw.dataset.bw,bw.dataset.bn,1]]);bw.disabled=true;bw.textContent='Added';return}
  if(e.target.id=='bBuyWish'&&built){addWish((buyList(built,whyCtx(built))||[]).map(u=>[u.k,u.n,1]));e.target.disabled=true;return}
@@ -2966,6 +3068,8 @@ $('out').addEventListener('click',async e=>{
  if(e.target.id=='copy'&&built){copyDeck(built);return}
  if(e.target.id=='bHandGo'&&built){const on=!handOn(built);on?handNew(built):HAND=null;e.target.setAttribute('aria-expanded',on);drawHand();return}
  const ht=e.target.closest('#bHand [data-hi],#hNew,#hMull,#hKeep,#hDraw');if(ht&&handOn(built)){handAct(ht);return}});
+$('out').addEventListener('keydown',e=>{const t=e.target.closest('[role=tab][data-btab]');if(!t)return;const i=BTABS.findIndex(x=>x[0]==t.dataset.btab),n=BTABS.length;
+ const j=e.key=='ArrowRight'?(i+1)%n:e.key=='ArrowLeft'?(i+n-1)%n:e.key=='Home'?0:e.key=='End'?n-1:-1;if(j<0)return;e.preventDefault();setBTab(BTABS[j][0],true)});
 $('out').addEventListener('change',e=>{if(e.target.id!='cpFmt')return;S.opt=S.opt||{};S.opt.cpFmt=e.target.value;save();const c=$('copy');if(c)c.textContent=CPF[cpFmt()]});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
 $('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();rereadAll(S.meta);if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
