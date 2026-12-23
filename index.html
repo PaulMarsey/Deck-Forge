@@ -251,6 +251,15 @@ body:not([data-tab=upload]) .top svg.scene *{animation-play-state:paused}
 .fctl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
 @media(max-width:760px){.fctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fctl>:first-child,.fctl>:last-child{grid-column:1/-1}}
 .cpip{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:4px}.cpip i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px #0006}
+/* Mana symbols: a coloured disc with a letter or number; black gets a pale rim so it shows on the dark iron */
+:root{--ms-W:#f6eed2;--ms-U:#6ab0ea;--ms-B:#2c2532;--ms-R:#e8664a;--ms-G:#4fab62;--ms-C:#cdc6bd;--ms-N:#cdc6bd}
+.ms{display:inline-grid;place-items:center;width:19px;height:19px;margin-left:2px;border-radius:50%;background:var(--c,var(--ms-N));color:#1b1410;font:700 11.5px/1 'IBM Plex Sans',system-ui,sans-serif;font-style:normal;text-shadow:none;vertical-align:-4px;
+ box-shadow:inset 0 1.5px 0 #ffffff59,inset 0 -1.5px 0 #0000004d,0 0 0 1px #0009,0 1px 2px #0008}
+.ms-W{--c:var(--ms-W)}.ms-U{--c:var(--ms-U)}.ms-R{--c:var(--ms-R)}.ms-G{--c:var(--ms-G)}.ms-C{--c:var(--ms-C)}.ms-B{--c:var(--ms-B);color:#efe4f6;box-shadow:inset 0 1px 0 #ffffff26,0 0 0 1px #c9bcd6aa,0 1px 2px #0008}
+.ms-h{background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%)}
+.cpip i.ms{display:inline-grid;width:17px;height:17px;font-size:10.5px;margin:0;vertical-align:0}
+.mcost{display:inline-flex;align-items:center;gap:1px;white-space:nowrap;font-size:14px}.msep{margin:0 3px;color:var(--mute)}
+.vframe .ms{width:15px;height:15px;font-size:9px;vertical-align:-3px}
 .sc p.pct,.sc .hd .pct{white-space:normal}.sc p.pct{margin:4px 0 0}.ok{color:var(--verd)}
 .sh{font:600 15px 'IBM Plex Sans';color:var(--brass);margin:22px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .ups{border-top:1px solid var(--line)}
@@ -335,7 +344,7 @@ body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-
 .cover::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#0007,#0000 26%,#0000 42%,#110c0ad9 82%,#110c0a),linear-gradient(90deg,#110c0aa6,#0000 62%)}
 .cover::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #5e5248,inset 0 -3px 0 #ff8a2a,inset 0 -14px 22px -12px #ff7a1a99}
 .cover .cin{position:relative;z-index:2;width:100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;padding:22px 22px 20px}
-.cover .ctxt{min-width:0;flex:1 1 380px}.cover .cpip{margin:0 0 6px;filter:drop-shadow(0 1px 2px #000)}
+.cover .ctxt{min-width:0;flex:1 1 380px}.cover .cpip{margin:0 0 8px;gap:5px;filter:drop-shadow(0 1px 3px #000)}.cover .cpip i.ms{width:26px;height:26px;font-size:15px}
 .cover h2{font-size:clamp(34px,6.4vw,64px);font-weight:800;letter-spacing:.01em;color:#ffe6c2;text-shadow:0 2px 3px #000,0 0 26px #ff7a1a66;overflow-wrap:anywhere}
 .cover .csub{margin:4px 0 0;color:#e8d6c0;text-shadow:0 1px 2px #000}
 .cover .chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0}
@@ -344,7 +353,8 @@ body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-
 .cover .cact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cover .cact select{width:auto;margin:0}
 .cover .ctop{position:absolute;z-index:2;left:12px;top:10px}.cover .ctop button{margin:0;padding:0 14px;font-size:14px;background:#110c0ad0;border-color:#5e5248}
 .cover .by{position:absolute;z-index:2;right:12px;top:10px;font-size:12px;color:#f1e6d8d9;text-shadow:0 1px 2px #000;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:600px){.cover{min-height:320px}.cover .cin{padding:18px 16px 16px}.cover .cact{width:100%;display:grid;grid-template-columns:1fr 1fr}.cover .cact>*{width:100%}.cover .by{max-width:45%}}
+@media(max-width:600px){.cover .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.cover .chips::-webkit-scrollbar{display:none}.cover{padding-top:58px}.cover h2{font-size:clamp(30px,9vw,44px)}}
+@media(max-width:600px){.cover{min-height:260px}.cover .cin{padding:18px 16px 16px}.cover .cact{width:100%;display:grid;grid-template-columns:1fr 1fr}.cover .cact>*{width:100%}.cover .by{max-width:45%}}
 .dtabs{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:7;display:flex;gap:4px;margin:0 -18px 14px;padding:6px 10px;background:linear-gradient(180deg,#3a312b,#1f1916);border-bottom:1px solid #070504;box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 #5e5248,0 6px 14px #0005}
 @media(min-width:761px){.dtabs{top:61px}}
 .dtabs button{position:relative;flex:1;min-height:44px;margin:0;padding:0 8px;justify-content:center;text-align:center;border-radius:9px;border:1px solid transparent;background:none;box-shadow:none;color:var(--mute);font-weight:600;font-size:15px}
@@ -357,6 +367,59 @@ body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-
 .dlhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 4px}.dlhead h3{margin:0}
 .ckline{margin:0 0 10px}
 .pcu{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #3a312b}.pcu>div{flex:1 1 320px;min-width:0}.pcu .cpip{vertical-align:-2px}.pcu .sub{margin:4px 0 0}
+/* Visual decklist: stacks of cards showing their name bars */
+.seg{display:inline-flex;border:1px solid #5e5248;border-radius:10px;overflow:hidden;background:#1a1512}
+.seg button{margin:0;border:0;border-radius:0;min-height:40px;padding:0 14px;background:none;box-shadow:none;color:var(--mute);font-weight:600;text-shadow:none}
+.seg button+button{border-left:1px solid #5e5248}.seg button[aria-pressed=true]{background:#ff8a2a1f;color:#ffdca6;box-shadow:inset 0 -3px 0 #ff8a2a}
+.seg button:hover:not(:disabled){filter:none;box-shadow:none;color:var(--ink)}.seg button[aria-pressed=true]:hover:not(:disabled){box-shadow:inset 0 -3px 0 #ff8a2a}
+.vcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px;margin-top:12px;align-items:start}
+@media(max-width:600px){.vcols{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}}
+.vcat h3{font:600 14px 'IBM Plex Sans';color:var(--brass);margin:0 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.vstack{display:flex;flex-direction:column}
+button.vcard,button.vcard:hover:not(:disabled){position:relative;display:block;width:100%;aspect-ratio:488/680;margin:0;padding:0;border:0;border-radius:4.8%/3.5%;overflow:hidden;background:#0b0908;color:var(--ink);
+ text-decoration:none;text-shadow:none;filter:none;transform:none;box-shadow:0 -1px 0 #ffffff1a,0 3px 8px #000d;transition:transform .12s ease}
+.vstack .vcard+.vcard{margin-top:-116%}
+button.vcard:hover:not(:disabled),button.vcard:focus-visible{transform:translateY(-4px);box-shadow:0 0 0 2px #ff9a3d,0 -4px 14px #ff7a1a55}
+.vcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vframe{position:absolute;inset:0;display:flex;flex-direction:column;gap:4px;padding:6% 7%;border:4px solid var(--fc);border-radius:inherit;text-align:start;
+ background:linear-gradient(180deg,#2d2520,#16110e)}
+.vframe b{font-size:13px;line-height:1.2;color:#f6e9d6}.vframe .mcost{font-size:12px}.vframe small{font-size:11px;color:var(--mute);margin-top:auto}
+.vq{position:absolute;z-index:1;right:6px;bottom:6px;padding:1px 8px;border-radius:6px;background:#110c0ae6;border:1px solid #5e5248;font:700 16px 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffdca6}
+#cardTip{position:fixed;left:0;top:0;z-index:80;width:250px;aspect-ratio:488/680;border-radius:12px;box-shadow:0 14px 34px #000d,0 0 0 1px #000a;pointer-events:none;opacity:0;transition:opacity .1s}
+#cardTip.on{opacity:1}@media(prefers-reduced-motion:reduce){#cardTip,button.vcard{transition:none}}
+/* Role gauges: a molten fill against the shaded range the deck aims for */
+.gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 16px;margin-top:14px}
+.gauge{padding:10px 12px;border:1px solid #463b33;border-radius:10px;background:#1a1512;box-shadow:inset 0 1px 4px #000c}
+.gauge .gl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+.gauge .gl b{font:800 26px/1 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffe2b8}
+.gauge .gt{position:relative;height:10px;margin:8px 0 6px;border-radius:5px;background:#0d0a08;box-shadow:inset 0 1px 3px #000}
+.gauge .gf{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#a8340a,#ff8a2a 70%,#ffd68a);box-shadow:0 0 8px #ff7a1a66}
+.gauge .gb{position:absolute;top:-3px;bottom:-3px;min-width:3px;border:2px solid #e3a35c;border-radius:6px;background:#e3a35c26}
+.gauge small{font-size:12.5px;color:var(--mute)}
+.gauge.ok .gl b{color:var(--verd)}.gauge.low .gl b{color:var(--warn)}.gauge.high .gl b{color:var(--amber)}
+.gauge.low .gf{background:linear-gradient(90deg,#7a2a14,#c2502e);box-shadow:none}
+/* How it plays: labelled lines, key cards as chips */
+.pnote dl{display:grid;gap:8px;margin:6px 0 0}.pnote dl>div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:baseline}
+.pnote dt{font-size:13px;font-weight:600;color:var(--brass)}.pnote dd{margin:0}
+@media(max-width:600px){.pnote dl>div{grid-template-columns:1fr;gap:2px}}
+button.chip.ck,button.chip.ck:hover:not(:disabled){display:inline-flex;align-items:center;min-height:32px;margin:2px 6px 2px 0;padding:0 12px;border:1px solid #6b5a4a;border-radius:16px;background:#110c0a99;
+ color:#ffdca6;font-size:14px;text-decoration:none;box-shadow:inset 0 1px 0 #ffffff12}
+button.chip.ck:hover:not(:disabled){border-color:#ff9a3d;box-shadow:0 0 10px #ff7a1a44}
+/* Mana curve split by card type */
+.cvbox{margin-top:16px}.cvbox h3{margin:0 0 6px}
+.cv{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;height:170px;padding:0 4px;border-bottom:1px solid #5e5248}
+.cvc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.cvc b{font:700 16px 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffe2b8;margin-bottom:3px}
+.cvb{display:flex;flex-direction:column;width:min(64%,46px);min-height:0;border-radius:4px 4px 0 0;overflow:hidden;box-shadow:0 0 10px #ff7a1a33}
+.cvb i{display:block;min-height:3px;border-top:1px solid #0006}
+.cvc span{position:relative;top:6px;height:0;font-size:13px;line-height:1;color:var(--mute)}
+.cvl{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:28px 0 0;padding:0;font-size:13px;color:var(--mute)}.cvl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* Buy list and precon rows with pictures */
+.up.upt{grid-template-columns:44px minmax(0,1fr) auto}
+.up .thumb{display:block;width:44px;aspect-ratio:146/204;border-radius:3px;background:#1a1512;box-shadow:0 0 0 1px #000a,0 2px 4px #0008;object-fit:cover}
+.pcu .pcart{flex:0 0 96px;aspect-ratio:4/3;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #5e5248;background:radial-gradient(ellipse at 60% 40%,#6a2a0c,#24100a 55%,#0a0605 85%)}
+.pcu .pcart img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:600px){.pcu .pcart{flex-basis:72px}.pcu{align-items:flex-start}}
 .dmini{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dmart{width:132px;aspect-ratio:4/3;border-radius:8px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px #5e5248;
  background:radial-gradient(ellipse at 60% 40%,#7a2a0c,#2c1208 50%,#0a0605 85%)}.dmart img{width:100%;height:100%;object-fit:cover;display:block}
 .dmtx{flex:1 1 160px;display:grid;gap:2px}.dmtx b{font:700 24px 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffe6c2}
@@ -1319,7 +1382,7 @@ function deckCheck(b){const all=[...b.cards,...b.nb],nBas=Object.values(b.basics
 // How it plays: a few sentences from the commander's text, what this build leans on, its key cards and what to watch out for.
 const PLAN={tokens:'makes tokens',sacrifice:'sacrifices creatures for value',drain:'drains the table',lifegain:'gains life',counters:'grows creatures with +1/+1 counters',artifacts:'leans on artifacts',enchantments:'leans on enchantments',graveyard:'works from the graveyard',spells:'rewards casting instants and sorceries',landfall:'rewards playing lands',equipment:'suits up with Equipment',blink:'flickers creatures for value',mill:'mills',combat:'rewards attacking',flying:'wins in the air',treasure:'makes Treasure',discard:'makes players discard'};
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-function playNote(b,X,chk){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,role=r=>sp.filter(c=>(c.m.roles||'').includes(r));
+function playNote(b,X,chk,parts){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X.E,role=r=>sp.filter(c=>(c.m.roles||'').includes(r));
  const trig=/whenever you attack|whenever [^.]*\battacks\b/i.test(o)?'attack every turn':/whenever you cast/i.test(o)?'cast a spell every turn':/at the beginning of (your|each)/i.test(o)?'stay on the battlefield':/landfall|whenever a land/i.test(o)?'make a land drop every turn':'';
  const plan=[...(tapsForMana(cm)?['adds extra mana from rocks and mana creatures']:[]),...(cm.tags||[]).map(t=>PLAN[t]).filter(Boolean)].slice(0,3),tri=X.ctypes.map(t=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==t)||t+'s'));
  const anti=antiTribesOf(cm).map(t=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==t)||t+'s'));
@@ -1338,7 +1401,13 @@ const sx=X.sc?(()=>{const sh=[...X.ctags].filter(t=>X.ctags2.has(t)).map(t=>(TLA
  const s4=key.length?`Key cards: ${andList(key.map(c=>c.m.n))}.${topEnd.length?` Top end: ${andList(topEnd.map(c=>c.m.n))}.`:''}`:'';
  const w=chk.filter(x=>x.l!='ok').slice(0,2).map(x=>x.t.split(':')[0].replace(/^./,ch=>ch.toLowerCase()));
  const s5=w.length?`Watch out for: ${andList(w)}.`:'';
+ if(parts)return{plan:[s1,sx,si].filter(Boolean).join(' '),build:s2,open:s3,key:key.map(c=>[c.k,c.m.n]),top:topEnd.map(c=>[c.k,c.m.n]),watch:w};
  return[s1,sx,si,s2,s3,s4,s5].filter(Boolean).join(' ')}
+// How it plays, as labelled lines: the plan, what the deck leans on, the opening turns, key cards as chips, what to watch.
+function playHTML(b,X,chk,title='How it plays'){const P=playNote(b,X,chk,true),chip=([k,n])=>`<button class="chip ck" data-k="${esc(k)}">${esc(n)}</button>`;
+ const row=(dt,dd)=>dd?`<div><dt>${dt}</dt><dd>${dd}</dd></div>`:'';
+ return`<div class="play pnote"><h3>${title}</h3><dl>${row('The plan',esc(P.plan))}${row('The deck',esc(P.build))}${row('Opening turns',esc(P.open))}
+ ${row('Key cards',P.key.length?P.key.map(chip).join(''):'')}${row('Top end',P.top.length?P.top.map(chip).join(''):'')}${row('Watch out for',P.watch.length?esc(capF(andList(P.watch)))+'.':'')}</dl></div>`}
 // Once a deck is built the Build tab is that deck's page: a cover with the commander's art, then four tabs (the deck
 // itself, upgrades, optimising, precons). "Change build" goes back to the settings, which keep a card to reopen the deck.
 let DSEEN=null,BMODE='setup',BTAB='deck';
@@ -1352,19 +1421,17 @@ function render(){if(!built)return;if(HAND&&HAND.b!==built)HAND=null;if(BRTO.b!=
  const order=['Ramp','Card draw','Removal','Board wipes','Creatures','Other spells','Lands'];
  const curve=Array(8).fill(0);for(const c of b.cards)curve[Math.min(7,Math.floor(c.m.cmc||0))]++;const mx=Math.max(...curve,1);
  const cnt=r=>b.cards.filter(c=>(c.m.roles||'').includes(r)).length;const gcs=all.filter(c=>c.m.gc).length;
- const rolesHtml=JOBS(b.br).map(([,r,lo,hi])=>`<div class="${cnt(r)<lo||cnt(r)>hi?'low':''}"><b>${cnt(r)}</b>${{R:'Ramp',D:'Draw',X:'Removal',W:'Wipes'}[r]} · aim ${lo}–${hi}</div>`).join('')
-  +(b.sup?`<div class="${b.sup.onp<b.sup.tgt?'low':''}"><b>${b.sup.onp}</b>On plan · aim ${b.sup.tgt}</div><div class="${b.sup.fill?'low':''}"><b>${b.sup.fill}</b>Filler</div>`:'')+`<div><b>${b.nb.length+nBas}</b>Lands</div><div><b>${gcs}</b>Game Changers</div>`;
  const avg=(b.cards.reduce((a,c)=>a+(c.m.cmc||0),0)/(b.cards.length||1)).toFixed(2);
  const pan=(k,h)=>`<div class="bpan" role="tabpanel" id="bpan-${k}" aria-labelledby="btab-${k}" tabindex="0"${BTAB==k?'':' hidden'}>${h}</div>`;
  const ckLine=nBad||nWarn?`<p class="stat ckline">Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}. <button class="linkb" data-btab="opt">See Optimise</button></p>`:'';
  const deckTab=`${[b.cmdWarn,...b.warns].filter(Boolean).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}${ckLine}
- <div class="play"><h3>How it plays</h3><p>${esc(playNote(b,X,chk))}</p></div>
- <div class="roles">${rolesHtml}</div>
- <div class="curve" aria-label="Mana curve">${curve.map((v,i)=>`<div>${v}<i style="height:${v/mx*80}%"></i>${i==7?'7+':i}</div>`).join('')}</div>
+ ${playHTML(b,X,chk)}
+ ${gaugesHTML(b,cnt,gcs,nBas)}
+ ${curveHTML(b)}
  ${b.notes?`<div class="notes">${esc(b.notes)}</div>`:''}
- <div class="dlhead"><h3>Decklist</h3><button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button></div>
- <div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
- ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${saltTag(c.k)}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`;
+ <div class="dlhead"><h3>Decklist</h3><div class="row" style="margin:0"><div class="seg" role="group" aria-label="Decklist view"><button type="button" data-dview="list" aria-pressed="${dview()=='list'}">List</button><button type="button" data-dview="vis" aria-pressed="${dview()=='vis'}">Visual</button></div>${dview()=='list'?`<button class="ghost" id="whyTog" aria-pressed="${showWhy}">${showWhy?'Hide reasons':'Show why each card is in'}</button>`:''}</div></div>
+ ${dview()=='vis'?visHTML(b,groups,order,nBas):`<div class="cols"><div class="cat"><h3>Commander</h3><div><button class="ck" data-k="${esc(b.ck)}">${esc(b.cm.n)}</button></div></div>
+ ${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>`<div class="cat"><h3>${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})</h3>${(groups[g]||[]).sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>`<div><span>${c.arch?`<span class="arc" title="Suits the ${esc(b.arch)} archetype">✦</span>`:''}<button class="ck" data-k="${esc(c.k)}">${esc(c.m.n)}</button>${c.earn===false&&!c.land?' <span class="tag">filler</span>':''}${saltTag(c.k)}${showWhy?(w=>w?`<small class="why">${esc(w)}</small>`:'')(whyOf(c,X)):''}</span><span class="c">${c.plan?esc(c.plan=='buy'?'to buy':'to proxy'):c.from?'from '+esc(c.from.join(', ')):c.land?'':mcost(c.m.mc)||esc(c.m.cmc||0)}</span></div>`).join('')}${g=='Lands'?Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>`<div><span>${q} ${esc(n)}</span><span class="c">basic</span></div>`).join(''):''}</div>`).join('')}</div>`}`;
  const thin=b.sup&&b.sup.level!='good';
  const upTab=`<p class="hint">Cards worth adding to ${esc(X.nm)}: the best buys, cards from your other decks, and swaps from your collection.${$('cmd').value==b.ck?' EDHREC’s full list for this commander is below.':''}</p>
  ${thin?supHTML(b,X):`<div class="play"><div id="bBuy">${buyHTML(b,X)}</div></div>`}
@@ -1389,6 +1456,42 @@ function render(){if(!built)return;if(HAND&&HAND.b!==built)HAND=null;if(BRTO.b!=
  if(fresh&&TAB=='build')requestAnimationFrame(()=>{const r=$('out').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)$('out').scrollIntoView({behavior:smooth(),block:'start'})})}
 // The cover: the commander's art (a Scryfall art crop) under its name, colours and the deck's headline numbers.
 const artFor=b=>S.art?.[b.ck]||S.art?.[norm(b.cm.n)];
+// The mana curve, each bar split by what the cards do (the decklist's own groups), with a legend.
+const CVG=[['Creatures','#ff8a2a'],['Ramp','#7fc46a'],['Card draw','#5aa9e6'],['Removal','#e8664a'],['Board wipes','#b98ad8'],['Other spells','#c9b99f']];
+function curveHTML(b){const N=8,by=CVG.map(()=>Array(N).fill(0));for(const c of b.cards){const g=CVG.findIndex(x=>x[0]==cat(c));by[g<0?5:g][Math.min(N-1,Math.floor(c.m.cmc||0))]++}
+ const tot=[...Array(N).keys()].map(i=>by.reduce((a,r)=>a+r[i],0)),mx=Math.max(...tot,1),lab=i=>i==N-1?N-1+'+':i;
+ const say=i=>`Mana value ${lab(i)}: ${tot[i]} card${tot[i]==1?'':'s'}${tot[i]?' ('+CVG.map((g,j)=>by[j][i]?`${by[j][i]} ${g[0].toLowerCase()}`:'').filter(Boolean).join(', ')+')':''}`;
+ return`<div class="cvbox"><h3>Mana curve</h3><div class="cv" role="img" aria-label="${esc([...Array(N).keys()].map(say).join('; '))}">${[...Array(N).keys()].map(i=>`<div class="cvc" title="${esc(say(i))}"><b>${tot[i]||''}</b><div class="cvb" style="height:${tot[i]/mx*100}%">${CVG.map((g,j)=>by[j][i]?`<i style="flex:${by[j][i]};background:${g[1]}"></i>`:'').reverse().join('')}</div><span>${lab(i)}</span></div>`).join('')}</div>
+ <ul class="cvl">${CVG.map((g,j)=>{const n=by[j].reduce((a,x)=>a+x,0);return n?`<li><i style="background:${g[1]}"></i>${g[0]} ${n}</li>`:''}).join('')}</ul></div>`}
+const thumbSrc=m=>cardImgSrc(m).replace('/normal/','/small/').replace('version=normal','version=small');
+const dview=()=>S.opt?.dview=='vis'?'vis':'list';
+// The visual decklist: each category as a stack of card images showing their name bars (Moxfield-style); a card
+// without a picture gets a drawn frame with its name, cost and type.
+function vcard(k,m,extra=''){m=m||{n:k};const src=cardImgSrc(m),ci=m.ci||'C',col=ci.length>1?'M':ci;
+ return`<button type="button" class="vcard ck" data-k="${esc(k)}" aria-label="${esc(m.n)}"><span class="vframe" style="--fc:${(COLS[col]||COLS.C)[1]}"><b>${esc(m.n)}</b>${mcost(m.mc)}<small>${esc(String(m.t||'').split(' // ')[0])}</small></span>${src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${extra}</button>`}
+function visHTML(b,groups,order,nBas){const bas=Object.entries(b.basics).filter(([,q])=>q);
+ const cat=(h,cards)=>`<section class="vcat"><h3>${h}</h3><div class="vstack">${cards}</div></section>`;
+ return`<div class="vcols">${cat('Commander',vcard(b.ck,b.cm))}${order.filter(g=>groups[g]||(g=='Lands'&&nBas)).map(g=>cat(`${g} (${(groups[g]||[]).length+(g=='Lands'?nBas:0)})`,
+  (groups[g]||[]).slice().sort((x,y)=>(!!y.arch-!!x.arch)||(x.m.cmc||0)-(y.m.cmc||0)).map(c=>vcard(c.k,c.m)).join('')
+  +(g=='Lands'?bas.map(([n,q])=>vcard(norm(n),S.meta[norm(n)]||{n,t:'Basic Land',ci:''},`<span class="vq">×${q}</span>`)).join(''):''))).join('')}</div>`}
+// Role gauges: how many cards do each job, against the range the deck aims for.
+function gaugesHTML(b,cnt,gcs,nBas){const G=[];const add=(lab,v,lo,hi,note)=>G.push({lab,v,lo,hi,note});
+ for(const [,r,lo,hi] of JOBS(b.br))add({R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'}[r],cnt(r),lo,hi);
+ if(b.sup){const t=b.sup.tgt;G.push({lab:'On plan',v:b.sup.onp,lo:t,hi:Math.max(t,b.sup.onp,Math.round(t*1.25)),note:`aim ${t} or more`});add('Filler',b.sup.fill,0,0,'aim 0')}
+ add('Lands',b.nb.length+nBas,null,null,'');const gl=BRULE[b.br]?.gc;add('Game Changers',gcs,0,gl>=99?null:gl,gl>=99?'no limit':`limit ${gl}`);
+ return`<div class="gauges">${G.map(g=>{const has=g.lo!=null&&g.hi!=null,max=Math.max(4,(has?g.hi:0)*1.35,g.v*1.1,g.lo||0),st=!has?'':g.v<g.lo?'low':g.v>g.hi?'high':'ok';
+  const pc=x=>Math.min(100,x/max*100).toFixed(1)+'%',note=g.note??(has?(g.lo==g.hi?`aim ${g.lo}`:`aim ${g.lo}–${g.hi}`):'');
+  const say=st=='low'?'below the aim':st=='high'?'above the aim':st=='ok'?'on target':'';
+  return`<div class="gauge ${st}" role="img" aria-label="${esc(`${g.lab}: ${g.v}${note?', '+note:''}${say?', '+say:''}`)}"><div class="gl"><span>${esc(g.lab)}</span><b>${g.v}</b></div>
+  <div class="gt"><i class="gf" style="width:${pc(g.v)}"></i>${has?`<i class="gb" style="left:${pc(g.lo)};width:calc(${pc(g.hi)} - ${pc(g.lo)})"></i>`:''}</div><small>${esc(note)}${say&&st!='ok'?' · '+say:''}</small></div>`}).join('')}</div>`}
+// Card preview on hover (mouse only): the card's image beside the pointer, for any card name or tile.
+const TIP=document.createElement('img');TIP.id='cardTip';TIP.alt='';TIP.setAttribute('aria-hidden','true');document.body.append(TIP);let tipK='';
+const tipOff=()=>{if(tipK){TIP.classList.remove('on');tipK=''}};
+function tipAt(e){const w=TIP.offsetWidth||250,h=w*680/488,x=e.clientX+22+w>innerWidth?e.clientX-22-w:e.clientX+22,y=Math.max(8,Math.min(innerHeight-h-8,e.clientY-h/2));TIP.style.transform=`translate(${Math.max(8,x)}px,${y}px)`}
+TIP.addEventListener('error',tipOff);
+document.addEventListener('mouseover',e=>{if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;const el=e.target.closest?.('.ck[data-k]');if(!el){tipOff();return}
+ const src=cardImgSrc(S.meta[el.dataset.k]);if(!src){tipOff();return}if(el.dataset.k!==tipK){tipK=el.dataset.k;TIP.src=src}TIP.classList.add('on');tipAt(e)});
+document.addEventListener('mousemove',e=>{if(tipK)tipAt(e)},{passive:true});addEventListener('scroll',tipOff,{passive:true});document.addEventListener('click',tipOff,true);
 function coverHTML(b,total,avg){const a=artFor(b),sc=b.secret&&S.meta[b.secret];
  return`<header class="cover deckhead${a?'':' noart'}"><div class="cimg">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
  <div class="cin"><div class="ctxt">${cpips(b.cm.ci||'')}<h2>${esc(b.cm.n)}</h2>${sc?`<p class="csub">with ${esc(sc.n)} as secret commander</p>`:''}
@@ -1410,7 +1513,7 @@ function setBTab(k,focus){if(!BTABS.some(t=>t[0]==k))return;BTAB=k;$('t-build').
  const bar=document.querySelector('#out .dtabs');if(bar){const r=bar.getBoundingClientRect();if(r.top<0||r.top>innerHeight-80)bar.scrollIntoView({behavior:smooth(),block:'start'})}}
 // Precons that bring cards for this deck: ones inside the commander's colours, ranked by the cards EDHREC's players run
 // with this commander that you don't own. A precon this commander leads comes first.
-let pcUseTry=0;
+let pcUseTry=0,pcArtTry=0;
 function pcUseHTML(b,X){const h='<h3>Precons with cards for this deck</h3>';
  if(!PC||!PCS){if(!pcUseTry){pcUseTry=1;Promise.all([loadPrecons(),loadPcStats()]).then(()=>{pcUseTry=PC&&PCS?0:2;const el=$('bPcUse');if(el&&built)el.innerHTML=pcUseHTML(built,whyCtx(built))})}
   return h+`<p class="stat">${pcUseTry==2?'The precon lists didn’t load. They come with the app, so try again when you’re online.':'Loading the precons…'}</p>`}
@@ -1421,11 +1524,13 @@ function pcUseHTML(b,X){const h='<h3>Precons with cards for this deck</h3>';
   .filter((r,j,a)=>a.findIndex(x=>x.d.n==r.d.n&&x.s.c==r.s.c)==j);
  if(!rows.length)return h+`<p>No official precon fits inside ${esc(nm)}’s colours.</p>`;
  const show=(E?rows.filter(r=>r.led||r.gain.length):rows.filter(r=>r.led)).sort((p,q)=>q.score-p.score||q.d.y-p.d.y).slice(0,6);
- const row=r=>`<div class="pcu"><div><b>${esc(r.d.n)}</b> ${cpips(r.s.ci)} <small>${esc(r.s.c)} · ${esc(r.d.set||'')} ${r.d.y}</small>${r.led?' <span class="tag">same commander</span>':''}
+ const pcm=r=>norm(PC.names[r.d.cmd[0]]),row=r=>`<div class="pcu"><div class="pcart${S.art?.[pcm(r)]?'':' noart'}">${S.art?.[pcm(r)]?`<img src="${esc(S.art[pcm(r)].u)}" alt="" loading="lazy" decoding="async">`:''}</div><div><b>${esc(r.d.n)}</b> ${cpips(r.s.ci)} <small>${esc(r.s.c)} · ${esc(r.d.set||'')} ${r.d.y}</small>${r.led?' <span class="tag">same commander</span>':''}
   <p class="sub">${E?(r.gain.length?`${r.gain.length} card${r.gain.length==1?'':'s'} from EDHREC’s list for this commander that you don’t own: ${esc(nameList(r.gain.map(g=>g.n),5))}.`:'You already own every card in it from EDHREC’s list for this commander.')+(r.gain.length&&r.have?` You own ${r.have} more of its cards on that list.`:''):'Same commander, so most of its cards suit this deck.'}</p></div>
   <button class="ghost" data-pcchk="${r.i}">Check against my collection</button></div>`;
  const intro=E?`<p class="hint">Precons inside ${esc(nm)}’s colours (${rows.length} of them), ranked by the cards EDHREC’s players run with ${esc(nm)} that you don’t own. Checking one shows which of its cards you can pull now and what the rest would cost.</p>`
   :`<p class="hint">EDHREC’s list for ${esc(nm)} isn’t loaded, so the ${rows.length} precons inside its colours can’t be ranked by the cards its players run yet.</p>${LIVE?'<div class="row"><button class="ghost" id="bEdhGet">Load EDHREC data</button></div>':''}`;
+ const needArt=show.map(r=>PC.names[r.d.cmd[0]]).filter(n=>!S.art?.[norm(n)]&&!artMiss.has(norm(n)));
+ if(needArt.length&&LIVE&&!pcArtTry){pcArtTry=1;setTimeout(()=>fetchArt(needArt).then(()=>{pcArtTry=0;const el=$('bPcUse');if(el&&built)el.innerHTML=pcUseHTML(built,whyCtx(built))}),0)}
  return h+intro+(show.length?show.map(row).join(''):E?`<p>None of the ${rows.length} precons in these colours brings cards ${esc(nm)} players run that you don’t own.</p>`:'')}
 // When the collection doesn't really support the commander, say so: how far short it is, the filler that keeps it playable
 // (and the bracket it will really play at), and a buy list of EDHREC's best cards for it, each replacing filler first.
@@ -1443,7 +1548,7 @@ function buyList(b,X){if(!X.E)return null;const inDeck=new Set([...b.cards,...b.
 function buyHTML(b,X){const L=buyList(b,X);if(!L)return`<p class="hint" style="margin-top:8px">EDHREC's list for this commander isn't loaded, so there's no buy list yet. Build again when you're online, or open the build sheet.</p>`;
  if(!L.length)return'';const w=whereMap(),priced=L.filter(u=>u.price>0),tot=priced.reduce((a,u)=>a+u.price,0);
  return`<h3 style="margin-top:12px">Buy list: best upgrades for ${esc(X.nm)}</h3><p class="hint">EDHREC's most-played cards for this commander that you don't have free, each with the card it replaces${priced.length?` · about <span class="price">£${tot.toFixed(2)}</span> for the ${priced.length} with prices`:''}.</p>
- <div>${L.map(u=>`<div class="up"><div>${ck(u.k,u.n)}<div class="sub">${perc(u.c.inc)} of decks${u.c.syn>0?` · synergy +${Math.round(u.c.syn*100)}%`:''}${u.out?` · replaces ${esc(u.out.m.n)}`:''}${w[u.k]?` · your copy is in ${esc(w[u.k].join(', '))}`:''}</div></div><div class="r">${u.price?`<span class="price">£${u.price.toFixed(2)}</span>`:''}<button class="ghost" data-bw="${esc(u.k)}" data-bn="${esc(u.n)}">+ Wishlist</button></div></div>`).join('')}</div>
+ <div>${L.map(u=>`<div class="up upt">${(s=>s?`<img class="thumb" src="${esc(s)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`:'<span class="thumb"></span>')(thumbSrc(S.meta[u.k]))}<div class="upm">${ck(u.k,u.n)}<div class="sub">${perc(u.c.inc)} of decks${u.c.syn>0?` · synergy +${Math.round(u.c.syn*100)}%`:''}${u.out?` · replaces ${esc(u.out.m.n)}`:''}${w[u.k]?` · your copy is in ${esc(w[u.k].join(', '))}`:''}</div></div><div class="r">${u.price?`<span class="price">£${u.price.toFixed(2)}</span>`:''}<button class="ghost" data-bw="${esc(u.k)}" data-bn="${esc(u.n)}">+ Wishlist</button></div></div>`).join('')}</div>
  <div class="row"><button class="ghost" id="bBuyWish">Wishlist all ${L.length}</button><button class="ghost" data-sheet="${esc(b.ck)}">Open build sheet</button></div>`}
 // Prices for buy-list cards that haven't been looked up yet, then the list again.
 // Two passes, because cards that turn out to be off-colour or banned drop out and new ones move up into the list.
@@ -2079,7 +2184,17 @@ const netErr=e=>/fetch|Load failed|NetworkError/i.test(e?.message||'');
 const smooth=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 const whereMap=()=>{const w={};for(const d of S.decks)for(const k in d.cards)(w[k]=w[k]||[]).push(d.name);return w};
 const perc=x=>Math.round(x*100)+'%';
-const cpips=ci=>`<span class="cpip" title="${esc(ci||'Colourless')}">${[...(ci||'C')].map(x=>`<i style="background:${(COLS[x]||COLS.C)[1]}"></i>`).join('')}</span>`;
+const MNAME={W:'white',U:'blue',B:'black',R:'red',G:'green',C:'colourless'};
+const cpips=ci=>{const L=[...(ci||'C')];return`<span class="cpip" role="img" title="${esc(L.map(x=>(COLS[x]||COLS.C)[0]).join(', '))}" aria-label="${esc(L.map(x=>MNAME[x]||x).join(', '))}">${L.map(x=>`<i class="ms ms-${MNAME[x]?x:'N'}" aria-hidden="true">${esc(x)}</i>`).join('')}</span>`};
+// Mana symbols drawn by the app: a coloured disc with the symbol's letter or number; hybrids split diagonally.
+function msym(t){t=String(t).toUpperCase();if(MNAME[t])return`<i class="ms ms-${t}" aria-hidden="true">${t}</i>`;
+ const h=t.match(/^([WUBRGC2])\/([WUBRGCP])$/);if(h){if(h[2]=='P')return`<i class="ms ms-${h[1]}" aria-hidden="true">φ</i>`;return`<i class="ms ms-h" style="--a:var(--ms-${h[1]=='2'?'N':h[1]});--b:var(--ms-${h[2]})" aria-hidden="true">${h[1]=='2'?'2':''}</i>`}
+ return`<i class="ms ms-N" aria-hidden="true">${esc(t)}</i>`}
+function mcost(mc){const faces=String(mc||'').split(' // ').map(f=>(f.match(/\{[^}]+\}/g)||[]).map(x=>x.slice(1,-1))).filter(f=>f.length);if(!faces.length)return'';
+ const lab=faces.map(ts=>ts.map(t=>MNAME[t.toUpperCase()]||t.toLowerCase()).join(' ')).join(', or ');
+ return`<span class="mcost" role="img" aria-label="${esc('Mana cost: '+lab)}">${faces.map(ts=>ts.map(msym).join('')).join('<span class="msep" aria-hidden="true">/</span>')}</span>`}
+// A card's picture: Scryfall's image when the card data has one (or Scryfall can be asked for it), else nothing.
+const cardImgSrc=m=>/^https:\/\//.test(m?.img||'')?m.img:LIVE&&m?.id?`https://api.scryfall.com/cards/${encodeURIComponent(m.id)}?format=image&version=normal`:'';
 const roleFrac=s=>(Math.min(1,s.R/10)+Math.min(1,s.D/10)+Math.min(1,s.X/8)+Math.min(1,s.W/2))/4;
 const mbar=(l,fr,txt)=>`<div class="mini ${fr<.6?'low':''}" data-l="${l}"><span>${l}</span><div class="bar"><i style="width:${Math.max(0,Math.min(1,fr))*100}%"></i></div><span class="r">${txt}</span></div>`;
 const copyText=async(t,ok)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(x){toast('Copy blocked by this view')}};
@@ -2654,7 +2769,7 @@ function upRender(){saltLater(()=>{if(UP.R)upRender()});if(BRTO.upb!==UP.R.b){BR
  const on=sw.filter(o=>o.on).length;
  $('uOut').innerHTML=`<div class="deckhead"><div><h2>${esc(b.cm.n)}${b.partner?' + '+esc(S.meta[b.secret].n):''}</h2><div class="stat">Bracket ${b.br} · avg mana value ${avg}</div></div><div class="big">${total}<span class="stat"> / 100</span></div></div>
  ${b.warns.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
- <div class="play"><h3>How it plays now</h3><p>${esc(playNote(b,X,chk))}</p></div>
+ ${playHTML(b,X,chk,'How it plays now')}
  <details class="check"${nBad||nWarn?' open':''}><summary>Deck check: ${nBad?`${nBad} problem${nBad==1?'':'s'}`:''}${nBad&&nWarn?', ':''}${nWarn?`${nWarn} thing${nWarn==1?'':'s'} to look at`:''}${!nBad&&!nWarn?'all good':''}</summary>
   <ul>${chk.map(x=>`<li class="ck-${x.l}"><span aria-hidden="true">${x.l=='ok'?'✓':x.l=='warn'?'!':'✗'}</span> ${esc(x.t)}</li>`).join('')}</ul><p class="stat">${comboNote()}</p></details>
  <details class="check brk" data-brbox="up"${labOpen('brup',brEst(brFacts(b))>b.br)}>${brHTML(b,'up')}</details>
@@ -3055,6 +3170,7 @@ $('intent').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault()
 $('intent').addEventListener('change',()=>{if(built&&built.ck==$('cmd').value)build()});$('refine').addEventListener('click',refine);
 $('out').addEventListener('click',async e=>{
  const bt=e.target.closest('[data-btab]');if(bt){setBTab(bt.dataset.btab,bt.getAttribute('role')!='tab');return}
+ const dv=e.target.closest('[data-dview]');if(dv){S.opt=S.opt||{};S.opt.dview=dv.dataset.dview;save();render();return}
  if(e.target.id=='bEdit'){BMODE='setup';render();$('t-build').scrollIntoView({behavior:smooth(),block:'start'});$('cq').focus({preventScroll:true});return}
  if(e.target.id=='bOpen'&&built){BMODE='deck';render();$('out').scrollIntoView({behavior:smooth(),block:'start'});return}
  if(e.target.id=='bRefine'){refine();return}
