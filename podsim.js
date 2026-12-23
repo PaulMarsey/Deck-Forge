@@ -1,4 +1,5 @@
-/* Deckforge pod test: plays a Commander deck in simulated 4-player games against generic Bracket 2–4 decks.
+/* Deckforge pod test: plays a Commander deck in simulated 4-player games against generic Bracket 2–4 decks, or against
+   real decks (your own or precons), and works out its real curve: the turn each card can actually be cast.
    Cards are read from their Scryfall text (the same card data Deckforge stores), so most common abilities are
    modelled: mana and land restrictions, tapped lands, ramp, draw, tokens, +1/+1 counters, removal, board wipes,
    anthems, keywords and simple triggers. Opponents are stat-line decks tuned to Wizards' turn guidance for each
@@ -866,6 +867,14 @@ function deckTurn(G, pl) {
     for (const o of castOptions(G, pl)) { const sp = o.sp; if (sp.x) continue; const g = sp.g + (o.cmd ? 2 * o.cmd.tax : 0); if (sp.pips.length + g <= m && !solve(sp.pips, g, pl.units, ctxOf(sp, false, pl), e)) stuck++; }
     pl.st.stuck[G.round] = stuck ? 1 : 0;
     for (const c of pl.cmd) if (c.tax == 0 && m >= c.sp.cmc && G.round <= c.sp.cmc + 1 && pl.st.onCurve[G.round] == null) pl.st.onCurve[G.round] = solve(c.sp.pips, c.sp.g, pl.units, ctxOf(c.sp, false, pl), e) ? 1 : 0;
+    // Real curve: could each of the deck's spells be cast now, with this turn's lands and ramp? A card that has the mana
+    // but not the colours on the turn of its mana value is noted as held back by colours.
+    if (G.curve && pl.tag === 0) for (const sp of pl.curveSp) {
+      if (G.cv.has(sp)) continue;
+      const need = sp.pips.length + sp.g;
+      if (need <= m && solve(sp.pips, sp.g, pl.units, ctxOf(sp, false, pl), e)) G.cv.set(sp, G.round);
+      else if (G.round === Math.max(1, sp.cmc) && need <= m) G.cs.add(sp);
+    }
   }
   for (const q of pl.bf.slice()) if (q.sp && q.sp.trig.main) doEff(G, pl, q.sp.trig.main, q);
   castLoop(G, pl);
@@ -890,8 +899,10 @@ function deckOffTurn(G, pl) {
 }
 
 /* ---------- generic opponents ---------- */
-// Tuned so pods of each bracket last about as long as Wizards' guidance (October 2025): Bracket 2 games go at least
-// eight turns, Bracket 3 at least six, Bracket 4 at least four before anyone wins or loses.
+// Tuned so pods of each bracket last about as long as Wizards' turn guidance of October 2025: Bracket 2 games go at
+// least eight turns, Bracket 3 at least six, Bracket 4 at least four before anyone wins or loses. The December 14, 2026
+// update renamed the brackets (2 Battlecruiser, 3 Clash, 4 High-Power) but these profiles still play to those lengths.
+// Real decks can sit in the seats instead (run() with req.opps), each played by the same rules as the deck tested.
 const PROFILE = {
   2: { lands: 37, tapP: .22, rocks: [[1, 2]].concat(Array(5).fill([2, 1]), Array(3).fill([3, 1])), curve: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 7], pOf: (c, r) => Math.max(1, c - 1 + r.int(0, 1)), ev: .25, etbDraw: .2, engines: [4, 4], engTok: 1, anthems: [4], rem: [2, 3, 3, 4], nRem: 7, wipes: [4, 5], nWipe: 2, draws: 8, drawC: [3], counters: 0, cmdr: { cmc: 4, p: 4, t: 4, ev: false }, remThresh: 7 },
   3: { lands: 36, tapP: .12, rocks: [[1, 2]].concat(Array(7).fill([2, 1]), Array(2).fill([3, 1])), curve: [1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 6, 6], pOf: c => c + 1, ev: .4, etbDraw: .35, engines: [3, 3, 3], engTok: 2, anthems: [3, 3], rem: [1, 2, 2, 3], nRem: 9, wipes: [4], nWipe: 3, draws: 8, drawC: [2, 3], counters: 2, cmdr: { cmc: 3, p: 3, t: 3, ev: true, draw: 1 }, remThresh: 6 },
@@ -971,14 +982,14 @@ function genTurn(G, pl) {
 function playGame(seed, seats, opts) {
   opts = opts || {};
   const rng = rngOf(seed);
-  const G = { rng, gt: 0, round: 0, elim: {}, goldfish: !!opts.goldfish, players: [] };
+  const G = { rng, gt: 0, round: 0, elim: {}, goldfish: !!opts.goldfish, players: [], curve: !!opts.curve, cv: new Map(), cs: new Set() };
   G.others = pl => G.players.filter(o => o !== pl && o.alive);
   // seat order is shuffled for pods; the deck under test always sits somewhere random
   const order = opts.goldfish ? seats.map((s, i) => i) : rng.shuffle(seats.map((s, i) => i));
   order.forEach((si, seat) => {
     const s = seats[si], pl = newPlayer(seat, s.kind, s.br);
     pl.tag = si;
-    if (s.kind == 'deck') { pl.colOrder = s.deck.colOrder; pl.tribes = s.deck.tribes; setupDeck(G, pl, s.deck); }
+    if (s.kind == 'deck') { pl.colOrder = s.deck.colOrder; pl.tribes = s.deck.tribes; pl.curveSp = s.deck.curveSp || []; setupDeck(G, pl, s.deck); }
     else if (s.kind == 'gen') setupGeneric(G, pl, s.br);
     G.players.push(pl);
   });
@@ -1009,7 +1020,10 @@ function prepDeck(d) {
   const pc = {}; for (const c of [...cards.map(x => x.sp), ...cmds]) for (const p of c.pips || []) for (const ch of p) if (ANY.includes(ch)) pc[ch] = (pc[ch] || 0) + (c.q || 1);
   const colOrder = Object.keys(pc).sort((a, b) => pc[b] - pc[a]).join('') + 'WUBRG';
   const tribes = new Set(cmds.flatMap(c => c.subtypes || []).filter(s => !/^(human|legendary)$/i.test(s)));
-  return { name: d.name, cards, cmds, colOrder, tribes };
+  // every distinct spell and the commanders, for the real curve
+  const seen = new Set(), curveSp = [];
+  for (const sp of [...cmds, ...cards.map(x => x.sp)]) if (!sp.land && !seen.has(sp.k)) { seen.add(sp.k); curveSp.push(sp); }
+  return { name: d.name, cards, cmds, colOrder, tribes, curveSp, cmdK: new Set(cmds.map(c => c.k)) };
 }
 function manaCheck(deck) {
   const col = { W: 0, U: 0, B: 0, R: 0, G: 0 }, none = [], filter = [], restricted = [];
@@ -1039,8 +1053,13 @@ const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
 function run(req, progress) {
   const decks = req.decks.map(prepDeck);
-  const brs = req.brackets && req.brackets.length ? req.brackets : [3];
-  const games = req.games || 600, goldN = req.gold == null ? 300 : req.gold;
+  // Opponents: generic decks of each bracket asked for, and "opp" for real decks. With exactly three real decks they
+  // fill the three other seats every game; with more, each game draws three of them at random.
+  const opps = (req.opps || []).map(prepDeck);
+  const brs = req.brackets ? req.brackets.slice() : [3];
+  if (opps.length) brs.push('opp');
+  if (!brs.length && !req.curve && req.gold === 0) brs.push(3);
+  const games = req.games == null ? 600 : req.games, goldN = req.gold == null ? 300 : req.gold;
   const total = decks.length * (brs.length * games + goldN);
   let done = 0, last = 0;
   const tick = () => { done++; if (progress && (done - last >= 25 || done == total)) { last = done; progress(done, total); } };
@@ -1049,12 +1068,25 @@ function run(req, progress) {
   for (const [di, deck] of decks.entries()) {
     const r = { name: deck.name, mana: manaCheck(deck), pods: {}, gold: null };
     for (const br of brs) {
-      const wins = [], firstOut = [], out = [], ends = [], cmdrD = [], cmdrR = [];
+      const wins = [], firstOut = [], out = [], ends = [], cmdrD = [], cmdrR = [], stand = {};
+      let draws = 0;
       for (let i = 0; i < games; i++) {
-        const seed = (req.seed || 1) * 1000003 + br * 7919 + i;
-        const G = playGame(seed, [{ kind: 'deck', deck }, { kind: 'gen', br }, { kind: 'gen', br }, { kind: 'gen', br }]);
-        const me = G.players.find(p => p.kind == 'deck'), alive = G.players.filter(p => p.alive);
+        const seed = (req.seed || 1) * 1000003 + (br == 'opp' ? 99 : br) * 7919 + i;
+        let seats, pickd = [];
+        if (br == 'opp') {
+          const pr = rngOf(seed ^ 0x5bd1e995), pool = opps.slice();
+          if (pool.length > 3) pr.shuffle(pool);
+          pickd = pool.length >= 3 ? pool.slice(0, 3) : [0, 1, 2].map(j => pool[j % pool.length]);
+          seats = [{ kind: 'deck', deck }, ...pickd.map(d => ({ kind: 'deck', deck: d }))];
+        } else seats = [{ kind: 'deck', deck }, { kind: 'gen', br }, { kind: 'gen', br }, { kind: 'gen', br }];
+        const G = playGame(seed, seats);
+        const me = G.players.find(p => p.tag === 0), alive = G.players.filter(p => p.alive);
         const win = alive.length == 1 && alive[0] === me ? 1 : 0;
+        if (alive.length != 1) draws++;
+        for (const p of G.players) if (p.tag > 0 && pickd.length) {
+          const nm = pickd[p.tag - 1].name, o = stand[nm] = stand[nm] || { games: 0, wins: 0 };
+          o.games++; if (alive.length == 1 && alive[0] === p) o.wins++;
+        }
         wins.push(win); ends.push(G.round);
         const fe = Math.min(...Object.values(G.elim));
         out.push(G.elim[me.seat] || null); firstOut.push(G.elim[me.seat] != null && G.elim[me.seat] == fe ? 1 : 0);
@@ -1062,12 +1094,13 @@ function run(req, progress) {
         tick();
       }
       (outcomes[br] = outcomes[br] || []).push(wins);
-      r.pods[br] = { win: mean(wins), firstOut: mean(firstOut), knockedOut: median(out), end: median(ends), cmdrDeaths: mean(cmdrD), cmdrRound: median(cmdrR) };
+      r.pods[br] = { win: mean(wins), n: games, wins: wins.reduce((a, x) => a + x, 0), draws, firstOut: mean(firstOut), knockedOut: median(out), end: median(ends), cmdrDeaths: mean(cmdrD), cmdrRound: median(cmdrR), stand };
     }
     if (goldN) {
-      const fk = [], all = [], cr = [], mana4 = [], stuck3 = [], onCurve = [];
+      const fk = [], all = [], cr = [], mana4 = [], stuck3 = [], onCurve = [], cvR = new Map(deck.curveSp.map(sp => [sp, []])), cvC = new Map();
       for (let i = 0; i < goldN; i++) {
-        const G = playGame((req.seed || 1) * 7777 + i, [{ kind: 'deck', deck }, { kind: 'dummy' }, { kind: 'dummy' }, { kind: 'dummy' }], { goldfish: true, maxRounds: 20 });
+        const G = playGame((req.seed || 1) * 7777 + i, [{ kind: 'deck', deck }, { kind: 'dummy' }, { kind: 'dummy' }, { kind: 'dummy' }], { goldfish: true, maxRounds: 20, curve: !!req.curve });
+        if (req.curve) for (const sp of deck.curveSp) { cvR.get(sp).push(G.cv.has(sp) ? G.cv.get(sp) : 11); if (G.cs.has(sp)) cvC.set(sp, (cvC.get(sp) || 0) + 1); }
         const me = G.players[0], el = Object.values(G.elim);
         fk.push(el.length ? Math.min(...el) : null); all.push(el.length == 3 ? Math.max(...el) : null);
         cr.push(me.st.cmdrRound); if (me.st.mana[4] != null) mana4.push(me.st.mana[4]);
@@ -1076,6 +1109,12 @@ function run(req, progress) {
         tick();
       }
       r.gold = { firstKill: median(fk), allDead: median(all), noKill: all.filter(x => x == null).length / goldN, cmdrRound: median(cr), mana4: mean(mana4), stuck3: mean(stuck3), onCurve: mean(onCurve) };
+      // per card: its mana value, the turn it's castable by in half of games (11 = not by turn 10), how often by the turn
+      // of its mana value, and how often colours held it back on that turn
+      if (req.curve) r.curve = deck.curveSp.map(sp => {
+        const a = cvR.get(sp).slice().sort((x, y) => x - y), mv = Math.max(1, sp.cmc || 0);
+        return { n: sp.n, mv: sp.cmc || 0, med: a[Math.floor(a.length / 2)], p: a.filter(x => x <= mv).length / a.length, col: (cvC.get(sp) || 0) / a.length, cmd: deck.cmdK.has(sp.k) ? 1 : 0, pips: sp.pips.map(p => p).join('') };
+      });
     }
     res.decks.push(r);
   }
@@ -1103,7 +1142,7 @@ else if (typeof self !== 'undefined' && typeof window === 'undefined') {
   self.onmessage = e => {
     const m = e.data || {};
     if (m.cmd != 'run') return;
-    try { const r = run(m, (d, t) => self.postMessage({ type: 'progress', done: d, total: t })); self.postMessage({ type: 'done', result: r, id: m.id }); }
+    try { const r = run(m, (d, t) => self.postMessage({ type: 'progress', done: d, total: t, id: m.id })); self.postMessage({ type: 'done', result: r, id: m.id }); }
     catch (err) { self.postMessage({ type: 'error', message: String(err && err.stack || err), id: m.id }); }
   };
 } else if (typeof window !== 'undefined') window.PodSim = PodSim;
