@@ -330,7 +330,7 @@ summary{cursor:pointer}
    The full lab scene shows on Upload; the other tabs get a slim title bar so the cards get the room. */
 .wrap{display:block}
 .tab{display:none;grid-template-columns:minmax(0,1fr);gap:0 20px;align-items:start}
-body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-tab=collection],body[data-tab=finder] .tab[data-tab=finder],body[data-tab=build] .tab[data-tab=build],body[data-tab=upgrade] .tab[data-tab=upgrade]{display:grid}
+body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-tab=collection],body[data-tab=finder] .tab[data-tab=finder],body[data-tab=build] .tab[data-tab=build],body[data-tab=decks] .tab[data-tab=decks]{display:grid}
 .tab.two .side{display:contents}
 .tab[data-tab=upload] .panel:has(#metaBar){order:3}
 .tab[data-tab=build] #out{order:2}.tab[data-tab=build] #edhPanel{order:3}.tab[data-tab=build] .panel:has(#ilist){order:4}
@@ -343,6 +343,22 @@ body[data-tab=upload] .tab[data-tab=upload],body[data-tab=collection] .tab[data-
 .own{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;line-height:20px;white-space:nowrap;vertical-align:1px;border:1px solid}
 .own.yes{color:#bfe8c4;border-color:#5f9a68;background:#5f9a681f}.own.deck{color:#ffdca6;border-color:#a77d42;background:#a77d421f}.own.no{color:#d9cabb;border-color:#6b5a4a;background:#0000}
 .optc h4{margin:14px 0 4px;font-size:15px;color:var(--brass)}.optc .swaps{margin-top:4px}
+/* Deck library */
+.libhead{margin-bottom:16px}.libctl{align-items:center}.libctl label{margin:0}.libctl select{width:auto;margin:0}.libhow summary{cursor:pointer;color:var(--brass)}.libhow p{font-size:14px}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.libt{display:flex;flex-direction:column;border:1px solid #5e5248;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#2a2320,#1c1714);box-shadow:0 1px 0 #ffffff14 inset,0 6px 16px #0007}
+button.libart,button.libart:hover:not(:disabled){position:relative;display:block;width:100%;aspect-ratio:16/9;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;filter:none;transform:none;box-shadow:inset 0 -3px 0 #ff8a2a99;
+ background:radial-gradient(ellipse at 60% 40%,#7a2a0c,#2c1208 50%,#0a0605 85%)}
+.libart img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block}
+.libbr{position:absolute;left:10px;top:10px;padding:2px 10px;border-radius:6px;background:#110c0ad9;border:1px solid #5e5248;font:700 15px 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffdca6}
+.libb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}.libb h3{margin:0;font-size:18px}.libb h3 .linkb{font:inherit;color:#ffe6c2;text-align:start}.libb .sub{margin:0}
+.libb .row{margin-top:auto}.libb select{margin:0}
+.libsc{display:flex;align-items:flex-end;gap:12px;margin-top:4px}.libsc b{display:block;font:800 40px/1 'Big Shoulders Display','Arial Narrow',sans-serif;color:#ffe2b8}
+.libsc .pot b{color:var(--verd)}.libsc small{font-size:12.5px;color:var(--mute)}.libar{font-size:24px;color:var(--mute);padding-bottom:16px}
+.libbar{position:relative;height:9px;border-radius:5px;background:#0d0a08;box-shadow:inset 0 1px 3px #000;overflow:hidden}
+.libbar i{position:absolute;top:0;bottom:0}.libbar .now{left:0;background:linear-gradient(90deg,#a8340a,#ff8a2a 70%,#ffd68a);box-shadow:0 0 8px #ff7a1a66}.libbar .gain{background:repeating-linear-gradient(135deg,#7fc46a66 0 4px,#7fc46a33 4px 8px);border-left:1px solid #0008}
+.libparts{list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 0;padding:0;font-size:12.5px;color:var(--mute)}
+.libwait{animation:libp 1.4s ease-in-out infinite}@keyframes libp{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.libwait{animation:none}}
 .obr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 12px;padding:10px 12px;border:1px solid #5e5248;border-radius:12px;background:#1a1512}
 .obr label{margin:0;font-weight:600;color:var(--brass)}.obr select{width:auto;margin:0}.obr p{flex:1 1 260px;margin:0;font-size:13px;color:var(--mute)}#t-build.deckmode .side.a{display:none}
 #t-build.deckmode:not([data-bt=up]) #edhPanel,#t-build.deckmode:not([data-edh="1"]) #edhPanel{display:none}
@@ -626,6 +642,7 @@ html.dfi-on{overflow:hidden}
 <nav class="nav" id="nav" aria-label="Deckforge sections">
  <a href="#/upload" data-t="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Upload</span></a>
  <a href="#/collection" data-t="collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9"/></svg><span>Collection</span></a>
+ <a href="#/decks" data-t="decks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9.5 4v15M13.5 5l4.2 14"/><path d="M3 20.5h18"/></svg><span>Decks</span></a>
  <a href="#/finder" data-t="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5"/></svg><span>Finder</span></a>
  <a href="#/build" data-t="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 13.5 11.5"/><path d="m11 5 3-3 8 8-3 3zM9.5 6.5l8 8"/></svg><span>Build</span></a>
  <a href="life.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
@@ -656,7 +673,7 @@ html.dfi-on{overflow:hidden}
    <label><input type="radio" name="deckUse" value="cmd">Don't use them, except deck commanders when they're worth it</label>
    <label><input type="radio" name="deckUse" value="all">Use every card, even ones in decks</label>
    <p class="hint" id="deckUseHint"></p></fieldset>
-  <ul class="decks" id="decks"></ul></div>
+  <ul class="decks" id="decks"></ul><p class="stat"><a href="#/decks">Open the deck library</a> to see each deck’s bracket and score.</p></div>
  </div>
 </section>
 <section class="tab" data-tab="collection" id="t-collection" aria-label="Collection">
@@ -686,6 +703,14 @@ html.dfi-on{overflow:hidden}
  <div class="panel"><h2>Wishlist</h2>
   <p class="hint">Cards you need to buy. Prices are Scryfall's Cardmarket trend, shown in pounds. <span id="fxNote"></span></p>
   <div id="wish"></div></div>
+</section>
+<section class="tab" data-tab="decks" id="t-decks" aria-label="Deck library">
+ <div class="panel libhead"><h2>Your deck library</h2>
+  <p class="hint">Every deck in your ManaBox upload, read the way Deckforge reads a deck you upgrade: the bracket it plays at by Wizards’ rules, a deck score out of 100, and the score it could reach with swaps from your free cards. Open a deck to see the swaps.</p>
+  <div class="row libctl"><label for="libSort">Sort by</label><select id="libSort"><option value="gain">Most to gain</option><option value="score">Deck score</option><option value="br">Bracket</option><option value="name">Name</option></select><button class="ghost" id="libRe">Score again</button></div>
+  <div class="stat" id="libStat" aria-live="polite"></div>
+  <details class="libhow"><summary>How the score works</summary><p>Out of 100. <b>Jobs (40):</b> ramp, card draw, removal and board wipes against the aims for the deck’s bracket, 10 each. <b>Strength (40):</b> how many of the strongest cards it could play (from the deck and your free cards, by Deckforge’s scoring for its commander) it already runs. <b>Mana (10):</b> lands within two of 36. <b>Rules (10):</b> 5 off for each deck-check problem. The potential is the score after the swaps the Optimise tab suggests from your free cards, at the bracket the deck plays at.</p></details></div>
+ <div class="libgrid" id="libGrid"></div>
 </section>
 <section class="tab" data-tab="finder" id="t-finder" aria-label="Deck finder">
  <p class="panel needcol">Import your ManaBox CSV on the <a href="#/upload">Upload</a> tab first. Everything here is worked out from it.</p>
@@ -2813,8 +2838,7 @@ const optText=b=>{const on=(b.optSw||[]).filter(o=>o.on&&o.add),cut=new Set(on.f
  return['1 '+b.cm.n,...(b.secret&&S.meta[b.secret]?['1 '+S.meta[b.secret].n]:[]),...[...b.cards,...b.nb].filter(c=>!cut.has(c.k)&&c.k!=b.secret).map(c=>'1 '+c.m.n),...on.map(o=>'1 '+o.add.m.n),...Object.entries(bas).filter(([,q])=>q>0).map(([n,q])=>q+' '+n)].join('\n')};
 // Apply the ticked swaps to a new build: a new deck object, so the page redraws, staying on the Optimise tab.
 function applyOpt(){const b=built,on=(b?.optSw||[]).filter(o=>o.on&&o.add);if(!on.length){toast('Tick at least one swap with a card to bring in');return}
- const cut=new Set(on.filter(o=>!o.cut.basic).map(o=>o.cut.k)),bas={...b.basics};for(const o of on)if(o.cut.basic)bas[o.cut.basic]--;
- const adds=on.map(o=>o.add),cards=[...b.cards.filter(c=>!cut.has(c.k)),...adds.filter(a=>!a.land)],nb=[...b.nb.filter(c=>!cut.has(c.k)),...adds.filter(a=>a.land)];
+ const {cards,nb,basics:bas}=swApply(b,on);
  const spk=cards.filter(c=>c.k!=b.secret),fl=spk.filter(c=>c.earn===false&&!c.land);
  built={...b,cards,nb,basics:bas,optA:null,optSw:null,pod:null,rc:null,combos:findCombos([b.ck,...(b.secret?[b.secret]:[])],[...cards,...nb].map(c=>c.k)),
   sup:b.sup?{...b.sup,onp:spk.filter(c=>c.onp).length,fill:fl.length,fillers:fl.map(c=>c.m.n)}:b.sup,warns:[...b.warns.filter(w=>!/^Applied \d+ swap/.test(w))]};
@@ -3018,6 +3042,72 @@ const deckText=d=>{const cm=d.cmds||[],nm=k=>S.meta[k]?.n||S.col[k]?.n||capF(k);
 function fillUpPick(){const sel=$('uPick'),v=sel.value,L=S.decks.filter(d=>(d.cmds||[]).length&&Object.keys(d.cards||{}).length);
  sel.innerHTML='<option value="">A list I paste below</option>'+(L.length?`<optgroup label="My ManaBox decks">${L.map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</optgroup>`:'');if([...sel.options].some(o=>o.value==v))sel.value=v}
 $('uPick').addEventListener('change',e=>{const d=S.decks.find(x=>x.name==e.target.value);if(!d)return;$('uList').value=deckText(d);upSave();upRead()});
+/* ---------- Decks tab: the deck library ---------- */
+// Each ManaBox deck is read the way an upgraded deck is (the same scoring, bracket estimate and swaps), then given a
+// deck score out of 100 and the score after the swaps from your free cards. Results are kept per deck until the deck,
+// your collection, EDHREC data or the card reader changes.
+const basName=k=>k.replace(/(^|[\s-])\w/g,x=>x.toUpperCase());
+function swApply(b,sw){const on=sw.filter(o=>o.on&&o.add),cut=new Set(on.filter(o=>!o.cut.basic).map(o=>o.cut.k)),bas={...b.basics};for(const o of on)if(o.cut.basic)bas[o.cut.basic]--;
+ const adds=on.map(o=>o.add);return{...b,cards:[...b.cards.filter(c=>!cut.has(c.k)),...adds.filter(a=>!a.land)],nb:[...b.nb.filter(c=>!cut.has(c.k)),...adds.filter(a=>a.land)],basics:bas,cutCards:[...b.cards,...b.nb].filter(c=>cut.has(c.k)),addK:new Set(adds.map(a=>a.k))}}
+// Deck score: jobs (40), strength against the best playable cards from the deck and the free pool (40), mana (10), rules (10).
+// Only cards the deck can actually play (legal, in its colours) count towards strength.
+function deckScore(b,A){const sp=b.cards.filter(c=>c.k!=b.secret),cnt=r=>sp.filter(c=>(c.m.roles||'').includes(r)).length,ci=b.cm.ci||'',play=c=>c.m.legal!==false&&sub(c.m.ci||'',ci);
+ const jobs=JOBS(b.br).reduce((a,[,r,lo])=>a+10*Math.min(1,cnt(r)/Math.max(1,lo)),0);
+ const N=sp.length,pool=[...sp.filter(play).map(c=>c.s),...A.filter(c=>!c.land&&play(c)).map(c=>c.s)].sort((x,y)=>y-x),bar=N&&pool.length?pool[Math.min(N,pool.length)-1]:Infinity,top=sp.filter(c=>play(c)&&c.s>=bar).length;
+ const strength=N?40*Math.min(1,top/N):0,L=b.nb.length+Object.values(b.basics).reduce((a,x)=>a+x,0)+(b.extraLands||0),mana=Math.max(0,10-2*Math.max(0,Math.abs(L-36)-2));
+ const bad=deckCheck(b).filter(x=>x.l=='bad').length,rules=Math.max(0,10-5*bad);
+ return{total:Math.round(jobs+strength+mana+rules),jobs:Math.round(jobs),strength:Math.round(strength),mana:Math.round(mana),rules,bad,lands:L}}
+const deckSig=d=>[READV,S.imp?.at||0,Object.keys(S.col).length,(d.cmds||[]).join('+'),Object.entries(d.cards).sort().map(([k,q])=>q+k).join('|'),EDH[slugOf(S.meta[(d.cmds||[])[0]]?.n||'')]?1:0].join('#');
+function libAnalyse(d){const ck=(d.cmds||[])[0],cm=S.meta[ck];if(!cm?.ok)return{err:'cmd'};
+ const k2=(d.cmds||[])[1]&&S.meta[d.cmds[1]]?.ok?d.cmds[1]:'',c2=k2?S.meta[k2]:null,ci=ciKey((cm.ci||'')+(c2?.ci||'')),cmX=c2?{...cm,ci}:cm,E=EDH[slugOf(cm.n)]||null;
+ const deckK=Object.keys(d.cards).filter(k=>k!=ck&&k!=k2&&!BASICS.has(k)),unk=deckK.filter(k=>!S.meta[k]?.ok),X0={E,theme:'',ci,noRar:1,it:null,sk:k2};
+ const mk=br=>{const D=candidates(cmX,br,{...X0,pool:Object.fromEntries(deckK.map(k=>[k,1])),all:1}).list,cards=[],basics={};
+  for(const c of D)if(!c.land)for(let i=0;i<(d.cards[c.k]||1);i++)cards.push(c);for(const [k,q] of Object.entries(d.cards))if(BASICS.has(k))basics[basName(k)]=(basics[basName(k)]||0)+q;
+  return{cm:cmX,ck,br,cards,nb:D.filter(c=>c.land),basics,warns:[],cmdWarn:'',notes:'',secret:k2,partner:!!k2,it:null,plan:'',extra:unk.reduce((a,k)=>a+d.cards[k],0),pasted:1,theme:'',
+   combos:findCombos([ck,...(k2?[k2]:[])],D.map(c=>c.k))}};
+ let b=mk(3);const br=Math.max(2,Math.min(5,brEst(brFacts(b))));if(br!=3)b=mk(br);
+ const X=whyCtx(b),A=candidates(cmX,br,{...X0,skip:new Set([...deckK,ck])}).list,sw=upSwaps(b,A,X),now=deckScore(b,A);
+ const b2=swApply(b,sw),A2=[...A.filter(c=>!b2.addK.has(c.k)),...b2.cutCards],pot=deckScore(b2,A2);
+ const total=1+(k2?1:0)+Object.entries(d.cards).filter(([k])=>k!=ck&&k!=k2).reduce((a,[,q])=>a+q,0);
+ return{ck,k2,ci,br,score:now.total,pot:Math.max(now.total,pot.total),parts:now,nsw:sw.filter(o=>o.on&&o.add).length,total,unk:unk.length,E:!!E,at:Date.now()}}
+let LIBRUN=0;
+async function libScoreAll(force){const run=++LIBRUN,todo=S.decks.filter(d=>force||S.lib?.[d.name]?.sig!==deckSig(d));if(!todo.length){libStat();return}
+ S.lib=S.lib||{};
+ if(LIVE){const need=[...new Set(todo.map(d=>S.meta[(d.cmds||[])[0]]).filter(m=>m?.ok&&!EDH[slugOf(m.n)]).map(m=>m.n))];
+  for(let i=0;i<need.length;i++){if(run!==LIBRUN)return;$('libStat').textContent=`Checking EDHREC for ${need[i]} (${i+1} of ${need.length})…`;try{await edhFetch(need[i])}catch(e){}}}
+ for(let i=0;i<todo.length;i++){if(run!==LIBRUN)return;const d=todo[i];$('libStat').textContent=`Scoring ${d.name} (${i+1} of ${todo.length})…`;await new Promise(r=>setTimeout(r,0));
+  try{S.lib[d.name]={...libAnalyse(d),sig:deckSig(d)}}catch(e){S.lib[d.name]={err:'read',msg:String(e.message||e),sig:deckSig(d)}}libTile(d)}
+ for(const k of Object.keys(S.lib))if(!S.decks.some(d=>d.name==k))delete S.lib[k];
+ save();libDraw();libStat()}
+function libStat(){const L=S.decks.map(d=>S.lib?.[d.name]).filter(x=>x&&!x.err),wait=L.filter(x=>x.pot>x.score);
+ $('libStat').textContent=!S.decks.length?'':L.length?`${S.decks.length} deck${S.decks.length==1?'':'s'} · average score ${Math.round(L.reduce((a,x)=>a+x.score,0)/L.length)} · ${wait.length} could gain points from your free cards`:''}
+const libArtOf=k=>S.art?.[k]||(S.meta[k]?S.art?.[norm(S.meta[k].n)]:null);
+function libTileHTML(d,i){const r=S.lib?.[d.name],ok=r&&!r.err&&r.sig===deckSig(d),ck=(d.cmds||[])[0],cm=S.meta[ck],a=ck?libArtOf(ck):null,n=Object.values(d.cards).reduce((x,y)=>x+y,0);
+ const cs=Object.keys(d.cards).filter(k=>S.meta[k]?.ok&&S.meta[k].cmd&&S.meta[k].legal!==false).sort((x,y)=>S.meta[x].n.localeCompare(S.meta[y].n));
+ const head=`<button class="libart${a?'':' noart'}" data-lib="${i}" aria-label="Open ${esc(d.name)}"${cm?'':' disabled'}>${a?`<img src="${esc(a.u)}" alt="" loading="lazy" decoding="async">`:''}${ok?`<span class="libbr">Bracket ${r.br} · ${esc(BRN[r.br]||'')}</span>`:''}</button>`;
+ let body;
+ if(!cm)body=`<p class="sub">No commander set.</p>${cs.length?`<label class="sr" for="lc${i}">Commander of ${esc(d.name)}</label><select id="lc${i}" data-lc="${i}"><option value="">Pick its commander…</option>${cs.map(k=>`<option value="${esc(k)}">${esc(S.meta[k].n)}</option>`).join('')}</select>`:'<p class="hint">None of its cards can be a commander, or their card data isn’t looked up yet.</p>'}`;
+ else if(!ok)body=`<p class="sub">${cpips(cm.ci||'')} ${esc(cm.n)}</p><p class="stat libwait">${r?.err=='read'?'Couldn’t be read: '+esc(r.msg||''):'Scoring…'}</p>`;
+ else{const gain=r.pot-r.score;body=`<p class="sub">${cpips(r.ci||cm.ci||'')} ${esc(cm.n)}${r.k2&&S.meta[r.k2]?' + '+esc(S.meta[r.k2].n):''}</p>
+  <div class="libsc" role="img" aria-label="${esc(`Deck score ${r.score} out of 100${gain>0?`, ${r.pot} with ${r.nsw} swap${r.nsw==1?'':'s'} from your free cards`:''}`)}"><div><b>${r.score}</b><small>Deck score</small></div>${gain>0?`<div class="libar" aria-hidden="true">→</div><div class="pot"><b>${r.pot}</b><small>with ${r.nsw} swap${r.nsw==1?'':'s'}</small></div>`:'<div class="pot"><small>Already makes the most of your free cards</small></div>'}</div>
+  <div class="libbar" aria-hidden="true"><i class="now" style="width:${r.score}%"></i>${gain>0?`<i class="gain" style="left:${r.score}%;width:${gain}%"></i>`:''}</div>
+  <ul class="libparts"><li>Jobs ${r.parts.jobs}/40</li><li>Strength ${r.parts.strength}/40</li><li>Mana ${r.parts.mana}/10</li><li>Rules ${r.parts.rules}/10</li></ul>
+  ${r.total!=100||r.unk?`<p class="stat">${[r.total!=100?`${r.total} of 100 cards`:'',r.unk?`${r.unk} card${r.unk==1?'':'s'} not looked up`:''].filter(Boolean).join(' · ')}</p>`:''}`}
+ return`<article class="libt" data-libi="${i}">${head}<div class="libb"><h3>${cm?`<button class="linkb" data-lib="${i}">${esc(d.name)}</button>`:esc(d.name)}</h3>${body}${cm?`<div class="row"><button data-lib="${i}">${ok&&r.pot>r.score?'See the swaps':'Open deck'}</button></div>`:''}</div></article>`}
+function libTile(d){const i=S.decks.indexOf(d),el=document.querySelector(`#libGrid [data-libi="${i}"]`);if(el)el.outerHTML=libTileHTML(d,i)}
+function libDraw(){const g=$('libGrid');if(!g)return;if(!S.decks.length){g.innerHTML=`<div class="panel empty">No decks yet. Import a ManaBox export that includes your decks on the <a href="#/upload">Upload</a> tab, and they’ll appear here.</div>`;return}
+ const so=S.opt?.libSort||'gain',R=d=>S.lib?.[d.name],v=d=>{const r=R(d);return r&&!r.err?r:null};$('libSort').value=so;
+ const idx=S.decks.map((d,i)=>[d,i]).sort(([a],[b])=>{const x=v(a),y=v(b);if(!x||!y)return(!!y-!!x)||a.name.localeCompare(b.name);
+  return so=='score'?y.score-x.score:so=='br'?x.br-y.br||y.score-x.score:so=='name'?a.name.localeCompare(b.name):(y.pot-y.score)-(x.pot-x.score)||x.score-y.score});
+ g.innerHTML=idx.map(([d,i])=>libTileHTML(d,i)).join('');
+ const need=[...new Set(S.decks.map(d=>(d.cmds||[])[0]).filter(k=>k&&S.meta[k]?.ok&&!libArtOf(k)&&!artMiss.has(k)).map(k=>S.meta[k].n))];
+ if(need.length&&LIVE&&!artBusy)fetchArt(need).then(()=>{if(TAB=='decks')libDraw()})}
+function libShow(){libDraw();libStat();libScoreAll()}
+$('libGrid').addEventListener('click',e=>{const t=e.target.closest('[data-lib]');if(!t)return;const d=S.decks[+t.dataset.lib],r=S.lib?.[d?.name];if(!d)return;
+ toUpgrade(deckText(d),r&&!r.err?r.br:undefined);setTimeout(()=>{fillUpPick();if([...$('uPick').options].some(o=>o.value==d.name))$('uPick').value=d.name},0)});
+$('libGrid').addEventListener('change',e=>{const i=e.target.dataset.lc;if(i==null||!e.target.value)return;const d=S.decks[+i];d.cmds=[e.target.value];d.cmdManual=1;stale();save();renderAll();libDraw();libScoreAll()});
+$('libSort').addEventListener('change',e=>{S.opt=S.opt||{};S.opt.libSort=e.target.value;save();libDraw()});
+$('libRe').addEventListener('click',()=>libScoreAll(true));
 function toUpgrade(text,br){$('uList').value=text;if(br)$('uBr').value=String(br);S.opt=S.opt||{};S.opt.up={...(S.opt.up||{}),list:text,...(br?{br:+br}:{})};save();goTab('build');setSrc('up');if(BMODE=='deck'){BMODE='setup';render()}scrollTo(0,0);upRead()}
 async function podRun(){if(!UP?.R)return;const R=UP.R,{decks,sig,gaps}=podDecks(),bv=$('uPodBr').value,real=bv=='mine'||bv=='precon',brackets=real?[]:bv=='all'?[2,3,4]:[+bv],games=+$('uPodN').value;
  if(!decks[0].cmds.length){toast('Pick the deck’s commander first');return}
@@ -3288,11 +3378,11 @@ if(S.decks.some(d=>!('cmds' in d))){detectCmds();save()}
 if(migrateOpt())save();
 if(rereadAll(S.meta))save();
 /* ---------- sections ---------- */
-// One tab at a time. Addresses are #/upload, #/collection, #/finder and #/build (#/upgrade opens Build's upgrade side), so the phone's back gesture steps back through tabs,
+// One tab at a time. Addresses are #/upload, #/collection, #/decks, #/finder and #/build (#/upgrade opens Build's upgrade side), so the phone's back gesture steps back through tabs,
 // and each tab keeps its own scroll position. The last tab used opens next time.
-const TABS=['upload','collection','finder','build'],SCR={};let TAB='';
+const TABS=['upload','collection','decks','finder','build'],SCR={};let TAB='';
 function tabOf(el){return el?.closest?.('.tab')?.dataset.tab||''}
-function showTab(t){if(!TABS.includes(t))t='upload';if(t==TAB)return false;if(TAB)SCR[TAB]=scrollY;TAB=t;
+function showTab(t){if(!TABS.includes(t))t='upload';if(t==TAB)return false;if(TAB)SCR[TAB]=scrollY;TAB=t;if(t=='decks')setTimeout(libShow,0);
  for(const a of document.querySelectorAll('#nav [data-t]'))a.dataset.t==t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  document.body.dataset.tab=t;try{localStorage.setItem('deckforge.tab',t)}catch(e){}
  scrollTo(0,SCR[t]||0);return true}
