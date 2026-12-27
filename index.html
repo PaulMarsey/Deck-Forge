@@ -1798,12 +1798,29 @@ function fmtDeck(cmds,main,f){const L=main.filter(([q])=>q>0);
  if(f=='mtgo')return[...L.map(([q,n])=>q+' '+n),'',...cmds.map(n=>'1 '+n)].join('\r\n')+'\r\n';
  return[...cmds.map(n=>'1 '+n),...L.map(([q,n])=>q+' '+n)].join('\n')}
 const CPOK={mox:'Decklist copied: paste it into Moxfield, ManaBox or any site that takes a plain list',archi:'Copied for Archidekt, with the commander tagged [Commander]: paste it into a deck’s Import box',arena:'Copied for Arena: import it as a Historic Brawl deck. Cards Arena doesn’t have are skipped'};
-async function copyList({cmds,main},note){const f=cpFmt(),t=fmtDeck(cmds,main,f),n=main.reduce((a,[q])=>a+Math.max(0,q),0)+cmds.length;
- if(f=='mtgo'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=(String(cmds[0]||'').split(',')[0].replace(/[^\w\s-]/g,'').trim()||'Deckforge')+'.txt';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved. In MTGO, import it from the Collection screen');return}
+async function copyList(L0,note){const P=padBasics(L0),{cmds,main}=P,f=cpFmt(),t=fmtDeck(cmds,main,f),n=main.reduce((a,[q])=>a+Math.max(0,q),0)+cmds.length;note=[note,addedNote(P)].filter(Boolean).join(' · ');
+ if(f=='mtgo'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=(String(cmds[0]||'').split(',')[0].replace(/[^\w\s-]/g,'').trim()||'Deckforge')+'.txt';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast((note?note+' · ':'')+'Saved. In MTGO, import it from the Collection screen');return}
  try{await navigator.clipboard.writeText(t);toast((note?note+' · ':'')+CPOK[f]+(n!=100?` (${n} cards)`:''))}catch(x){toast('Copy blocked by this view')}}
 // The lists: a new build, a saved ManaBox deck as it is.
 const buildLists=b=>({cmds:[b.cm.n],main:[...[...b.cards,...b.nb].map(c=>[1,c.m.n]),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>[q,n])]});
 const deckLists=d=>{const cm=d.cmds||[],nm=k=>S.meta[k]?.n||S.col[k]?.n||(BASICS.has(k)?basName(k):capF(k));return{cmds:cm.map(nm),main:Object.entries(d.cards).filter(([k])=>!cm.includes(k)).map(([k,q])=>[q,nm(k)])}};
+// A list short of 100 (ManaBox decks often leave basic lands out) is topped up with basics in the commander's colours,
+// split the way the builder splits them: each colour gets sources in line with its share of the mana symbols, counting
+// the lands already there. Left alone when a commander's card data isn't looked up yet, so no colour is guessed.
+function padBasics(L){const n=L.cmds.length+L.main.reduce((a,[q])=>a+Math.max(0,q),0),short=100-n,none={...L,added:{},nAdded:0};
+ if(short<=0||!L.cmds.length||L.cmds.some(nm=>!S.meta[norm(nm)]?.ok))return none;
+ const ci=ciKey(L.cmds.map(nm=>S.meta[norm(nm)].ci||'').join('')),keys=ci?[...ci]:['C'],pips={},src={};for(const x of keys){pips[x]=0;src[x]=0}
+ const colOf=k=>Object.keys(BASIC).find(c=>BASIC[c].toLowerCase()==k.replace(/^snow-covered /,''));let lands=0;
+ for(const [q,nm] of L.main){if(q<=0)continue;const k=norm(nm),m=S.meta[k];
+  if(BASICS.has(k)){lands+=q;const x=colOf(k);if(x in src)src[x]+=q;continue}if(!m?.ok)continue;const t=String(m.t||'').split(' // ')[0];
+  if(/\bland\b/i.test(t)&&!/creature/i.test(t)){lands+=q;const r=landRead(m);for(const c of r.free)if(c in src)src[c]+=q;if(r.free.has('*'))for(const c of keys)src[c]+=q/keys.length;continue}
+  for(const p of (m.mc||'').match(/[WUBRG]/g)||[])if(p in pips)pips[p]+=q}
+ let tot=Object.values(pips).reduce((a,b)=>a+b,0);if(!tot){for(const x of keys)pips[x]=1;tot=keys.length}
+ const Lt=lands+short,need=x=>Lt*pips[x]/tot-src[x],add={};
+ for(let i=0;i<short;i++){const x=keys.reduce((a,b)=>need(b)>need(a)?b:a);add[BASIC[x]]=(add[BASIC[x]]||0)+1;src[x]++}
+ const main=L.main.map(e=>[...e]);for(const [b,q] of Object.entries(add)){const e=main.find(([,nm])=>norm(nm)==norm(b));e?e[0]+=q:main.push([q,b])}
+ return{cmds:L.cmds,main,added:add,nAdded:short}}
+const addedNote=P=>P.nAdded?`${P.nAdded} basic land${P.nAdded==1?'':'s'} added to make 100 (${Object.entries(P.added).map(([b,q])=>q+' '+b).join(', ')})`:'';
 function deckAs(b,f){const L=buildLists(b);return fmtDeck(L.cmds,L.main,f)}
 async function copyDeck(b){return copyList(buildLists(b))}
 
@@ -3052,7 +3069,7 @@ function listAfterBw(D){const L=lastList,d=D.bw.done;if(!L||!d)return;const drop
 // Build tab: build a new deck, or upgrade one (pasted, or one of your ManaBox decks). Both open the same deck page.
 function setSrc(v){v=v=='up'?'up':'new';$('t-build').dataset.src=v;for(const x of document.querySelectorAll('[data-bsrc]'))x.setAttribute('aria-pressed',x.dataset.bsrc==v);S.opt=S.opt||{};if(S.opt.bsrc!=v){S.opt.bsrc=v;save()}}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-bsrc]');if(!x)return;setSrc(x.dataset.bsrc);if(x.dataset.bsrc=='up'){fillUpPick();$('uList').focus({preventScroll:true})}});
-const deckText=d=>{const cm=d.cmds||[],nm=k=>S.meta[k]?.n||S.col[k]?.n||capF(k);return['Commander',...cm.map(k=>'1 '+nm(k)),'','Deck',...Object.entries(d.cards).filter(([k])=>!cm.includes(k)).map(([k,q])=>q+' '+nm(k))].join('\n')};
+const deckText=d=>{const P=padBasics(deckLists(d));return['Commander',...P.cmds.map(n=>'1 '+n),'','Deck',...P.main.filter(([q])=>q>0).map(([q,n])=>q+' '+n)].join('\n')};
 function fillUpPick(){const sel=$('uPick'),v=sel.value,L=S.decks.filter(d=>(d.cmds||[]).length&&Object.keys(d.cards||{}).length);
  sel.innerHTML='<option value="">A list I paste below</option>'+(L.length?`<optgroup label="My ManaBox decks">${L.map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</optgroup>`:'');if([...sel.options].some(o=>o.value==v))sel.value=v}
 $('uPick').addEventListener('change',e=>{const d=S.decks.find(x=>x.name==e.target.value);if(!d)return;$('uList').value=deckText(d);upSave();upRead()});
@@ -3071,19 +3088,20 @@ function deckScore(b,A){const sp=b.cards.filter(c=>c.k!=b.secret),cnt=r=>sp.filt
  const strength=N?40*Math.min(1,top/N):0,L=b.nb.length+Object.values(b.basics).reduce((a,x)=>a+x,0)+(b.extraLands||0),mana=Math.max(0,10-2*Math.max(0,Math.abs(L-36)-2));
  const bad=deckCheck(b).filter(x=>x.l=='bad').length,rules=Math.max(0,10-5*bad);
  return{total:Math.round(jobs+strength+mana+rules),jobs:Math.round(jobs),strength:Math.round(strength),mana:Math.round(mana),rules,bad,lands:L}}
-const deckSig=d=>[READV,S.imp?.at||0,Object.keys(S.col).length,(d.cmds||[]).join('+'),Object.entries(d.cards).sort().map(([k,q])=>q+k).join('|'),EDH[slugOf(S.meta[(d.cmds||[])[0]]?.n||'')]?1:0].join('#');
+const deckSig=d=>['b1',READV,S.imp?.at||0,Object.keys(S.col).length,(d.cmds||[]).join('+'),Object.entries(d.cards).sort().map(([k,q])=>q+k).join('|'),EDH[slugOf(S.meta[(d.cmds||[])[0]]?.n||'')]?1:0].join('#');
 function libAnalyse(d){const ck=(d.cmds||[])[0],cm=S.meta[ck];if(!cm?.ok)return{err:'cmd'};
  const k2=(d.cmds||[])[1]&&S.meta[d.cmds[1]]?.ok?d.cmds[1]:'',c2=k2?S.meta[k2]:null,ci=ciKey((cm.ci||'')+(c2?.ci||'')),cmX=c2?{...cm,ci}:cm,E=EDH[slugOf(cm.n)]||null;
- const deckK=Object.keys(d.cards).filter(k=>k!=ck&&k!=k2&&!BASICS.has(k)),unk=deckK.filter(k=>!S.meta[k]?.ok),X0={E,theme:'',ci,noRar:1,it:null,sk:k2};
+ const deckK=Object.keys(d.cards).filter(k=>k!=ck&&k!=k2&&!BASICS.has(k)),unk=deckK.filter(k=>!S.meta[k]?.ok),X0={E,theme:'',ci,noRar:1,it:null,sk:k2},pad=padBasics(deckLists(d));
  const mk=br=>{const D=candidates(cmX,br,{...X0,pool:Object.fromEntries(deckK.map(k=>[k,1])),all:1}).list,cards=[],basics={};
   for(const c of D)if(!c.land)for(let i=0;i<(d.cards[c.k]||1);i++)cards.push(c);for(const [k,q] of Object.entries(d.cards))if(BASICS.has(k))basics[basName(k)]=(basics[basName(k)]||0)+q;
+  for(const [b,q] of Object.entries(pad.added))basics[b]=(basics[b]||0)+q;
   return{cm:cmX,ck,br,cards,nb:D.filter(c=>c.land),basics,warns:[],cmdWarn:'',notes:'',secret:k2,partner:!!k2,it:null,plan:'',extra:unk.reduce((a,k)=>a+d.cards[k],0),pasted:1,theme:'',
    combos:findCombos([ck,...(k2?[k2]:[])],D.map(c=>c.k))}};
  let b=mk(3);const br=Math.max(2,Math.min(5,brEst(brFacts(b))));if(br!=3)b=mk(br);
  const X=whyCtx(b),A=candidates(cmX,br,{...X0,skip:new Set([...deckK,ck])}).list,sw=upSwaps(b,A,X),now=deckScore(b,A);
  const b2=swApply(b,sw),A2=[...A.filter(c=>!b2.addK.has(c.k)),...b2.cutCards],pot=deckScore(b2,A2);
- const total=1+(k2?1:0)+Object.entries(d.cards).filter(([k])=>k!=ck&&k!=k2).reduce((a,[,q])=>a+q,0);
- return{ck,k2,ci,br,score:now.total,pot:Math.max(now.total,pot.total),parts:now,nsw:sw.filter(o=>o.on&&o.add).length,total,unk:unk.length,E:!!E,at:Date.now()}}
+ const total=1+(k2?1:0)+Object.entries(d.cards).filter(([k])=>k!=ck&&k!=k2).reduce((a,[,q])=>a+q,0)+pad.nAdded;
+ return{ck,k2,ci,br,score:now.total,pot:Math.max(now.total,pot.total),parts:now,nsw:sw.filter(o=>o.on&&o.add).length,total,unk:unk.length,bas:pad.nAdded,E:!!E,at:Date.now()}}
 let LIBRUN=0;
 async function libScoreAll(force){const run=++LIBRUN,todo=S.decks.filter(d=>force||S.lib?.[d.name]?.sig!==deckSig(d));if(!todo.length){libStat();return}
  S.lib=S.lib||{};
@@ -3106,7 +3124,7 @@ function libTileHTML(d,i){const r=S.lib?.[d.name],ok=r&&!r.err&&r.sig===deckSig(
   <div class="libsc" role="img" aria-label="${esc(`Deck score ${r.score} out of 100${gain>0?`, ${r.pot} with ${r.nsw} swap${r.nsw==1?'':'s'} from your free cards`:''}`)}"><div><b>${r.score}</b><small>Deck score</small></div>${gain>0?`<div class="libar" aria-hidden="true">→</div><div class="pot"><b>${r.pot}</b><small>with ${r.nsw} swap${r.nsw==1?'':'s'}</small></div>`:'<div class="pot"><small>Already makes the most of your free cards</small></div>'}</div>
   <div class="libbar" aria-hidden="true"><i class="now" style="width:${r.score}%"></i>${gain>0?`<i class="gain" style="left:${r.score}%;width:${gain}%"></i>`:''}</div>
   <ul class="libparts"><li>Jobs ${r.parts.jobs}/40</li><li>Strength ${r.parts.strength}/40</li><li>Mana ${r.parts.mana}/10</li><li>Rules ${r.parts.rules}/10</li></ul>
-  ${r.total!=100||r.unk?`<p class="stat">${[r.total!=100?`${r.total} of 100 cards`:'',r.unk?`${r.unk} card${r.unk==1?'':'s'} not looked up`:''].filter(Boolean).join(' · ')}</p>`:''}`}
+  ${r.total!=100||r.unk||r.bas?`<p class="stat">${[r.total!=100?`${r.total} of 100 cards`:'',r.bas?`${r.bas} basic land${r.bas==1?'':'s'} added (not in your ManaBox deck)`:'',r.unk?`${r.unk} card${r.unk==1?'':'s'} not looked up`:''].filter(Boolean).join(' · ')}</p>`:''}`}
  return`<article class="libt" data-libi="${i}">${head}<div class="libb"><h3>${cm?`<button class="linkb" data-lib="${i}">${esc(d.name)}</button>`:esc(d.name)}</h3>${body}<div class="row">${cm?`<button data-lib="${i}">${ok&&r.pot>r.score?'See the swaps':'Open deck'}</button>`:''}<button class="ghost" data-libcp="${i}">${esc(CPF[cpFmt()])}</button></div></div></article>`}
 function libTile(d){const i=S.decks.indexOf(d),el=document.querySelector(`#libGrid [data-libi="${i}"]`);if(el)el.outerHTML=libTileHTML(d,i)}
 function libDraw(){const g=$('libGrid');if(!g)return;if(!S.decks.length){g.innerHTML=`<div class="panel empty">No decks yet. Import a ManaBox export that includes your decks on the <a href="#/upload">Upload</a> tab, and they’ll appear here.</div>`;return}
