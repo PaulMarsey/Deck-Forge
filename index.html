@@ -707,7 +707,7 @@ html.dfi-on{overflow:hidden}
 <section class="tab" data-tab="decks" id="t-decks" aria-label="Deck library">
  <div class="panel libhead"><h2>Your deck library</h2>
   <p class="hint">Every deck in your ManaBox upload, read the way Deckforge reads a deck you upgrade: the bracket it plays at by Wizards’ rules, a deck score out of 100, and the score it could reach with swaps from your free cards. Open a deck to see the swaps.</p>
-  <div class="row libctl"><label for="libSort">Sort by</label><select id="libSort"><option value="gain">Most to gain</option><option value="score">Deck score</option><option value="br">Bracket</option><option value="name">Name</option></select><button class="ghost" id="libRe">Score again</button></div>
+  <div class="row libctl"><label for="libSort">Sort by</label><select id="libSort"><option value="gain">Most to gain</option><option value="score">Deck score</option><option value="br">Bracket</option><option value="name">Name</option></select><button class="ghost" id="libRe">Score again</button><label for="libFmt">Copy as</label><select id="libFmt"></select></div>
   <div class="stat" id="libStat" aria-live="polite"></div>
   <details class="libhow"><summary>How the score works</summary><p>Out of 100. <b>Jobs (40):</b> ramp, card draw, removal and board wipes against the aims for the deck’s bracket, 10 each. <b>Strength (40):</b> how many of the strongest cards it could play (from the deck and your free cards, by Deckforge’s scoring for its commander) it already runs. <b>Mana (10):</b> lands within two of 36. <b>Rules (10):</b> 5 off for each deck-check problem. The potential is the score after the swaps the Optimise tab suggests from your free cards, at the bracket the deck plays at.</p></details></div>
  <div class="libgrid" id="libGrid"></div>
@@ -1538,7 +1538,7 @@ function coverHTML(b,total,avg,up){const a=artFor(b),sc=b.secret&&S.meta[b.secre
  return`<header class="cover deckhead${a?'':' noart'}"><div class="cimg">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
  <div class="cin"><div class="ctxt">${cpips(b.cm.ci||'')}<h2>${esc(b.cm.n)}</h2>${sc?`<p class="csub">with ${esc(sc.n)} as secret commander</p>`:''}
   <ul class="chips"><li${total!=100?' class="off"':''}><b>${total}</b> of 100 cards</li><li>Bracket <b>${b.br}</b> ${esc(BRN[b.br]||'')}</li><li><b>${avg}</b> average mana value</li>${b.arch?`<li>${esc(b.arch)}</li>`:''}</ul></div>
-  <div class="cact">${up?'<button id="uCopyC">Copy list with ticked swaps</button>':`<button id="copy">${esc(CPF[cpFmt()])}</button><select id="cpFmt" aria-label="Decklist format">${Object.entries({mox:'Moxfield or ManaBox',arena:'MTG Arena',mtgo:'MTGO'}).map(([v,l])=>`<option value="${v}"${cpFmt()==v?' selected':''}>${l}</option>`).join('')}</select>`}</div></div>
+  <div class="cact">${up?'<button id="uCopyC">Copy list with ticked swaps</button>':`<button id="copy">${esc(CPF[cpFmt()])}</button>`}<select id="cpFmt" aria-label="Decklist format">${cpOpts()}</select></div></div>
  <div class="ctop"><button class="ghost" id="bEdit">${up?'Change deck':'Change build'}</button></div><span class="by">${a?.a?'Art: '+esc(a.a):''}</span></header>`}
 // Settings mode keeps a card for the deck already built, to reopen it.
 function deckMini(b,total){const a=artFor(b);return`<div class="dmini"><div class="dmart${a?'':' noart'}">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
@@ -1784,13 +1784,28 @@ document.addEventListener('click',e=>{if(e.target.id=='uPodClear'){S.podRuns=[];
 // Copy a built deck for Moxfield or ManaBox (commander first, then the 99), MTG Arena (Commander and Deck sections, which
 // Arena's importer reads into a Historic Brawl deck) or MTGO (the 99, a blank line, then the commander as the sideboard,
 // saved as a .txt file because MTGO imports decks from files).
-const CPF={mox:'Copy decklist',arena:'Copy for Arena',mtgo:'Save MTGO file'};
+// Every decklist copy goes through one formatter, in the format picked anywhere a list can be copied (the deck page's
+// cover, or the Decks tab): plain text for Moxfield, ManaBox and most sites; Archidekt's style with the commander tagged
+// [Commander]; MTG Arena's Commander/Deck sections; or an MTGO .txt file.
+const CPF={mox:'Copy decklist',archi:'Copy for Archidekt',arena:'Copy for Arena',mtgo:'Save MTGO file'};
+const CPL={mox:'Plain text',archi:'Archidekt',arena:'MTG Arena',mtgo:'MTGO'};
 function cpFmt(){const f=S.opt?.cpFmt;return CPF[f]?f:'mox'}
-function deckAs(b,f){const cmd=['1 '+b.cm.n],main=[...[...b.cards,...b.nb].map(c=>'1 '+c.m.n),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>q+' '+n)];
- if(f=='arena')return['Commander',...cmd,'','Deck',...main].join('\n');if(f=='mtgo')return[...main,'',...cmd].join('\r\n')+'\r\n';return listText(b)}
-async function copyDeck(b){const f=cpFmt(),t=deckAs(b,f);
- if(f=='mtgo'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=(b.cm.n.split(',')[0].replace(/[^\w\s-]/g,'').trim()||'Deckforge')+'.txt';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved. In MTGO, import it from the Collection screen');return}
- try{await navigator.clipboard.writeText(t);toast(f=='arena'?'Copied for Arena: import it as a Historic Brawl deck. Cards Arena doesn’t have are skipped':'Decklist copied — paste into Moxfield or ManaBox')}catch(x){toast('Copy blocked by this view')}}
+const cpOpts=()=>Object.entries(CPL).map(([v,l])=>`<option value="${v}"${cpFmt()==v?' selected':''}>${l}</option>`).join('');
+// cmds: commander names; main: [quantity, name] for everything else, basics included.
+function fmtDeck(cmds,main,f){const L=main.filter(([q])=>q>0);
+ if(f=='archi')return[...cmds.map(n=>`1x ${n} [Commander]`),...L.map(([q,n])=>`${q}x ${n}`)].join('\n');
+ if(f=='arena')return['Commander',...cmds.map(n=>'1 '+n),'','Deck',...L.map(([q,n])=>q+' '+n)].join('\n');
+ if(f=='mtgo')return[...L.map(([q,n])=>q+' '+n),'',...cmds.map(n=>'1 '+n)].join('\r\n')+'\r\n';
+ return[...cmds.map(n=>'1 '+n),...L.map(([q,n])=>q+' '+n)].join('\n')}
+const CPOK={mox:'Decklist copied: paste it into Moxfield, ManaBox or any site that takes a plain list',archi:'Copied for Archidekt, with the commander tagged [Commander]: paste it into a deck’s Import box',arena:'Copied for Arena: import it as a Historic Brawl deck. Cards Arena doesn’t have are skipped'};
+async function copyList({cmds,main},note){const f=cpFmt(),t=fmtDeck(cmds,main,f),n=main.reduce((a,[q])=>a+Math.max(0,q),0)+cmds.length;
+ if(f=='mtgo'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=(String(cmds[0]||'').split(',')[0].replace(/[^\w\s-]/g,'').trim()||'Deckforge')+'.txt';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved. In MTGO, import it from the Collection screen');return}
+ try{await navigator.clipboard.writeText(t);toast((note?note+' · ':'')+CPOK[f]+(n!=100?` (${n} cards)`:''))}catch(x){toast('Copy blocked by this view')}}
+// The lists: a new build, a saved ManaBox deck as it is.
+const buildLists=b=>({cmds:[b.cm.n],main:[...[...b.cards,...b.nb].map(c=>[1,c.m.n]),...Object.entries(b.basics).filter(([,q])=>q).map(([n,q])=>[q,n])]});
+const deckLists=d=>{const cm=d.cmds||[],nm=k=>S.meta[k]?.n||S.col[k]?.n||(BASICS.has(k)?basName(k):capF(k));return{cmds:cm.map(nm),main:Object.entries(d.cards).filter(([k])=>!cm.includes(k)).map(([k,q])=>[q,nm(k)])}};
+function deckAs(b,f){const L=buildLists(b);return fmtDeck(L.cmds,L.main,f)}
+async function copyDeck(b){return copyList(buildLists(b))}
 
 /* ---------- sample hands ---------- */
 // Opening hands from the built deck. The 99 are shuffled (the commander starts in the command zone) and seven drawn.
@@ -2534,8 +2549,8 @@ $('sheet').addEventListener('click',e=>{const t=e.target;if(!SH)return;const D=S
  if(t.dataset.sw){addWish([[t.dataset.sw,t.dataset.sn,1]]);t.disabled=true;t.textContent='Added';return}
  if(!D)return;
  if(t.id=='shOpen'){edhTheme=SH.theme;built=D;render();if($('refine'))$('refine').hidden=false;if([...$('cmd').options].some(o=>o.value==SH.k))$('cmd').value=SH.k;$('buildStat').textContent=`Pool: ${D.pool} free cards in ${D.cm.ci||'colourless'} identity.`;reveal($('out'))}
- if(t.id=='shCopy')copyText(listText(D),'Decklist copied — paste into Moxfield or ManaBox');
- if(t.id=='shStandCopy')copyText(listText(standDeck()),'Stand-in decklist copied — paste into Moxfield or ManaBox');
+ if(t.id=='shCopy')copyList(buildLists(D));
+ if(t.id=='shStandCopy')copyList(buildLists(standDeck()),'Stand-in list');
  if(t.id=='shProxy')copyText((SH.si||[]).map(r=>'1 '+r.n).join('\n'),`Proxy list copied: ${(SH.si||[]).length} cards your trial deck is short of`);
  if(t.id=='shStandOpen'){edhTheme=SH.theme;built=standDeck();render();if($('refine'))$('refine').hidden=false;$('buildStat').textContent=`Stand-in deck for ${built.cm.n}: EDHREC's average deck, gaps filled from your collection.`;reveal($('out'))}
  if(t.id=='shPull')copyText(pullText(D),'Pull list copied');
@@ -2570,7 +2585,7 @@ function renderList(){const L=lastList;if(!L)return;const sum=a=>a.reduce((x,i)=
  <h3 class="stat" style="margin:12px 0 0">Need to buy</h3><div class="lst">${rows(L.buy,i=>gbp(i[0])?'£'+(gbp(i[0])*i[2]).toFixed(2):'')}</div>`;
  $('lwish').onclick=()=>addWish(L.buy);$('lwish2').onclick=()=>addWish(L.locked);
  if($('lbw'))$('lbw').onclick=()=>{LD=listDeck();if(LD&&!LD.err&&!bwInit(LD))LD.err='None of the locked cards could be judged: they need card data first.';renderList();$('lbwBox')?.scrollIntoView({block:'nearest'})};
- if($('lcopy2'))$('lcopy2').onclick=()=>copyText(listText(LD),'Changed decklist copied');
+ if($('lcopy2'))$('lcopy2').onclick=()=>copyList(buildLists(LD),'Changed list');
  $('lcopy').onclick=async()=>{try{await navigator.clipboard.writeText(L.pull.map(([,n,q])=>q+' '+n).join('\n'));toast('Pull list copied')}catch(e){toast('Copy blocked by this view')}}}
 
 /* ---------- wishlist ---------- */
@@ -2834,8 +2849,8 @@ function optHTML(b,X,up){const theirs=up&&UP.R.theirs,sw=up?UP.R.sw:optSwaps(b,X
   :!A.length?`<p class="hint">${theirs?`${esc(capF(otName()))} has no cards in these colours yet${otBusy?' (still looking them up)':''}.`:'You have no free cards in these colours that the deck could use. Import your collection on the <a href="#/upload">Upload</a> tab.'}</p>`
   :`<p class="hint">Nothing in ${src} clearly beats what’s already here${X.IT?' for this plan':''}: the deck already uses the best of what the collection offers for these jobs.</p>`;
  return`<div class="play optc"><h3>From your collection${sw.length?` (${sw.length})`:''}</h3>${body}${nxtHTML}</div>`}
-const optText=b=>{const on=(b.optSw||[]).filter(o=>o.on&&o.add),cut=new Set(on.filter(o=>!o.cut.basic).map(o=>o.cut.k)),bas={...b.basics};for(const o of on)if(o.cut.basic)bas[o.cut.basic]--;
- return['1 '+b.cm.n,...(b.secret&&S.meta[b.secret]?['1 '+S.meta[b.secret].n]:[]),...[...b.cards,...b.nb].filter(c=>!cut.has(c.k)&&c.k!=b.secret).map(c=>'1 '+c.m.n),...on.map(o=>'1 '+o.add.m.n),...Object.entries(bas).filter(([,q])=>q>0).map(([n,q])=>q+' '+n)].join('\n')};
+const optLists=b=>{const on=(b.optSw||[]).filter(o=>o.on&&o.add),cut=new Set(on.filter(o=>!o.cut.basic).map(o=>o.cut.k)),bas={...b.basics};for(const o of on)if(o.cut.basic)bas[o.cut.basic]--;
+ return{cmds:[b.cm.n],main:[...[...b.cards,...b.nb].filter(c=>!cut.has(c.k)).map(c=>[1,c.m.n]),...on.map(o=>[1,o.add.m.n]),...Object.entries(bas).filter(([,q])=>q>0).map(([n,q])=>[q,n])]}};
 // Apply the ticked swaps to a new build: a new deck object, so the page redraws, staying on the Optimise tab.
 function applyOpt(){const b=built,on=(b?.optSw||[]).filter(o=>o.on&&o.add);if(!on.length){toast('Tick at least one swap with a card to bring in');return}
  const {cards,nb,basics:bas}=swApply(b,on);
@@ -2852,10 +2867,9 @@ function upTabHTML(R){const {b,X,sw}=R;
  <div class="upbuy">${recBuy.length?`<h3 style="margin-top:18px">Worth buying or proxying next</h3><p class="hint">EDHREC Recs' top picks for this exact list that aren't in ${R.theirs?'their':'your free'} collection.</p>${recBuy.map(recRow).join('')}<div class="row"><button class="ghost" id="uBuy">Copy buy list</button></div>`:''}
  ${buy.length?`<h3 style="margin-top:18px">Worth buying or proxying next</h3><p class="hint">EDHREC's most-played cards for ${esc(X.nm)} that aren't in the deck or ${R.theirs?'their':'your free'} collection.</p>${buy.map(u=>upRow(R.theirs?{...u,free:true,lead:null,theirs:1}:u)).join('')}<div class="row"><button class="ghost" id="uBuy">Copy buy list</button></div>`:''}${!recBuy.length&&!buy.length?`<p class="hint">${R.E?'Every card EDHREC players run most with this commander is already in the deck or your free cards.':'EDHREC’s list for this commander isn’t loaded, so there are no buying suggestions yet.'}</p>`:''}</div>`}
 function upRender(){if(!UP?.R)return;DECK='up';render()}
-const upText=()=>{const R=UP.R,on=R.sw.filter(o=>o.on),cut={},bas={...R.b.basics};for(const o of on)o.cut.basic?bas[o.cut.basic]--:cut[o.cut.k]=(cut[o.cut.k]||0)+1;
- const L=R.cmds.map(k=>'1 '+S.meta[k].n);
- for(const [k,c] of Object.entries(UP.P.main)){if(R.cmds.includes(k)||BASICS.has(k))continue;const q=c.q-(cut[k]||0);if(q>0)L.push(q+' '+c.n)}
- for(const o of on)if(o.add)L.push('1 '+o.add.m.n);for(const [n,q] of Object.entries(bas))if(q>0)L.push(q+' '+n);return L.join('\n')};
+const upLists=()=>{const R=UP.R,on=R.sw.filter(o=>o.on),cut={},bas={...R.b.basics};for(const o of on)o.cut.basic?bas[o.cut.basic]--:cut[o.cut.k]=(cut[o.cut.k]||0)+1;
+ const M=[];for(const [k,c] of Object.entries(UP.P.main)){if(R.cmds.includes(k)||BASICS.has(k))continue;const q=c.q-(cut[k]||0);if(q>0)M.push([q,c.n])}
+ for(const o of on)if(o.add)M.push([1,o.add.m.n]);for(const [n,q] of Object.entries(bas))if(q>0)M.push([q,n]);return{cmds:R.cmds.map(k=>S.meta[k].n),main:M}};
 /* ---------- Pod test: plays the pasted list (and the list with the ticked swaps) in simulated 4-player games ---------- */
 // podsim.js runs in a worker so the page stays responsive. Both lists meet the same shuffles and opponents, so the difference
 // between them is mostly the swaps. Yardsticks are what a generic deck one bracket up or down wins in the same pods.
@@ -3093,7 +3107,7 @@ function libTileHTML(d,i){const r=S.lib?.[d.name],ok=r&&!r.err&&r.sig===deckSig(
   <div class="libbar" aria-hidden="true"><i class="now" style="width:${r.score}%"></i>${gain>0?`<i class="gain" style="left:${r.score}%;width:${gain}%"></i>`:''}</div>
   <ul class="libparts"><li>Jobs ${r.parts.jobs}/40</li><li>Strength ${r.parts.strength}/40</li><li>Mana ${r.parts.mana}/10</li><li>Rules ${r.parts.rules}/10</li></ul>
   ${r.total!=100||r.unk?`<p class="stat">${[r.total!=100?`${r.total} of 100 cards`:'',r.unk?`${r.unk} card${r.unk==1?'':'s'} not looked up`:''].filter(Boolean).join(' · ')}</p>`:''}`}
- return`<article class="libt" data-libi="${i}">${head}<div class="libb"><h3>${cm?`<button class="linkb" data-lib="${i}">${esc(d.name)}</button>`:esc(d.name)}</h3>${body}${cm?`<div class="row"><button data-lib="${i}">${ok&&r.pot>r.score?'See the swaps':'Open deck'}</button></div>`:''}</div></article>`}
+ return`<article class="libt" data-libi="${i}">${head}<div class="libb"><h3>${cm?`<button class="linkb" data-lib="${i}">${esc(d.name)}</button>`:esc(d.name)}</h3>${body}<div class="row">${cm?`<button data-lib="${i}">${ok&&r.pot>r.score?'See the swaps':'Open deck'}</button>`:''}<button class="ghost" data-libcp="${i}">${esc(CPF[cpFmt()])}</button></div></div></article>`}
 function libTile(d){const i=S.decks.indexOf(d),el=document.querySelector(`#libGrid [data-libi="${i}"]`);if(el)el.outerHTML=libTileHTML(d,i)}
 function libDraw(){const g=$('libGrid');if(!g)return;if(!S.decks.length){g.innerHTML=`<div class="panel empty">No decks yet. Import a ManaBox export that includes your decks on the <a href="#/upload">Upload</a> tab, and they’ll appear here.</div>`;return}
  const so=S.opt?.libSort||'gain',R=d=>S.lib?.[d.name],v=d=>{const r=R(d);return r&&!r.err?r:null};$('libSort').value=so;
@@ -3102,8 +3116,9 @@ function libDraw(){const g=$('libGrid');if(!g)return;if(!S.decks.length){g.inner
  g.innerHTML=idx.map(([d,i])=>libTileHTML(d,i)).join('');
  const need=[...new Set(S.decks.map(d=>(d.cmds||[])[0]).filter(k=>k&&S.meta[k]?.ok&&!libArtOf(k)&&!artMiss.has(k)).map(k=>S.meta[k].n))];
  if(need.length&&LIVE&&!artBusy)fetchArt(need).then(()=>{if(TAB=='decks')libDraw()})}
-function libShow(){libDraw();libStat();libScoreAll()}
-$('libGrid').addEventListener('click',e=>{const t=e.target.closest('[data-lib]');if(!t)return;const d=S.decks[+t.dataset.lib],r=S.lib?.[d?.name];if(!d)return;
+function libShow(){$('libFmt').innerHTML=cpOpts();libDraw();libStat();libScoreAll()}
+$('libFmt').addEventListener('change',e=>{S.opt=S.opt||{};S.opt.cpFmt=e.target.value;save();for(const b of document.querySelectorAll('#libGrid [data-libcp]'))b.textContent=CPF[cpFmt()];const c=$('copy');if(c)c.textContent=CPF[cpFmt()];if($('cpFmt'))$('cpFmt').value=cpFmt()});
+$('libGrid').addEventListener('click',e=>{const cp=e.target.closest('[data-libcp]');if(cp){const d=S.decks[+cp.dataset.libcp];if(d)copyList(deckLists(d),d.name);return}const t=e.target.closest('[data-lib]');if(!t)return;const d=S.decks[+t.dataset.lib],r=S.lib?.[d?.name];if(!d)return;
  toUpgrade(deckText(d),r&&!r.err?r.br:undefined);setTimeout(()=>{fillUpPick();if([...$('uPick').options].some(o=>o.value==d.name))$('uPick').value=d.name},0)});
 $('libGrid').addEventListener('change',e=>{const i=e.target.dataset.lc;if(i==null||!e.target.value)return;const d=S.decks[+i];d.cmds=[e.target.value];d.cmdManual=1;stale();save();renderAll();libDraw();libScoreAll()});
 $('libSort').addEventListener('change',e=>{S.opt=S.opt||{};S.opt.libSort=e.target.value;save();libDraw()});
@@ -3316,7 +3331,7 @@ $('out').addEventListener('click',async e=>{
  if(e.target.id=='bOpen'&&curB()){BMODE='deck';render();$('out').scrollIntoView({behavior:smooth(),block:'start'});return}
  if(e.target.id=='bRefine'){refine();return}
  if(e.target.id=='oApply'&&built&&DECK=='build'){applyOpt();return}
- if(e.target.id=='oCopy'&&built){const n=(built.optSw||[]).filter(o=>o.on&&o.add).length;copyText(optText(built),`List copied with ${n} swap${n==1?'':'s'}`);return}
+ if(e.target.id=='oCopy'&&built){const n=(built.optSw||[]).filter(o=>o.on&&o.add).length;copyList(optLists(built),`${n} swap${n==1?'':'s'} in`);return}
  if(e.target.id=='oPull'&&built){const g={};for(const o of (built.optSw||[]).filter(o=>o.on&&o.add))(g[swapLoc(o.add)]=g[swapLoc(o.add)]||[]).push(o.add.m.n);
   copyText(Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n'),'Pull list copied, grouped by binder');return}
  if(e.target.id=='bEdhGet'&&curB()){e.target.disabled=true;e.target.textContent='Loading EDHREC…';try{await edhFetch(curB().cm.n,edhTheme)}catch(x){toast(String(x.message||'EDHREC can’t be reached'))}render();return}
@@ -3334,7 +3349,7 @@ $('out').addEventListener('keydown',e=>{const t=e.target.closest('[role=tab][dat
 $('out').addEventListener('change',e=>{const oi=e.target.dataset.os;if(oi!=null&&built?.optSw){const o=built.optSw[+oi];o.on=e.target.checked;e.target.closest('li').classList.toggle('off',!o.on);const n=built.optSw.filter(x=>x.on).length;if($('oOn'))$('oOn').textContent=`${n} of ${built.optSw.length} swaps ticked.`;return}
  if(e.target.id=='oBr'){const v=e.target.value;KEEPTAB=1;e.target.disabled=true;
   if(DECK=='up'&&UP?.R){$('uBr').value=v;upRun()}else if(built){$('bracket').value=v;if($('cmd').value!=built.ck&&[...$('cmd').options].some(o=>o.value==built.ck))$('cmd').value=built.ck;build()}return}
- if(e.target.id!='cpFmt')return;S.opt=S.opt||{};S.opt.cpFmt=e.target.value;save();const c=$('copy');if(c)c.textContent=CPF[cpFmt()]});
+ if(e.target.id!='cpFmt')return;S.opt=S.opt||{};S.opt.cpFmt=e.target.value;save();const c=$('copy');if(c)c.textContent=CPF[cpFmt()];if($('libFmt'))$('libFmt').value=cpFmt()});
 $('backup').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bbox').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(x){toast('Backup is in the box — copy it from there')}});
 $('restore').addEventListener('click',()=>{try{const j=JSON.parse($('bbox').value);if(!j.col)throw 0;S={col:j.col,decks:j.decks||[],meta:j.meta||{},wish:j.wish||{},scan:j.scan||null,art:j.art||{},opt:j.opt||{deckUse:'none',v:2},imp:j.imp||null};migrateOpt();rereadAll(S.meta);if(S.decks.some(d=>!('cmds' in d)))detectCmds();$('sheet').hidden=true;SH=null;save();renderAll();renderWish();toast('Restored')}catch(x){toast('That doesn’t look like a Deckforge backup')}});
 let wipeArm=0;$('wipe').addEventListener('click',e=>{if(!wipeArm){wipeArm=1;e.target.textContent='Tap again to clear';setTimeout(()=>{wipeArm=0;e.target.textContent='Clear all'},3000);return}S={col:{},decks:[],meta:{},wish:{},scan:null,opt:{deckUse:'none',v:2},imp:null};built=null;$('sheet').hidden=true;SH=null;save();renderWish();renderAll();$('out').innerHTML='<div class="empty">Cleared.</div>';wipeArm=0;e.target.textContent='Clear all'});
@@ -3354,7 +3369,7 @@ $('out').addEventListener('change',e=>{if(e.target.id=='uPodBr'||e.target.id=='u
  const n=UP.R.sw.filter(x=>x.on).length;$('uOn').textContent=`${n} of ${UP.R.sw.length} swaps ticked.`});
 $('out').addEventListener('click',e=>{const t=e.target;if(!UP?.R||DECK!='up')return;const on=UP.R.sw.filter(o=>o.on);
  if(t.id=='uPodGo'){podRun();return}
- if(t.id=='uCopy'||t.id=='uCopyC'){const gap=on.filter(o=>!o.add).length;copyText(upText(),`Updated list copied with ${on.length} swap${on.length==1?'':'s'}${gap?` · ${gap} slot${gap==1?'':'s'} still to fill`:''}`)}
+ if(t.id=='uCopy'||t.id=='uCopyC'){const gap=on.filter(o=>!o.add).length;copyList(upLists(),`${on.length} swap${on.length==1?'':'s'} in${gap?`, ${gap} slot${gap==1?'':'s'} still to fill`:''}`)}
  if(t.id=='uPull'){const g={};for(const o of on)if(o.add)(g[upLoc(o.add)]=g[upLoc(o.add)]||[]).push(o.add.m.n);
   copyText(Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([b,ns])=>`// ${b}\n`+ns.sort().map(n=>'1 '+n).join('\n')).join('\n\n'),'Pull list copied, grouped by binder')}
  if(t.id=='uCuts')copyText(on.map(o=>'1 '+(o.cut.basic||o.cut.m.n)).join('\n'),`${on.length} cut${on.length==1?'':'s'} copied`);
