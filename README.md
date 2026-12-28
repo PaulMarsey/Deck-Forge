@@ -77,6 +77,8 @@ Links between sections take you to the right tab (Build this, Build sheet, Open 
 - Wishlist with Cardmarket links and a copy-to-Wants export. Each card remembers its price when you added it; once a day, while Scryfall can be reached, Deckforge checks the wishlist's prices, tells you when a card has dropped (at least 10% and 20p since the last check), and marks every card that's cheaper than when you added it. **Refresh prices** checks straight away
 - All prices shown in pounds: Scryfall's Cardmarket trend (€), or TCGplayer ($) when there's no euro price, converted at the European Central Bank daily rate from Frankfurter
 
+- **Motion:** opening a deck from the Decks tab grows its tile's art into the deck page's cover (in browsers with View Transitions; others go straight there). The library's scores count up and their bars fill as each deck is scored. A short burst of embers rises off the cover when a build finishes or you apply swaps, and the deck page's tabs slide in from the side you're moving towards. All of it is built into the page (CSS, the Web Animations API, View Transitions and a canvas, with no animation library), and it all switches off when your device is set to reduce motion
+
 Everything is stored in your browser. Use **Copy backup** to move it between devices.
 
 ## Life counter

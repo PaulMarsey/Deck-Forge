@@ -359,6 +359,14 @@ button.libart,button.libart:hover:not(:disabled){position:relative;display:block
 .libbar i{position:absolute;top:0;bottom:0}.libbar .now{left:0;background:linear-gradient(90deg,#a8340a,#ff8a2a 70%,#ffd68a);box-shadow:0 0 8px #ff7a1a66}.libbar .gain{background:repeating-linear-gradient(135deg,#7fc46a66 0 4px,#7fc46a33 4px 8px);border-left:1px solid #0008}
 .libparts{list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 0;padding:0;font-size:12.5px;color:var(--mute)}
 .libwait{animation:libp 1.4s ease-in-out infinite}@keyframes libp{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.libwait{animation:none}}
+/* Motion */
+.cover canvas.embers{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
+.libbar .now,.libbar .gain{transform-origin:left center}
+.libt.opening{box-shadow:0 0 0 2px #ff9a3d,0 0 22px #ff7a1a55;transition:box-shadow .2s}.libt.opening .libart::after{content:"Opening…";position:absolute;inset:auto 10px 10px auto;padding:2px 10px;border-radius:6px;background:#110c0ae0;color:#ffdca6;font-size:13px}
+::view-transition-group(deck-art){animation-duration:.48s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+::view-transition-old(deck-art),::view-transition-new(deck-art){height:100%;object-fit:cover;overflow:clip}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.26s}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 .obr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 12px;padding:10px 12px;border:1px solid #5e5248;border-radius:12px;background:#1a1512}
 .obr label{margin:0;font-weight:600;color:var(--brass)}.obr select{width:auto;margin:0}.obr p{flex:1 1 260px;margin:0;font-size:13px;color:var(--mute)}#t-build.deckmode .side.a{display:none}
 #t-build.deckmode:not([data-bt=up]) #edhPanel,#t-build.deckmode:not([data-edh="1"]) #edhPanel{display:none}
@@ -1297,7 +1305,7 @@ async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick
  if(LIVE&&!EDH[slugOf(cm.n)+(edhTheme?'/'+edhTheme:'')]){$('buildStat').textContent=`Checking EDHREC for ${cm.n}…`;try{await edhFetch(cm.n,edhTheme)}catch(x){}if($('cmd').value!=ck)return;if(EDH[slugOf(cm.n)]){renderEdh();renderCmdArch()}}
  const sc=secretK&&S.meta[secretK];if(sc&&LIVE&&!EDH[slugOf(sc.n)]){$('buildStat').textContent=`Checking EDHREC for ${sc.n}…`;try{await edhFetch(sc.n)}catch(x){}if($('cmd').value!=ck)return}
  const text=$('intent').value.trim();
- built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text,borrow:$('borrow').checked});render();buyPrices(built);if($('refine'))$('refine').hidden=false;
+ built=makeDeck(ck,+$('bracket').value,+$('lands').value,$('basics').checked,{sk:sc?secretK:'',it:parseIntent(text),text,borrow:$('borrow').checked});SPARK=1;render();buyPrices(built);if($('refine'))$('refine').hidden=false;
  $('buildStat').textContent=`Pool: ${built.pool} free cards in ${built.cm.ci||'colourless'} identity.${sc?` Secret commander: ${sc.n}.`:''}${built.it?` Your plan: ${built.it.labels.join(', ')}.`:''}`}
 async function refine(){if(!built)return;const sample=await claudeP;if(!sample){toast('Claude refine is unavailable in this view');return}
  const {list}=candidates(built.cm,built.br);const pool=list.slice(0,450).concat(list.filter(c=>c.land).slice(0,80));const byName=new Map(pool.map(c=>[norm(c.m.n),c]));
@@ -1441,6 +1449,28 @@ function playHTML(b,X,chk,title='How it plays'){const P=playNote(b,X,chk,true),c
  ${row('Key cards',P.key.length?P.key.map(chip).join(''):'')}${row('Top end',P.top.length?P.top.map(chip).join(''):'')}${row('Watch out for',P.watch.length?esc(capF(andList(P.watch)))+'.':'')}</dl></div>`}
 // Once a deck is built the Build tab is that deck's page: a cover with the commander's art, then four tabs (the deck
 // itself, upgrades, optimising, precons). "Change build" goes back to the settings, which keep a card to reopen the deck.
+/* ---------- motion ---------- */
+// One check for reduced motion; every animation below is skipped when the device asks for it.
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Count a number up inside an element (the library's scores), easing out.
+function countUp(el,to,ms=700,delay=0){if(!el||calm())return;const t0=performance.now()+delay,ease=x=>1-Math.pow(1-x,3);el.textContent='0';
+ const step=t=>{const x=Math.min(1,Math.max(0,(t-t0)/ms));el.textContent=String(Math.round(to*ease(x)));if(x<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+// A library tile that has just been scored: scores count up, the bar fills, then the gain to the potential slides in.
+function libReveal(tile){if(!tile||calm())return;const sc=tile.querySelector('.libsc'),b=sc?.querySelectorAll('b');if(!b?.length)return;
+ countUp(b[0],+b[0].textContent);if(b[1])countUp(b[1],+b[1].textContent,600,500);
+ const now=tile.querySelector('.libbar .now'),gain=tile.querySelector('.libbar .gain'),E='cubic-bezier(.2,.7,.2,1)';
+ now?.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,easing:E});
+ gain?.animate([{transform:'scaleX(0)',opacity:.2},{transform:'scaleX(1)',opacity:1}],{duration:600,delay:550,easing:E,fill:'backwards'})}
+// Embers rising off the cover's molten edge: a one-off burst on a canvas laid over the cover, removed when it fades.
+function embers(host){if(!host||calm())return;const r=host.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas');
+ cv.className='embers';cv.width=r.width*dpr;cv.height=r.height*dpr;cv.setAttribute('aria-hidden','true');host.append(cv);const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const W=r.width,H=r.height,N=Math.round(Math.min(90,W/9)),P=[];
+ for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:H-2-Math.random()*6,vx:(Math.random()-.5)*.9,vy:-(1.2+Math.random()*2.6),r:.8+Math.random()*2.1,life:520+Math.random()*700,t:Math.random()*160,hot:Math.random()});
+ let last=performance.now();const t0=last,step=t=>{const dt=Math.min(40,t-last);last=t;g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';let alive=0;
+  for(const p of P){p.t+=dt;if(p.t<0||p.t>p.life)continue;alive++;const k=p.t/p.life;p.x+=p.vx*dt/16+Math.sin((t+p.r*900)/220)*.25;p.y+=p.vy*dt/16;p.vy+=.012*dt/16;
+   const a=(1-k)*(k<.12?k/.12:1),rad=p.r*(1-k*.4);g.fillStyle=`rgba(255,${Math.round(150+p.hot*90-k*80)},${Math.round(60*(1-k))},${a})`;g.beginPath();g.arc(p.x,p.y,rad*2.2,0,7);g.globalAlpha=.25;g.fill();g.globalAlpha=1;g.beginPath();g.arc(p.x,p.y,rad,0,7);g.fill()}
+  if(alive&&t-t0<2200)requestAnimationFrame(step);else cv.remove()};requestAnimationFrame(step)}
+let SPARK=0;
 let DSEEN=null,BMODE='setup',BTAB='deck',DECK='build',BSEEN=null,KEEPTAB=0;
 // The deck on the page: the one just built, or the list being upgraded, whichever came last.
 const curB=()=>DECK=='up'&&UP?.R?UP.R.b:built;
@@ -1489,6 +1519,7 @@ function render(){if(built&&BSEEN!==built){BSEEN=built;DECK='build'}const up=DEC
  <div class="dtabs" role="tablist" aria-label="${esc(b.cm.n)}">${BTABS.map(([k,l])=>`<button type="button" role="tab" id="btab-${k}" data-btab="${k}" aria-controls="bpan-${k}" aria-selected="${BTAB==k}" tabindex="${BTAB==k?0:-1}">${l}${k=='opt'&&nBad?`<span class="tbadge" title="${nBad} problem${nBad==1?'':'s'} in the deck check"><span class="sr">, ${nBad} problem${nBad==1?'':'s'}</span><span aria-hidden="true">${nBad}</span></span>`:''}</button>`).join('')}</div>
  ${pan('deck',deckTab)}${pan('up',upTab)}${pan('opt',optTab)}${pan('pc',pcTab)}`;
  coverArt(b);if(BTAB=='up'&&!up)buyPrices(b,true);if(up&&UP.R.pod)podShow();
+ if(SPARK){SPARK=0;if(TAB=='build')requestAnimationFrame(()=>embers(document.querySelector('#out .cover')))}
  if(fresh&&TAB=='build')requestAnimationFrame(()=>{const r=$('out').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)$('out').scrollIntoView({behavior:smooth(),block:'start'})})}
 // The cover: the commander's art (a Scryfall art crop) under its name, colours and the deck's headline numbers.
 const artFor=b=>S.art?.[b.ck]||S.art?.[norm(b.cm.n)];
@@ -1549,8 +1580,9 @@ function coverArt(b,tries=0){if(!LIVE||artFor(b)||artMiss.has(b.ck))return;
  if(artBusy){if(tries<8)setTimeout(()=>{if(built===b)coverArt(b,tries+1)},1500);return}
  fetchArt([b.cm.n]).then(()=>{const a=artFor(b);if(built!==b||!a)return;for(const el of document.querySelectorAll('#out .cimg,#out .dmart')){el.innerHTML=`<img src="${esc(a.u)}" alt="" decoding="async">`;el.classList.remove('noart');el.closest('.cover')?.classList.remove('noart')}
   const by=document.querySelector('#out .cover .by');if(by)by.textContent=a.a?'Art: '+a.a:''})}
-function setBTab(k,focus){if(!BTABS.some(t=>t[0]==k))return;BTAB=k;$('t-build').dataset.bt=k;
+function setBTab(k,focus){if(!BTABS.some(t=>t[0]==k))return;const from=BTABS.findIndex(t=>t[0]==BTAB),to=BTABS.findIndex(t=>t[0]==k);BTAB=k;$('t-build').dataset.bt=k;
  for(const [t] of BTABS){const btn=$('btab-'+t),p=$('bpan-'+t);if(!btn||!p)continue;const on=t==k;btn.setAttribute('aria-selected',on);btn.tabIndex=on?0:-1;p.hidden=!on}
+ if(from!=to&&!calm())$('bpan-'+k)?.animate([{opacity:0,transform:`translateX(${to>from?14:-14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'});
  if(focus)$('btab-'+k)?.focus();if(k=='up'&&built)buyPrices(built,true);
  const bar=document.querySelector('#out .dtabs');if(bar){const r=bar.getBoundingClientRect();if(r.top<0||r.top>innerHeight-80)bar.scrollIntoView({behavior:smooth(),block:'start'})}}
 // Precons that bring cards for this deck: ones inside the commander's colours, ranked by the cards EDHREC's players run
@@ -2767,7 +2799,7 @@ async function upRead(){const P=parseDeck($('uList').value),n=Object.keys(P.main
  const opt=(k,sel)=>`<option value="${esc(k)}"${sel?' selected':''}>${esc(upMeta(k).n)}</option>`;
  $('uCmd').innerHTML=legends.length?(cmds[0]?'':'<option value="">Pick the commander</option>')+legends.map(k=>opt(k,k==cmds[0])).join(''):'<option value="">No legendary creature found in the list</option>';
  $('uCmd2').innerHTML='<option value="">None</option>'+legends.map(k=>opt(k,k==cmds[1])).join('');
- UP={P};upRun()}
+ UP={P};return upRun()}
 // Score the deck, then pick swaps. Rules first, then missing roles, then like-for-like upgrades with a clear gain.
 async function upRun(){if(!UP)return;const ck=$('uCmd').value,cm=S.meta[ck];
  if(!cm){$('uStat').textContent='Pick the deck’s commander to see suggestions. If it isn’t listed, add it to the list under a “Commander” line.';return}
@@ -2874,7 +2906,7 @@ function applyOpt(){const b=built,on=(b?.optSw||[]).filter(o=>o.on&&o.add);if(!o
  const spk=cards.filter(c=>c.k!=b.secret),fl=spk.filter(c=>c.earn===false&&!c.land);
  built={...b,cards,nb,basics:bas,optA:null,optSw:null,pod:null,rc:null,combos:findCombos([b.ck,...(b.secret?[b.secret]:[])],[...cards,...nb].map(c=>c.k)),
   sup:b.sup?{...b.sup,onp:spk.filter(c=>c.onp).length,fill:fl.length,fillers:fl.map(c=>c.m.n)}:b.sup,warns:[...b.warns.filter(w=>!/^Applied \d+ swap/.test(w))]};
- KEEPTAB=1;render();toast(`Applied ${on.length} swap${on.length==1?'':'s'} from your collection`)}
+ KEEPTAB=1;SPARK=1;render();toast(`Applied ${on.length} swap${on.length==1?'':'s'} from your collection`)}
 function upTabHTML(R){const {b,X,sw}=R;
  const f=R.theirs?Object.fromEntries(Object.entries(OT.col).map(([k,c])=>[k,c.q])):freeMap(),inDeck=new Set([...Object.keys(UP.P.main)]);
  const recBuy=R.RC?Object.values(R.RC.in).filter(x=>!inDeck.has(x.k)&&!f[x.k]&&!/land/i.test(x.t)).sort((a,b)=>b.s-a.s).slice(0,8):[];
@@ -3108,9 +3140,9 @@ async function libScoreAll(force){const run=++LIBRUN,todo=S.decks.filter(d=>forc
  if(LIVE){const need=[...new Set(todo.map(d=>S.meta[(d.cmds||[])[0]]).filter(m=>m?.ok&&!EDH[slugOf(m.n)]).map(m=>m.n))];
   for(let i=0;i<need.length;i++){if(run!==LIBRUN)return;$('libStat').textContent=`Checking EDHREC for ${need[i]} (${i+1} of ${need.length})…`;try{await edhFetch(need[i])}catch(e){}}}
  for(let i=0;i<todo.length;i++){if(run!==LIBRUN)return;const d=todo[i];$('libStat').textContent=`Scoring ${d.name} (${i+1} of ${todo.length})…`;await new Promise(r=>setTimeout(r,0));
-  try{S.lib[d.name]={...libAnalyse(d),sig:deckSig(d)}}catch(e){S.lib[d.name]={err:'read',msg:String(e.message||e),sig:deckSig(d)}}libTile(d)}
+  try{S.lib[d.name]={...libAnalyse(d),sig:deckSig(d)}}catch(e){S.lib[d.name]={err:'read',msg:String(e.message||e),sig:deckSig(d)}}libTile(d,true)}
  for(const k of Object.keys(S.lib))if(!S.decks.some(d=>d.name==k))delete S.lib[k];
- save();libDraw();libStat()}
+ save();if(calm())libDraw();else if((S.opt?.libSort||'gain')!='name')setTimeout(()=>{if(TAB=='decks'&&run===LIBRUN)libDraw()},1400);libStat()}
 function libStat(){const L=S.decks.map(d=>S.lib?.[d.name]).filter(x=>x&&!x.err),wait=L.filter(x=>x.pot>x.score);
  $('libStat').textContent=!S.decks.length?'':L.length?`${S.decks.length} deck${S.decks.length==1?'':'s'} · average score ${Math.round(L.reduce((a,x)=>a+x.score,0)/L.length)} · ${wait.length} could gain points from your free cards`:''}
 const libArtOf=k=>S.art?.[k]||(S.meta[k]?S.art?.[norm(S.meta[k].n)]:null);
@@ -3126,7 +3158,7 @@ function libTileHTML(d,i){const r=S.lib?.[d.name],ok=r&&!r.err&&r.sig===deckSig(
   <ul class="libparts"><li>Jobs ${r.parts.jobs}/40</li><li>Strength ${r.parts.strength}/40</li><li>Mana ${r.parts.mana}/10</li><li>Rules ${r.parts.rules}/10</li></ul>
   ${r.total!=100||r.unk||r.bas?`<p class="stat">${[r.total!=100?`${r.total} of 100 cards`:'',r.bas?`${r.bas} basic land${r.bas==1?'':'s'} added (not in your ManaBox deck)`:'',r.unk?`${r.unk} card${r.unk==1?'':'s'} not looked up`:''].filter(Boolean).join(' · ')}</p>`:''}`}
  return`<article class="libt" data-libi="${i}">${head}<div class="libb"><h3>${cm?`<button class="linkb" data-lib="${i}">${esc(d.name)}</button>`:esc(d.name)}</h3>${body}<div class="row">${cm?`<button data-lib="${i}">${ok&&r.pot>r.score?'See the swaps':'Open deck'}</button>`:''}<button class="ghost" data-libcp="${i}">${esc(CPF[cpFmt()])}</button></div></div></article>`}
-function libTile(d){const i=S.decks.indexOf(d),el=document.querySelector(`#libGrid [data-libi="${i}"]`);if(el)el.outerHTML=libTileHTML(d,i)}
+function libTile(d,fresh){const i=S.decks.indexOf(d),el=document.querySelector(`#libGrid [data-libi="${i}"]`);if(!el)return;el.outerHTML=libTileHTML(d,i);if(fresh)libReveal(document.querySelector(`#libGrid [data-libi="${i}"]`))}
 function libDraw(){const g=$('libGrid');if(!g)return;if(!S.decks.length){g.innerHTML=`<div class="panel empty">No decks yet. Import a ManaBox export that includes your decks on the <a href="#/upload">Upload</a> tab, and they’ll appear here.</div>`;return}
  const so=S.opt?.libSort||'gain',R=d=>S.lib?.[d.name],v=d=>{const r=R(d);return r&&!r.err?r:null};$('libSort').value=so;
  const idx=S.decks.map((d,i)=>[d,i]).sort(([a],[b])=>{const x=v(a),y=v(b);if(!x||!y)return(!!y-!!x)||a.name.localeCompare(b.name);
@@ -3137,7 +3169,18 @@ function libDraw(){const g=$('libGrid');if(!g)return;if(!S.decks.length){g.inner
 function libShow(){$('libFmt').innerHTML=cpOpts();libDraw();libStat();libScoreAll()}
 $('libFmt').addEventListener('change',e=>{S.opt=S.opt||{};S.opt.cpFmt=e.target.value;save();for(const b of document.querySelectorAll('#libGrid [data-libcp]'))b.textContent=CPF[cpFmt()];const c=$('copy');if(c)c.textContent=CPF[cpFmt()];if($('cpFmt'))$('cpFmt').value=cpFmt()});
 $('libGrid').addEventListener('click',e=>{const cp=e.target.closest('[data-libcp]');if(cp){const d=S.decks[+cp.dataset.libcp];if(d)copyList(deckLists(d),d.name);return}const t=e.target.closest('[data-lib]');if(!t)return;const d=S.decks[+t.dataset.lib],r=S.lib?.[d?.name];if(!d)return;
- toUpgrade(deckText(d),r&&!r.err?r.br:undefined);setTimeout(()=>{fillUpPick();if([...$('uPick').options].some(o=>o.value==d.name))$('uPick').value=d.name},0)});
+ libOpen(d,r&&!r.err?r.br:undefined,t.closest('.libt'))});
+// Open a library deck on the Build tab. With View Transitions (and motion allowed) the deck is read first while the
+// library stays put, then the tile's art grows into the deck page's cover; otherwise it goes straight there.
+let LIBOPENING=0;
+async function libOpen(d,br,tile){const vt=!!document.startViewTransition&&!calm()&&tile;if(!vt){toUpgrade(deckText(d),br);setTimeout(()=>{fillUpPick();if([...$('uPick').options].some(o=>o.value==d.name))$('uPick').value=d.name},0);return}
+ if(LIBOPENING)return;LIBOPENING=1;tile.classList.add('opening');const art=tile.querySelector('.libart');
+ try{$('uList').value=deckText(d);if(br)$('uBr').value=String(br);S.opt=S.opt||{};S.opt.up={...(S.opt.up||{}),list:$('uList').value,...(br?{br:+br}:{})};save();setSrc('up');fillUpPick();if([...$('uPick').options].some(o=>o.value==d.name))$('uPick').value=d.name;
+  await upRead()}catch(e){}
+ tile.classList.remove('opening');LIBOPENING=0;if(TAB!='decks')return; // they moved on while it read: the deck waits on the Build tab
+ if(art)art.style.viewTransitionName='deck-art';
+ const tr=document.startViewTransition(()=>{if(art)art.style.viewTransitionName='';goTab('build');scrollTo(0,0);const c=document.querySelector('#out .cover');if(c)c.style.viewTransitionName='deck-art'});
+ tr.finished.finally(()=>{const c=document.querySelector('#out .cover');if(c)c.style.viewTransitionName='';if(art)art.style.viewTransitionName=''})}
 $('libGrid').addEventListener('change',e=>{const i=e.target.dataset.lc;if(i==null||!e.target.value)return;const d=S.decks[+i];d.cmds=[e.target.value];d.cmdManual=1;stale();save();renderAll();libDraw();libScoreAll()});
 $('libSort').addEventListener('change',e=>{S.opt=S.opt||{};S.opt.libSort=e.target.value;save();libDraw()});
 $('libRe').addEventListener('click',()=>libScoreAll(true));
