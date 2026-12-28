@@ -159,6 +159,11 @@ body.turned #game{padding:max(4px,env(safe-area-inset-left),env(safe-area-inset-
  .nav a[data-t=build][aria-current=page]::after{display:none}
  .nav a[data-t=build][aria-current=page] svg{box-shadow:0 0 0 2px var(--hot),0 4px 12px #0009,0 0 22px color-mix(in srgb,var(--molten) 60%,#0000)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#won{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:grid;gap:10px;justify-items:center;padding:16px 18px;border-radius:16px;background:var(--soot-deep);border:1px solid var(--seam-hi);box-shadow:0 0 0 4px #0008,0 0 24px color-mix(in srgb,var(--molten) 40%,#0000);text-align:center;max-width:min(340px,86vw)}
+#won b{font:800 26px/1.1 'Big Shoulders Display','Arial Narrow',sans-serif;color:var(--hot)}#won .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#ltoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:10px;background:var(--soot-deep);border:1px solid var(--seam-hi);color:var(--parchment);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}#ltoast.on{opacity:1}
+.qk[aria-pressed=true]{outline:2px solid var(--molten);outline-offset:1px}
 </style></head>
 <body>
 <div id="stage">
@@ -234,6 +239,17 @@ function render(){const Ly=lay(),g=$('game');Object.assign(g.style,{gridTemplate
    <div class="tools"><button data-act="cd" data-i="${i}" aria-label="${esc(p.name)}: commander damage">${IC.cd}</button><button data-act="ctr" data-i="${i}" aria-label="${esc(p.name)}: poison and other counters">${IC.ctr}</button><button data-act="set" data-i="${i}" aria-label="Edit ${esc(p.name)}">${IC.set}</button></div>
   </div></section>`}).join('');
  G.players.forEach((p,i)=>upd(i));placeMenu()}
+// The end of a game: when one player is left, offer to save the result, so your decks' records build up in Deckforge.
+let winT=0;
+function checkWin(){const b=$('won');if(!G||G.n<2||$('game').hidden)return;const alive=G.players.filter(p=>!outWhy(p)),sig=G.players.map(p=>outWhy(p)?1:0).join('');
+ if(alive.length!=1||G.rec||G.dismiss==sig){if(b&&(alive.length!=1||G.rec))b.remove();return}if(b)return;
+ const w=alive[0],el=document.createElement('div');el.id='won';el.setAttribute('role','dialog');el.setAttribute('aria-label','Game over');
+ el.innerHTML=`<b>${esc(w.name)} wins${w.deck?` with ${esc(w.deck)}`:''}</b><div class="acts"><button class="btn pri" id="wonSave">Save the result</button><button class="btn" id="wonNo">Keep playing</button></div>`;document.body.append(el);
+ $('wonSave').onclick=()=>{const rec={at:G.started,end:Date.now(),players:G.players.map(p=>({name:p.name,deck:p.deck||null,cmds:p.cmds.map(c=>c.n),won:p===w,out:outWhy(p)||null}))};
+  let all=[];try{all=JSON.parse(localStorage.getItem('deckforge.games')||'[]')}catch(e){}all.unshift(rec);try{localStorage.setItem('deckforge.games',JSON.stringify(all.slice(0,300)))}catch(e){}
+  G.rec=1;save();el.remove();toastL(G.players.some(p=>p.deck)?'Saved: the Decks tab shows each deck’s record':'Saved. Pick each player’s deck (Edit player) to build up your decks’ records')};
+ $('wonNo').onclick=()=>{G.dismiss=sig;save();el.remove()}}
+function toastL(m){let t=$('ltoast');if(!t){t=document.createElement('div');t.id='ltoast';document.body.append(t)}t.textContent=m;t.classList.add('on');clearTimeout(toastL.h);toastL.h=setTimeout(()=>t.classList.remove('on'),3200)}
 function outWhy(p){if(p.life<=0)return'Out of life';if(p.poison>=10)return'10 poison';if(Object.values(p.cd).some(v=>v>=21))return'21 commander damage';return''}
 function upd(i){const p=G.players[i],el=document.querySelector(`.pl[data-i="${i}"]`);if(!el)return;
  el.querySelector('.life').textContent=fmtN(p.life);
@@ -243,7 +259,7 @@ function upd(i){const p=G.players[i],el=document.querySelector(`.pl[data-i="${i}
  if(p.poison&&p.poison<10)c.push(`<span>☠ ${p.poison}</span>`);if(cdMax&&cdMax<21)c.push(`<span>⚔ ${cdMax}</span>`);
  if(p.tax[0]||p.tax[1])c.push(`<span>Tax +${p.tax[0]*2}${p.cmds.length>1?' / +'+p.tax[1]*2:''}</span>`);
  if(p.energy)c.push(`<span>⚡ ${p.energy}</span>`);if(p.exp)c.push(`<span>✦ ${p.exp}</span>`);if(p.rad)c.push(`<span>☢ ${p.rad}</span>`);
- fitChips(el.querySelector('.chips'),c);el.classList.toggle('out',!!why);
+ fitChips(el.querySelector('.chips'),c);el.classList.toggle('out',!!why);clearTimeout(winT);winT=setTimeout(checkWin,700);
  el.setAttribute('aria-label',`${p.name}: ${p.life} life${why?', '+why:''}`)}
 // In a cramped panel the chips would wrap into a second row behind the buttons: show those that fit on one line, then
 // "+N" for the rest (the counters button lists them all).
@@ -345,7 +361,7 @@ function drawSet(){const i=SET.i,p=G.players[i],r=rotOf(i),decks=myDecks(),rec=r
  ${searching?`<label class="stat">${SET.slot?'Search for the partner or background':'Search Scryfall for a commander'}<input id="q" value="${esc(SET.q)}" placeholder="e.g. Atraxa" autocomplete="off" enterkeyhint="search"></label>
   <div id="res">${SET.err?`<p class="hint">${esc(SET.err)}</p>`:SET.busy?`<p class="hint">${esc(SET.busy)}</p>`:SET.res.map(n=>`<button data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>
   ${p.cmds.length?'<button class="btn" data-s-cancel>Cancel search</button>':''}`:''}
- ${decks.length?`<h4>Your Deckforge decks</h4><div class="chiprow">${decks.map((d,j)=>`<button class="qk" data-deck="${j}"><i style="background-image:${bgU(d.cmds[0].art)}"></i><span>${esc(d.name)}</span></button>`).join('')}</div>`:''}
+ ${decks.length?`<h4>Your Deckforge decks</h4><div class="chiprow">${decks.map((d,j)=>`<button class="qk" data-deck="${j}" aria-pressed="${p.deck==d.name}"><i style="background-image:${bgU(d.cmds[0].art)}"></i><span>${esc(d.name)}</span></button>`).join('')}</div>`:''}
  ${rec.length?`<h4>Recently used</h4><div class="chiprow">${rec.map((c,j)=>`<button class="qk" data-rec="${esc(c.n)}"><i style="background-image:${bgU(c.art)}"></i><span>${esc(c.n)}</span></button>`).join('')}</div>`:''}
  <h3>Background</h3>
  <div class="seg"><button class="btn" data-bg="art" aria-pressed="${p.bg=='art'}"${p.cmds.some(c=>okU(c.art))?'':' disabled'}>Commander art</button><button class="btn" data-bg="colour" aria-pressed="${p.bg!='art'}">Colour</button></div>
@@ -357,13 +373,13 @@ function drawSet(){const i=SET.i,p=G.players[i],r=rotOf(i),decks=myDecks(),rec=r
  const q=$('q');if(q){q.oninput=e=>{SET.q=e.target.value;clearTimeout(acT);acT=setTimeout(search,250)};q.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();const n=SET.res[0]||SET.q.trim();if(n)pick(n)}};if(SET.focus){q.focus();q.setSelectionRange(q.value.length,q.value.length);SET.focus=0}}
  s.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>pick(b.dataset.name));
  s.querySelectorAll('[data-s-pick]').forEach(b=>b.onclick=()=>{SET.slot=+b.dataset.sPick;SET.q='';SET.res=[];SET.err='';SET.arts=null;SET.focus=1;drawSet()});
- s.querySelectorAll('[data-s-del]').forEach(b=>b.onclick=()=>{p.cmds.splice(+b.dataset.sDel,1);if(!p.cmds.some(c=>c.art))p.bg='colour';if(!p.cmds.length)SET.slot=0;SET.arts=null;save();render();drawSet()});
+ s.querySelectorAll('[data-s-del]').forEach(b=>b.onclick=()=>{p.cmds.splice(+b.dataset.sDel,1);p.deck=null;if(!p.cmds.some(c=>c.art))p.bg='colour';if(!p.cmds.length)SET.slot=0;SET.arts=null;save();render();drawSet()});
  s.querySelectorAll('[data-s-art]').forEach(b=>b.onclick=()=>arts(+b.dataset.sArt));
  s.querySelector('[data-s-cancel]')?.addEventListener('click',()=>{SET.slot=null;SET.err='';drawSet()});
  s.querySelector('[data-arts-close]')?.addEventListener('click',()=>{SET.arts=null;drawSet()});
  s.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{const a=SET.arts.list[+b.dataset.art],c=p.cmds[SET.arts.k];if(!c)return;c.art=a.u;p.bg='art';remember(c);save();render();drawSet()});
- s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>setCmds(decks[+b.dataset.deck].cmds));
- s.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const c=recent.find(x=>x.n==b.dataset.rec);if(!c)return;const k=SET.slot??0;p.cmds[Math.min(k,p.cmds.length)]={...c};if(c.art)p.bg='art';SET.slot=null;remember(c);save();render();drawSet()});
+ s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>setCmds(decks[+b.dataset.deck].cmds,decks[+b.dataset.deck].name));
+ s.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const c=recent.find(x=>x.n==b.dataset.rec);if(!c)return;const k=SET.slot??0;p.cmds[Math.min(k,p.cmds.length)]={...c};p.deck=null;if(c.art)p.bg='art';SET.slot=null;remember(c);save();render();drawSet()});
  s.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{p.bg=b.dataset.bg;save();render();drawSet()});
  s.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{p.colour=b.dataset.col;p.bg='colour';save();render();drawSet()});
  $('pCol').oninput=e=>{p.colour=e.target.value;p.bg='colour';save();render()};$('pCol').onchange=()=>drawSet();
@@ -372,9 +388,9 @@ async function search(){const q=SET.q.trim();if(q.length<2){SET.res=[];SET.err='
  try{const j=await scry('/cards/autocomplete?q='+encodeURIComponent(q));if(SET.q.trim()!=q)return;SET.res=(j.data||[]).slice(0,12);SET.err=SET.res.length?'':'No cards called that on Scryfall.'}catch(e){SET.res=[];SET.err="Couldn't reach Scryfall. Check your connection, or pick from your decks or recent commanders."}refreshRes()}
 function refreshRes(){if(SH?.t!='set')return;const r=$('res');if(!r)return;r.innerHTML=SET.err?`<p class="hint">${esc(SET.err)}</p>`:SET.res.map(n=>`<button data-name="${esc(n)}">${esc(n)}</button>`).join('');r.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>pick(b.dataset.name))}
 async function pick(n){const p=G.players[SET.i],k=Math.min(SET.slot??0,p.cmds.length);SET.busy='Fetching '+n+'…';SET.err='';refreshRes();
- try{const c=cardOf(await scry('/cards/named?exact='+encodeURIComponent(n)));p.cmds[k]=c;if(c.art)p.bg='art';remember(c);SET.slot=null;SET.q='';SET.res=[];SET.busy='';save();render();drawSet()}
+ try{const c=cardOf(await scry('/cards/named?exact='+encodeURIComponent(n)));p.cmds[k]=c;p.deck=null;if(c.art)p.bg='art';remember(c);SET.slot=null;SET.q='';SET.res=[];SET.busy='';save();render();drawSet()}
  catch(e){SET.busy='';SET.err="Couldn't fetch that card from Scryfall.";refreshRes()}}
-async function setCmds(cs){const p=G.players[SET.i];p.cmds=cs.map(c=>({...c}));SET.slot=null;SET.arts=null;
+async function setCmds(cs,deck){const p=G.players[SET.i];p.cmds=cs.map(c=>({...c}));p.deck=deck||null;SET.slot=null;SET.arts=null;
  for(const c of p.cmds)if(!c.art){try{Object.assign(c,cardOf(await scry('/cards/named?exact='+encodeURIComponent(c.n))))}catch(e){}}
  if(p.cmds.some(c=>c.art))p.bg='art';p.cmds.forEach(remember);save();render();if(SH?.t=='set')drawSet()}
 async function arts(k){const c=G.players[SET.i].cmds[k];if(!c)return;SET.arts={k,list:null};SET.busy='Finding every printing of '+c.n+'…';SET.err='';SET.slot=null;drawSet();
@@ -411,7 +427,7 @@ function menuAct(m,b){
  else if(m=='dice')openDice();
  else if(m=='hist')openHist();
  else if(m=='new'){if(!newArm){newArm=1;b.classList.add('arm');b.textContent='Tap again to reset';setTimeout(()=>{if(b.isConnected){newArm=0;b.classList.remove('arm');b.textContent='New game'}},3000);return}
-  snap('new');G.players.forEach(p=>fresh(p));G.monarch=G.initiative=null;G.log=[];G.started=Date.now();save();closeSheet();render()}
+  snap('new');G.players.forEach(p=>fresh(p));G.monarch=G.initiative=null;G.log=[];G.started=Date.now();G.rec=0;G.dismiss=null;$('won')?.remove();save();closeSheet();render()}
  else if(m=='setup'){closeSheet();showSetup()}
  else if(m=='lock'){G.lock=G.lock===false;save();nativeLock(G.lock);sizes();openMenu()}
  else if(m=='wake'){G.wake=!G.wake;save();if(G.wake)wake();else WL?.release();openMenu()}
