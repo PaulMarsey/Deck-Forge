@@ -150,23 +150,29 @@ body.turned #game{padding:max(4px,env(safe-area-inset-left),env(safe-area-inset-
 #setup{padding-top:76px}
 @media(max-width:760px){.nav{top:auto;bottom:0;justify-content:space-around;gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid #070504;box-shadow:inset 0 1px 0 var(--seam-hi),0 -6px 18px #0006}
  .nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px}
- #setup{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(80px + env(safe-area-inset-bottom))}}
+ #setup{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ /* Build is the forge's main job, so on a phone it sits raised in the middle of the bar as a disc of hot metal */
+ .nav a[data-t=build]{color:var(--hot)}
+ .nav a[data-t=build] svg{box-sizing:content-box;width:24px;height:24px;padding:11px;margin-top:-24px;border-radius:50%;background:var(--heat);color:var(--on-molten);stroke-width:2.1;
+  border:3px solid var(--soot-deep);box-shadow:0 0 0 1px var(--molten-rim),0 4px 12px #0009,0 0 16px color-mix(in srgb,var(--molten) 35%,#0000)}
+ .nav a[data-t=build][aria-current=page]{background:none;border-color:transparent;box-shadow:none}
+ .nav a[data-t=build][aria-current=page]::after{display:none}
+ .nav a[data-t=build][aria-current=page] svg{box-shadow:0 0 0 2px var(--hot),0 4px 12px #0009,0 0 22px color-mix(in srgb,var(--molten) 60%,#0000)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
 <div id="stage">
 <main id="game" aria-label="Life totals" hidden></main>
-<button id="menuBtn" aria-label="Menu" hidden><svg viewBox="44 71 419 419" aria-hidden="true"><path d="M52 268 Q92 262 128 262 L452 262 L452 308 L410 316 Q372 330 366 360 L372 390 L422 416 L422 442 L102 442 L102 416 L152 390 L158 360 Q152 332 124 322 Q82 304 52 268 Z" fill="currentColor"/><g transform="translate(214 254) rotate(-12)"><path d="M34 -88 L244 -84 Q262 -72 244 -60 L34 -56 Z" fill="currentColor"/><path d="M-40 0 L40 0 L35 -16 L35 -114 L40 -130 L-40 -130 L-35 -114 L-35 -16 Z" fill="currentColor"/></g><g stroke="currentColor" stroke-width="15" stroke-linecap="round"><path d="M156.6 249.9L111.0 243.5"/><path d="M163.8 229.0L123.9 206.0"/><path d="M178.3 212.3L150.0 176.0"/><path d="M200.0 201.7L188.8 157.1"/></g></svg></button>
+<button id="menuBtn" aria-label="Menu" hidden><svg viewBox="40 40 432 432" aria-hidden="true"><rect x="114.0" y="122.0" width="244" height="340" rx="26" transform="rotate(-8 236 292)" fill="currentColor"/><g stroke="currentColor" stroke-width="24" stroke-linecap="round"><path d="M330.0 76.8L324.6 25.1"/><path d="M351.9 85.9L398.7 33.8"/><path d="M363.1 104.6L418.9 100.7"/></g></svg></button>
 <div id="sheet" class="sheet" hidden></div>
 </div>
 <div id="setup" class="sheet" hidden></div>
 <nav class="nav" id="lnav" hidden aria-label="Deckforge sections">
- <a href="./#/upload" data-t="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Upload</span></a>
  <a href="./#/collection" data-t="collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9"/></svg><span>Collection</span></a>
- <a href="./#/decks" data-t="decks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9.5 4v15M13.5 5l4.2 14"/><path d="M3 20.5h18"/></svg><span>Decks</span></a>
  <a href="./#/finder" data-t="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5"/></svg><span>Finder</span></a>
  <a href="./#/build" data-t="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 13.5 11.5"/><path d="m11 5 3-3 8 8-3 3zM9.5 6.5l8 8"/></svg><span>Build</span></a>
- <a href="life.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
+ <a href="./#/decks" data-t="decks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9.5 4v15M13.5 5l4.2 14"/><path d="M3 20.5h18"/></svg><span>Decks</span></a>
+ <a href="life.html" aria-current="page" aria-label="Life counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
 </nav>
 <script>
 'use strict';
@@ -394,7 +400,7 @@ function openMenu(){newArm=0;const w='wakeLock' in navigator;
   <button class="btn" data-m="lock" aria-pressed="${G.lock!==false}">${G.lock!==false?'🔒 Screen locked':'Screen turns with phone'}</button>
   ${w?`<button class="btn" data-m="wake" aria-pressed="${!!G.wake}">${G.wake?'Screen stays on':'Screen can sleep'}</button>`:''}
   ${canFull?'<button class="btn" data-m="full">Full screen</button>':''}
-  <a class="btn" href="./"><svg style="width:22px;height:22px" viewBox="44 71 419 419" aria-hidden="true"><path d="M52 268 Q92 262 128 262 L452 262 L452 308 L410 316 Q372 330 366 360 L372 390 L422 416 L422 442 L102 442 L102 416 L152 390 L158 360 Q152 332 124 322 Q82 304 52 268 Z" fill="currentColor"/><g transform="translate(214 254) rotate(-12)"><path d="M34 -88 L244 -84 Q262 -72 244 -60 L34 -56 Z" fill="currentColor"/><path d="M-40 0 L40 0 L35 -16 L35 -114 L40 -130 L-40 -130 L-35 -114 L-35 -16 Z" fill="currentColor"/></g><g stroke="currentColor" stroke-width="15" stroke-linecap="round"><path d="M156.6 249.9L111.0 243.5"/><path d="M163.8 229.0L123.9 206.0"/><path d="M178.3 212.3L150.0 176.0"/><path d="M200.0 201.7L188.8 157.1"/></g></svg> Deckforge</a>
+  <a class="btn" href="./"><svg style="width:22px;height:22px" viewBox="40 40 432 432" aria-hidden="true"><rect x="114.0" y="122.0" width="244" height="340" rx="26" transform="rotate(-8 236 292)" fill="currentColor"/><g stroke="currentColor" stroke-width="24" stroke-linecap="round"><path d="M330.0 76.8L324.6 25.1"/><path d="M351.9 85.9L398.7 33.8"/><path d="M363.1 104.6L418.9 100.7"/></g></svg> Deckforge</a>
  </div></div>`);
  clearInterval(menuT);menuT=setInterval(()=>{const t=$('gTime');if(t)t.textContent=since(G.started);else clearInterval(menuT)},1000);
  $('sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>menuAct(b.dataset.m,b))}

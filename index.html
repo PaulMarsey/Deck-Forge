@@ -89,7 +89,7 @@ label{font-size:14px;font-weight:600;display:block;margin-top:10px}
 .rng{color:var(--ash);font-weight:400;font-size:12px;white-space:nowrap}
 .podst{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.podst td,.podst th{padding:5px 6px;border-bottom:1px solid var(--iron-hi);text-align:left}.podst td.r,.podst th.r{text-align:right;font-variant-numeric:tabular-nums}
 #uPodPc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(max-width:600px){#uPodPc{grid-template-columns:1fr}}
-.linkb{background:none;border:0;padding:0;min-height:0;color:var(--parchment);text-decoration-color:var(--brass);text-underline-offset:3px;text-decoration:underline;font:inherit;cursor:pointer;box-shadow:none}
+.linkb{background:none;border:0;padding:0;min-height:0;color:var(--parchment);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px;font:inherit;cursor:pointer;box-shadow:none;text-shadow:none}
 .check li{color:var(--parchment)}.check li.ck-ok span{color:var(--quench)}.check li.ck-warn span{color:var(--spark)}.check li.ck-bad span{color:var(--ember)}.check li.ck-bad{font-weight:600}
 .curve{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:110px;margin-top:12px}
 .curve div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--ash)}
@@ -135,7 +135,7 @@ body{min-height:100vh;color:var(--parchment);background:radial-gradient(ellipse 
 .top svg.scene{position:absolute;right:0;top:0;height:100%;width:min(760px,100%);z-index:0}
 .top h1{font-weight:800;letter-spacing:.03em;color:var(--hot);text-shadow:0 0 2px #ffb35c,0 0 14px color-mix(in srgb,var(--molten) 80%,#0000),0 0 34px #ff5a0a66}
 .top p{color:var(--parchment);text-shadow:0 1px 2px #000}
-.badge{background:color-mix(in srgb,var(--soot-deep) 80%,#0000);border:1px solid var(--seam-hi);color:var(--parchment)}.badge.live i{background:var(--molten);box-shadow:0 0 6px var(--molten)}.badge.off i{background:var(--ash)}
+.badge{background:color-mix(in srgb,var(--soot-deep) 80%,#0000);border:1px solid var(--seam-hi);color:var(--parchment)}.badge.live i{background:var(--quench);box-shadow:0 0 6px color-mix(in srgb,var(--quench) 70%,#0000)}.badge.off i{background:var(--ash)}
 @media(max-width:700px){.top{min-height:340px;justify-content:flex-end}.top svg.scene{opacity:.34;width:100%}.top>*:not(svg){max-width:100%}}
 /* Panels: hammered iron plates with four rivets and a hot edge along the top */
 .panel{position:relative;
@@ -381,7 +381,7 @@ button.libart,button.libart:hover:not(:disabled){position:relative;display:block
 .cover .cact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cover .cact select{width:auto;margin:0}
 .cover .ctop{position:absolute;z-index:2;left:12px;top:10px}.cover .ctop button{margin:0;padding:0 14px;font-size:14px;background:color-mix(in srgb,var(--soot-deep) 82%,#0000);border-color:var(--seam-hi)}
 .cover .by{position:absolute;z-index:2;right:12px;top:10px;font-size:12px;color:color-mix(in srgb,var(--parchment) 85%,#0000);text-shadow:0 1px 2px #000;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:600px){.cover .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.cover .chips::-webkit-scrollbar{display:none}.cover{padding-top:58px}.cover h2{font-size:clamp(30px,9vw,44px)}}
+@media(max-width:600px){.cover .chips li{font-size:13px;padding:2px 8px}.cover .chips b{font-size:16px}.cover{padding-top:58px}.cover h2{font-size:clamp(30px,9vw,44px)}}
 @media(max-width:600px){.cover{min-height:260px}.cover .cin{padding:18px 16px 16px}.cover .cact{width:100%;display:grid;grid-template-columns:1fr 1fr}.cover .cact>*{width:100%}.cover .by{max-width:45%}}
 .dtabs{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:7;display:flex;gap:4px;margin:0 -18px 14px;padding:6px 10px;background:linear-gradient(180deg,var(--iron-hi),var(--iron-lo));border-bottom:1px solid #070504;box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 var(--seam-hi),0 6px 14px #0005}
 @media(min-width:761px){.dtabs{top:61px}}
@@ -492,8 +492,35 @@ html.dfi-on{overflow:hidden}
 #dfi .dfi-tt{position:absolute;left:0;right:0;z-index:1;text-align:center;font-family:'Big Shoulders Display','Arial Narrow',sans-serif;font-weight:800;line-height:1;letter-spacing:.04em;
  color:var(--hot);text-shadow:0 0 2px #ffb35c,0 0 16px color-mix(in srgb,var(--molten) 80%,#0000),0 0 42px #ff5a0a80;opacity:0}
 .top h1{cursor:pointer}
+/* The mark: the struck card, beside the name */
+.top h1 .mark{display:inline-block;width:.84em;height:.84em;margin-right:.24em;vertical-align:-.06em;border-radius:22%;box-shadow:0 0 16px color-mix(in srgb,var(--molten) 40%,#0000)}
+/* Upload sits in the bar only before there's a collection (and while you're on it) */
+body:not(.nocol):not([data-tab=upload]) .nav a[data-t=upload]{display:none}
+.phead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:6px}.phead h2{margin:0}.phead .file{min-height:38px;font-size:14px}
+@media(max-width:760px){
+ /* Build is the forge's main job, so on a phone it sits raised in the middle of the bar as a disc of hot metal */
+ .nav a[data-t=build]{color:var(--hot)}
+ .nav a[data-t=build] svg{box-sizing:content-box;width:24px;height:24px;padding:11px;margin-top:-24px;border-radius:50%;background:var(--heat);color:var(--on-molten);stroke-width:2.1;
+  border:3px solid var(--soot-deep);box-shadow:0 0 0 1px var(--molten-rim),0 4px 12px #0009,0 0 16px color-mix(in srgb,var(--molten) 35%,#0000)}
+ .nav a[data-t=build][aria-current=page]{background:none;border-color:transparent;box-shadow:none}
+ .nav a[data-t=build][aria-current=page]::after{display:none}
+ .nav a[data-t=build][aria-current=page] svg{box-shadow:0 0 0 2px var(--hot),0 4px 12px #0009,0 0 22px color-mix(in srgb,var(--molten) 60%,#0000)}
+ /* the slim header is one row: mark, name, and the Scryfall status as a dot (tap it for the words) */
+ body:not([data-tab=upload]) .top{flex-wrap:nowrap;gap:10px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:10px}
+ body:not([data-tab=upload]) .top h1{font-size:25px}
+ body:not([data-tab=upload]) .top .badge{margin:0 -6px 0 auto;padding:12px;gap:0;font-size:0;background:none;border:0;cursor:pointer}
+ body:not([data-tab=upload]) .top .badge i{width:10px;height:10px}}
+/* Phone layout */
+.more{display:none}
+@media(max-width:760px){
+ .lede:not(.open){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}
+ .more{display:inline-block;margin:0 0 10px;font-size:14px;color:var(--parchment)}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;padding:0 10px;font-size:14px}
+ .stickact{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;margin:8px -10px;padding:8px 10px;border-radius:12px;
+  background:color-mix(in srgb,var(--iron) 92%,#0000);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 -8px 18px -10px #000c}
+ .stickact #build{flex:1;justify-content:center}}
 </style></head><body>
-<script>/* open on the right tab straight away: from the address, else the last one used */(function(){var T=['upload','collection','decks','finder','build'],t=location.hash.replace(/^#\/?/,'');if(T.indexOf(t)<0){try{t=localStorage.getItem('deckforge.tab')}catch(e){}}if(T.indexOf(t)<0){var c=0;try{c=Object.keys((JSON.parse(localStorage.getItem('deckforge.v1'))||{}).col||{}).length}catch(e){}t=c?'finder':'upload'}document.body.setAttribute('data-tab',t)})()</script>
+<script>/* open on the right tab straight away: from the address, else the last one used */(function(){var T=['upload','collection','decks','finder','build'],t=location.hash.replace(/^#\/?/,'');if(T.indexOf(t)<0){try{t=localStorage.getItem('deckforge.tab')}catch(e){}}var c=0;try{c=Object.keys((JSON.parse(localStorage.getItem('deckforge.v1'))||{}).col||{}).length}catch(e){}if(!c)document.body.classList.add('nocol');if(T.indexOf(t)<0)t=c?'finder':'upload';document.body.setAttribute('data-tab',t)})()</script>
 <script>/* opening animation: the forge (see OPENING in the styles). Drawn in a 360x640 layout, scaled to fit and centred. */(function(){
  const KEY='deckforge.intro';
  window.dfIntro=function(force){
@@ -640,15 +667,15 @@ html.dfi-on{overflow:hidden}
 <g><path d="M470 201L560 196L571 211L481 216Z" fill="url(#fg-hot)"/><path d="M477 203L556 199L564 210L485 214Z" fill="none" stroke="#b8380a" stroke-width="1.2" opacity=".7"/><path class="fg-hot" d="M470 201L560 196L571 211L481 216Z" fill="#fff6dc" opacity="0"/></g><ellipse cx="520" cy="206" rx="70" ry="22" fill="url(#fg-cast)" opacity=".9"/>
 <g class="fg-ham"><g transform="translate(690 92) rotate(146.15)"><rect x="-40" y="-5" width="192.7" height="10" rx="4" fill="url(#fg-handle)" stroke="#000"/><rect x="178.7" y="-22" width="26" height="44" rx="4" fill="url(#fg-iron)" stroke="#000" stroke-width="1.5"/><rect x="178.7" y="-22" width="26" height="5" rx="2" fill="#7a6a5e"/><rect x="198.7" y="-20" width="4" height="40" rx="1.5" fill="#8a7a6e"/></g></g>
 <g class="fg-spk" opacity="0"><circle cx="520" cy="206" r="26" fill="url(#fg-flash)"/><g stroke="#ffd37a" stroke-width="2" stroke-linecap="round"><path d="M530.7 200.9L555.4 189.3"/><path d="M527.8 205.3L544.5 203.7"/><path d="M521.8 200.1L528.4 178.5"/><path d="M517.4 196.7L512.6 179.7"/><path d="M509.0 203.6L488.1 199.1"/><path d="M531.1 203.6L554.1 198.7"/><path d="M518.9 196.9L514.9 162.4"/><path d="M522.6 197.0L532.1 164.6"/><path d="M528.7 203.6L555.4 196.5"/><path d="M524.5 200.1L539.6 180.4"/><path d="M529.0 204.6L560.2 199.8"/><path d="M511.6 205.0L478.6 201.0"/><path d="M510.4 204.6L477.0 199.6"/><path d="M510.6 203.4L483.5 196.1"/></g></g>
-</svg><h1>Deckforge</h1><p>Builds a Commander deck from your ManaBox collection using only copies that aren't already sleeved in another deck, so there's nothing to proxy or swap out. Paste any Moxfield or Archidekt list to see what you can pull and what to buy.</p><span class="badge" id="sbadge"><i></i><span>Checking Scryfall…</span></span>
+</svg><h1><img class="mark" src="icons/favicon.svg" alt="" width="40" height="40">Deckforge</h1><p>Builds a Commander deck from your ManaBox collection using only copies that aren't already sleeved in another deck, so there's nothing to proxy or swap out. Paste any Moxfield or Archidekt list to see what you can pull and what to buy.</p><span class="badge" id="sbadge"><i></i><span>Checking Scryfall…</span></span>
 <div class="inst"><button id="install" hidden>Install Deckforge</button><p class="ios" id="iosHint" hidden>Install on iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div></header>
 <nav class="nav" id="nav" aria-label="Deckforge sections">
  <a href="#/upload" data-t="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Upload</span></a>
  <a href="#/collection" data-t="collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 6.5V19a2 2 0 0 0 2 2h9"/></svg><span>Collection</span></a>
- <a href="#/decks" data-t="decks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9.5 4v15M13.5 5l4.2 14"/><path d="M3 20.5h18"/></svg><span>Decks</span></a>
  <a href="#/finder" data-t="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2M8 10.5h5M10.5 8v5"/></svg><span>Finder</span></a>
  <a href="#/build" data-t="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 13.5 11.5"/><path d="m11 5 3-3 8 8-3 3zM9.5 6.5l8 8"/></svg><span>Build</span></a>
- <a href="life.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
+ <a href="#/decks" data-t="decks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15M9.5 4v15M13.5 5l4.2 14"/><path d="M3 20.5h18"/></svg><span>Decks</span></a>
+ <a href="life.html" aria-label="Life counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/></svg><span>Life</span></a>
 </nav>
 <main class="wrap">
 <section class="tab two" data-tab="upload" id="t-upload" aria-label="Upload">
@@ -681,7 +708,7 @@ html.dfi-on{overflow:hidden}
 </section>
 <section class="tab" data-tab="collection" id="t-collection" aria-label="Collection">
  <p class="panel needcol">Import your ManaBox CSV on the <a href="#/upload">Upload</a> tab first. Everything here is worked out from it.</p>
- <div class="panel" id="colPanel"><h2>Collection</h2>
+ <div class="panel" id="colPanel"><div class="phead"><h2>Collection</h2><a class="file ghost" href="#/upload" id="toUpload">Update from ManaBox</a></div>
   <div class="tabs" role="tablist"><button id="tabCards" class="" role="tab">Cards</button><button id="tabSup" class="ghost" role="tab">Commander support</button><button id="tabStap" class="ghost" role="tab">Staples</button></div>
   <div id="vCards">
    <div id="cCats"></div><div id="cTags"></div>
@@ -770,7 +797,7 @@ html.dfi-on{overflow:hidden}
   </div>
   <label><input type="checkbox" id="basics" checked style="width:auto;min-height:0;margin-right:6px">Basic lands are always available</label>
   <label><input type="checkbox" id="borrow" style="width:auto;min-height:0;margin-right:6px">Try cards from my other decks, then say whether to proxy, buy or swap each one</label>
-  <div class="row"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
+  <div class="row stickact"><button id="build">Build deck</button><button class="ghost" id="refine" hidden>Refine with Claude</button></div>
   <div class="row"><button class="ghost" id="edhLoad">Load EDHREC data</button><button class="ghost" id="edhRank">Rank my commanders</button></div>
   <p class="stat" id="buildStat"></p></div>
   <div class="panel" id="afPanel"><h2>Commanders for an archetype</h2>
@@ -805,6 +832,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).split(' // ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const toast=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>m.classList.remove('on'),2600)};
+$('sbadge').addEventListener('click',()=>{if(matchMedia('(max-width:760px)').matches)toast($('sbadge').textContent.trim())});
 
 let S={col:{},decks:[],meta:{},wish:{},scan:null,art:{},opt:{deckUse:'none',v:2},imp:null};let LIVE=false;let lastList=null;let built=null;let stopFlag=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Browser storage full or blocked — use Copy backup')}};
@@ -1578,7 +1606,8 @@ function setBTab(k,focus){if(!BTABS.some(t=>t[0]==k))return;const from=BTABS.fin
  for(const [t] of BTABS){const btn=$('btab-'+t),p=$('bpan-'+t);if(!btn||!p)continue;const on=t==k;btn.setAttribute('aria-selected',on);btn.tabIndex=on?0:-1;p.hidden=!on}
  if(from!=to&&!calm())$('bpan-'+k)?.animate([{opacity:0,transform:`translateX(${to>from?14:-14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'});
  if(focus)$('btab-'+k)?.focus();if(k=='up'&&built)buyPrices(built,true);
- const bar=document.querySelector('#out .dtabs');if(bar){const r=bar.getBoundingClientRect();if(r.top<0||r.top>innerHeight-80)bar.scrollIntoView({behavior:smooth(),block:'start'})}}
+ const bar=document.querySelector('#out .dtabs');if(bar){const r=bar.getBoundingClientRect();if(r.top<0||r.top>innerHeight-80)bar.scrollIntoView({behavior:smooth(),block:'start'});
+  else{const p=$('bpan-'+k)?.getBoundingClientRect();if(p&&p.top<r.bottom)scrollBy({top:p.top-r.bottom-10,behavior:smooth()})}}}
 // Precons that bring cards for this deck: ones inside the commander's colours, ranked by the cards EDHREC's players run
 // with this commander that you don't own. A precon this commander leads comes first.
 let pcUseTry=0,pcArtTry=0;
@@ -3461,5 +3490,20 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 document.querySelector('.top h1')?.addEventListener('click',()=>window.dfIntro?.(true));document.querySelector('.top h1')?.setAttribute('title','Replay the opening');
 renderAll();renderWish();loadFx();loadCombos();setSrc(S.opt?.bsrc);fillUpPick();
 {let t=hashTab()||document.body.dataset.tab;if(t=='upgrade'){setSrc('up');t='build'}if(!TABS.includes(t))t='upload';showTab(t);history.replaceState(null,'','#/'+t);scrollTo(0,0)}
-}
-</script></body></html>
+/* ---------- phone helpers ---------- */
+// Swipe left or right on the deck page to move between Deck, Upgrades, Optimise and Precons. Not when the swipe starts on
+// a control or inside something that scrolls sideways itself.
+{let sx=0,sy=0,st=0,ok=false;const out=$('out');
+ const sideways=(el)=>{for(let e=el;e&&e!==out;e=e.parentElement){if(e.scrollWidth>e.clientWidth+2&&/auto|scroll/.test(getComputedStyle(e).overflowX))return true}return false};
+ out.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length==1&&BMODE=='deck'&&!!out.querySelector('.dtabs')&&!e.target.closest('input,select,textarea,label,.cover')&&!sideways(e.target);sx=t.clientX;sy=t.clientY;st=performance.now()},{passive:true});
+ out.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(performance.now()-st>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
+  const i=BTABS.findIndex(x=>x[0]==BTAB),j=i+(dx<0?1:-1);if(j>=0&&j<BTABS.length&&$('btab-'+BTABS[j][0]))setBTab(BTABS[j][0])},{passive:true});
+ out.addEventListener('touchcancel',()=>{ok=false},{passive:true})}
+// Long explanations at the top of a panel fold to two lines on a phone, with a How it works toggle (not Upload's steps).
+function foldLedes(root=document){for(const p of root.querySelectorAll('.panel>p.hint,.panel>.phead+p.hint,#vSup>p.hint,#vStap>p.hint')){
+  if(p.classList.contains('lede')||p.textContent.length<170||p.closest('#t-upload'))continue;p.classList.add('lede');
+  const b=document.createElement('button');b.type='button';b.className='linkb more';b.textContent='How it works';b.setAttribute('aria-expanded','false');
+  b.addEventListener('click',()=>{const o=p.classList.toggle('open');b.textContent=o?'Hide':'How it works';b.setAttribute('aria-expanded',o)});p.after(b)}}
+foldLedes();
+}</script></body></html>

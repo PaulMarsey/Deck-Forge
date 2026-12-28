@@ -2,7 +2,7 @@
 
 Builds a Magic: The Gathering Commander deck from your ManaBox collection using only copies that aren't already in another deck, so nothing needs proxying.
 
-The app has six sections on a nav bar (along the bottom on a phone, across the top on a computer):
+The app has five sections on a bar along the bottom on a phone (with Build raised in the middle) or across the top on a computer: Collection, Finder, Build, Decks and Life. Before you've imported a collection the app opens on **Upload**, which also sits in the bar until then; after that it's one tap from **Update from ManaBox** on the Collection tab.
 
 - **Upload:** import your ManaBox CSV, check each deck's commander, choose how cards in decks are treated, card data lookup, backup and restore
 - **Collection:** your cards sorted into categories, Commander support, and the wishlist
@@ -12,11 +12,13 @@ The app has six sections on a nav bar (along the bottom on a phone, across the t
 - **Build:** two choices at the top. **Build a new deck** has the deck builder, commanders ranked for an archetype, and checking a pasted list or an official precon against your collection. **Upgrade a deck** takes one of your ManaBox decks or a pasted list and suggests swaps from your collection or someone else's. Either way the tab becomes a page for that deck (see below). Old `#/upgrade` links open the upgrade side
 - **Life:** the life counter
 
-The look is a molten forge: soot-black iron plates held with rivets, edges glowing like metal fresh from the fire, molten orange buttons and gauges, and titles that glow like hot iron, set in Big Shoulders Display with IBM Plex Sans text. The header shows the smithy (a hearth roaring behind an anvil, a red-hot card on the anvil, a hammer striking it in a burst of sparks, steam rising from the quench bucket); its motion pauses on the slim header of the other tabs and stops if your phone has reduced motion turned on.
+The look is a molten forge: soot-black iron plates held with rivets, edges glowing like metal fresh from the fire, titles that glow like hot iron, set in Big Shoulders Display with IBM Plex Sans text. Each colour has one job: molten orange only for the main button, the tab you're on and what's selected; brass for labels; gold for scores; cooled steel for the role gauges; and green, blue and red for a card that's free, in another deck or to buy. The mark is a struck card (a blackened card with sparks flying off the corner the hammer hit), used for the app icon, the header and the life counter. The header shows the smithy (a hearth roaring behind an anvil, a red-hot card on the anvil, a hammer striking it in a burst of sparks, steam rising from the quench bucket); its motion pauses on the slim header of the other tabs and stops if your phone has reduced motion turned on.
 
 Each time the app opens, the forge flares into life, a card is laid on the anvil with tongs, the hammer strikes it three times in showers of sparks, it hisses in the quench and the finished card turns to face you with the Deckforge mark glowing (about 3.7 seconds; tap to skip, tap the title in the header to see it again; reduced motion shows the finished picture for a moment instead).
 
-Links between sections take you to the right tab (Build this, Build sheet, Open in builder, Rank my commanders). The back button or gesture steps back through tabs, each tab keeps its scroll position, and the app reopens on the last tab you used. Each tab has its own address (`#/upload`, `#/collection`, `#/finder`, `#/build`) to bookmark.
+Links between sections take you to the right tab (Build this, Build sheet, Open in builder, Rank my commanders). The back button or gesture steps back through tabs, each tab keeps its scroll position, and the app reopens on the last tab you used. Each tab has its own address (`#/upload`, `#/collection`, `#/finder`, `#/build`, `#/decks`) to bookmark.
+
+On a phone the header is one slim row with the Scryfall status as a dot (tap it for the words), long explanations fold to two lines with **How it works** to open them (Upload's steps always show), sub-tabs stay on one row, the **Build deck** button stays in reach at the bottom while the build form is on screen, and on a deck page you can swipe left or right to move between Deck, Upgrades, Optimise and Precons.
 
 - One ManaBox CSV (whole-collection export) drives everything: binder cards become your collection with their binder recorded, cards in ManaBox decks are kept out of new builds, cards on ManaBox lists go to the wishlist, and card data is looked up straight after. Your decks come only from the export: change them in ManaBox and import again
 - Each deck's commander is detected (including partner pairs) and can be changed by hand. **Upgrade** next to a deck with a commander sends it straight to the Build tab's upgrade side and runs it, with no copying and pasting
@@ -83,7 +85,7 @@ Everything is stored in your browser. Use **Copy backup** to move it between dev
 
 ## Life counter
 
-Press **Life counter** in the header (or long-press the installed app's icon on Android) for a Commander life counter, in `life.html`. Its setup and menus share the forge look, and the menu button in the middle of the table is the app icon's hammer and anvil.
+Press **Life counter** in the header (or long-press the installed app's icon on Android) for a Commander life counter, in `life.html`. Its setup and menus share the forge look, and the menu button in the middle of the table is the app's struck-card mark.
 
 - 2 to 6 players, starting on 40, 30, 25, 20 or any total, with two seating plans for each player count. Lay the phone flat in portrait and each total faces the side its player sits on; any panel can be turned to face another way
 - Tap the right side of a total to gain life and the left side to lose it; hold to change it by 10 at a time. A running +/− shows the change as you tap
