@@ -1,0 +1,12 @@
+{
+  "name": "deckforge-intro3d",
+  "private": true,
+  "description": "Builds intro3d.js, Deckforge's 3D opening, from intro3d.src.js and the parts of three.js it uses.",
+  "scripts": {
+    "build": "esbuild intro3d.src.js --bundle --minify --format=esm --outfile=../../intro3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "0.188.0"
+  }
+}

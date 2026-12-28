@@ -479,16 +479,20 @@ body:not([data-tab=upload]) .top svg.scene{opacity:.35}
 @media(max-width:700px){body:not([data-tab=upload]) .top svg.scene{opacity:.18}}
 
 
-/* OPENING: once each time the app opens (about 3.6 seconds). The forge flares up, tongs lay a red-hot card on the anvil, a hammer
-   strikes it three times in showers of sparks, it's quenched in a burst of steam, then the finished card lifts and turns to face you
-   with the Deckforge mark still glowing in it. It's drawn on one canvas so it stays smooth while the app loads underneath. A tap or
-   key skips it, reduced motion shows the finished card for a moment instead, and tapping the title in the header plays it again. */
+/* OPENING: the 3D film in intro3d.js where the device can draw it (see scripts/intro3d); this 2D forge is its fallback.
+   The 2D one: in full the first time the app opens each day (about 3.6 seconds, then the hand-off). The forge flares up, tongs lay a
+   red-hot card on the anvil, a hammer strikes it three times in showers of sparks, it's quenched in a burst of steam, then the
+   finished card lifts to face you with sparks flying off its struck corner: the logo. Then the hand-off: the card shrinks into the
+   header's mark as the logo's molten tile comes up behind it, the title settles onto the header's name and the smithy fades away.
+   Later opens that day get one strike, the quench, the lift and the same hand-off (about a second, then the hand-off). It's drawn on
+   one canvas so it stays smooth while the app loads underneath. A tap or key skips it, reduced motion shows the finished card for
+   a moment instead, and tapping the title in the header plays the full show again. */
 html.dfi-on{overflow:hidden}
 #dfi{position:fixed;inset:0;z-index:9999;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .32s ease;
  background:radial-gradient(ellipse at 50% 38%,#3a1708 0,#1a0c06 38%,#0c0705 75%),#0c0705}
 #dfi.out{opacity:0}
 #dfi canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#dfi::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,#0000 40%,#000000b3 100%)}
+#dfi::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,#0000 40%,#000000b3 100%);transition:opacity .5s}#dfi.fly::after{opacity:0}#dfi .dfi-tt span{display:inline-block}#dfi .dfi3d{position:absolute;inset:0}#dfi .dfi-flash{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),#fff8e8 0,#ffd9a0 22%,#ff9a3d55 48%,#ff9a3d00 75%)}#dfi .dfi-logo{position:absolute;z-index:4;transform-origin:0 0;border-radius:22%;opacity:0}
 #dfi .dfi-tt{position:absolute;left:0;right:0;z-index:1;text-align:center;font-family:'Big Shoulders Display','Arial Narrow',sans-serif;font-weight:800;line-height:1;letter-spacing:.04em;
  color:var(--hot);text-shadow:0 0 2px #ffb35c,0 0 16px color-mix(in srgb,var(--molten) 80%,#0000),0 0 42px #ff5a0a80;opacity:0}
 .top h1{cursor:pointer}
@@ -526,9 +530,11 @@ body:not(.nocol):not([data-tab=upload]) .nav a[data-t=upload]{display:none}
  window.dfIntro=function(force){
   if(document.getElementById('dfi'))return;
   try{if(!force){if(sessionStorage.getItem(KEY))return;sessionStorage.setItem(KEY,'1')}}catch(e){if(!force)return}
+  // the full show the first time each day; later opens that day get the one-second strike
+  let short=false;try{const d=new Date().toLocaleDateString('en-CA');short=!force&&localStorage.getItem(KEY+'.day')===d;localStorage.setItem(KEY+'.day',d)}catch(e){}
   const el=document.createElement('div'),cv=document.createElement('canvas'),tt=document.createElement('div'),g=cv.getContext('2d');
   if(!g)return;
-  el.id='dfi';el.setAttribute('aria-hidden','true');tt.className='dfi-tt';tt.textContent='Deckforge';el.append(cv,tt);
+  el.id='dfi';el.setAttribute('aria-hidden','true');tt.className='dfi-tt';tt.innerHTML='<span>Deckforge</span>';el.append(cv,tt);
   document.documentElement.classList.add('dfi-on');document.body.appendChild(el);
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,DUR=3600;
   const cl=x=>x<0?0:x>1?1:x,span=(t,a,b)=>cl((t-a)/(b-a)),eOC=x=>1-(1-x)**3,eIOC=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,eIQ=x=>x*x;
@@ -541,7 +547,7 @@ body:not(.nocol):not([data-tab=upload]) .nav a[data-t=upload]{display:none}
    return`rgba(${c0.map((v,j)=>Math.round(v+(c1[j]-v)*f)).join(',')},${a})`};
   const ANV=[90,456,30,452,48,438,72,430,286,420,306,448,306,474,270,480,258,500,264,524,292,548,96,556,124,528,132,500,118,484,90,484],FACE=[72,430,286,420,306,448,90,458];
   const IMP=[188,440],PIV=[338,150],S=[.44,.54,.64];
-  const HL=Math.hypot(IMP[0]-PIV[0],IMP[1]-PIV[1]),HA=Math.atan2(IMP[1]-PIV[1],IMP[0]-PIV[0]);
+  const HL=Math.hypot(IMP[0]-PIV[0],IMP[1]-PIV[1]),HA=Math.atan2(IMP[1]-PIV[1],IMP[0]-PIV[0]),SS=short?[S[2]]:S;
   // the card: lying on the anvil (u, v are its half-width and half-height vectors), then lifted and turned to face you
   const LIE={c:[188,439],u:[67.5,-3],v:[6,10]},UP={c:[180,318],u:[75,0],v:[0,105]};
   let W,H,dpr,s,ox,oy,stage;
@@ -578,7 +584,7 @@ body:not(.nocol):not([data-tab=upload]) .nav a[data-t=upload]{display:none}
    g.globalAlpha=1;g.globalCompositeOperation='source-over'}
   function hammer(t){
    let lift=.75,show=span(t,.34,.40)*(1-span(t,.70,.78));if(show<=0)return;
-   for(const st of S){if(t>=st-.1&&t<st-.03)lift=.75+.1*span(t,st-.1,st-.03);else if(t>=st-.03&&t<st)lift=.85*(1-eIQ(span(t,st-.03,st)));else if(t>=st&&t<st+.015)lift=0;else if(t>=st+.015&&t<st+.08)lift=.75*eOC(span(t,st+.015,st+.08))}
+   for(const st of SS){if(t>=st-.1&&t<st-.03)lift=.75+.1*span(t,st-.1,st-.03);else if(t>=st-.03&&t<st)lift=.85*(1-eIQ(span(t,st-.03,st)));else if(t>=st&&t<st+.015)lift=0;else if(t>=st+.015&&t<st+.08)lift=.75*eOC(span(t,st+.015,st+.08))}
    const off=1-eOC(show);g.save();g.translate(PIV[0]+off*120,PIV[1]-off*220);g.rotate(HA+lift);
    const hg=g.createLinearGradient(0,-7,0,7);hg.addColorStop(0,'#3a2414');hg.addColorStop(.5,'#6a4426');hg.addColorStop(1,'#2e1c10');
    rr(g,-60,-7,HL-14,14,6);g.fillStyle=hg;g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke();
@@ -586,7 +592,7 @@ body:not(.nocol):not([data-tab=upload]) .nav a[data-t=upload]{display:none}
    rr(g,HL-40,-36,40,72,6);g.fillStyle=ig;g.fill();g.stroke();g.fillStyle='#9a8a7e';g.fillRect(HL-6,-33,4,66);g.restore()}
   function sparks(t){
    g.globalCompositeOperation='lighter';g.lineCap='round';
-   S.forEach((st,j)=>{const age0=(t-st)*DUR/1000;if(age0<0||age0>.7)return;const R=PM(97+j*31);
+   SS.forEach((st,j)=>{j+=S.length-SS.length;const age0=(t-st)*DUR/1000;if(age0<0||age0>.7)return;const R=PM(97+j*31);
     for(let i=0;i<34;i++){const a=-Math.PI/2+(R()-.5)*2.9,sp=140+R()*360,life=.35+R()*.35,age=age0;if(age>life)continue;
      const vx=Math.cos(a)*sp,vy=Math.sin(a)*sp+700*age,x=IMP[0]+Math.cos(a)*sp*age,y=IMP[1]+Math.sin(a)*sp*age+350*age*age,k=age/life;
      g.strokeStyle=heat(1.15-k*.8,1-k);g.lineWidth=2.2-k;g.beginPath();g.moveTo(x-vx*.018,y-vy*.018);g.lineTo(x,y);g.stroke()}});
@@ -606,39 +612,99 @@ body:not(.nocol):not([data-tab=upload]) .nav a[data-t=upload]{display:none}
     poly(g,Q([[-.86,-.9],[.86,-.9],[.86,.9],[-.86,.9]]));g.stroke();poly(g,Q([[-.76,-.8],[.76,-.8],[.76,-.66],[-.76,-.66]]));g.stroke();
     poly(g,Q([[-.76,-.58],[.76,-.58],[.76,.12],[-.76,.12]]));g.fillStyle='rgba(10,6,4,.55)';g.fill();g.stroke();
     for(const [y,w] of [[.3,.62],[.45,.7],[.6,.5]]){g.beginPath();g.moveTo(...P(-.7,y));g.lineTo(...P(-.7+w*2*.75,y));g.stroke()}g.globalAlpha=1}
-   if(mark>0){// the Deckforge mark: an anvil, struck into the art window, still glowing
-    const A=[[-.46,-.34],[-.2,-.42],[.44,-.42],[.48,-.3],[.2,-.3],[.14,-.16],[.26,-.04],[-.2,-.04],[-.08,-.16],[-.14,-.3],[-.3,-.3]];
-    g.globalCompositeOperation='lighter';poly(g,Q(A));g.lineJoin='round';g.lineWidth=5;g.strokeStyle=heat(.9,.35*mark);g.stroke();g.lineWidth=2;g.strokeStyle=heat(1.05,mark);g.stroke();
-    g.fillStyle=heat(.75,.45*mark);g.fill();g.globalCompositeOperation='source-over'}
    if(tongs>0){const [tx,ty]=P(-1.05,0);g.globalAlpha=tongs;g.strokeStyle='#1a1411';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(tx,ty-3);g.lineTo(tx-160,ty+70);g.moveTo(tx,ty+3);g.lineTo(tx-150,ty+86);g.stroke();
     g.strokeStyle='#5e5248';g.lineWidth=1.5;g.beginPath();g.moveTo(tx,ty-3);g.lineTo(tx-160,ty+70);g.stroke();g.globalAlpha=1}}
+
+  // The struck card (the Deckforge mark), in whatever units the canvas is set to: card centre cx,cy, card half-height hh, turned
+  // rot. det: the stamped card details (title bar, art window, text lines); tile: the molten tile of the logo coming up behind;
+  // sp: the sparks off the struck corner (how far they've flown, 0 to 1). With det 1 and tile 0 it matches card() fully lifted.
+  const SPK=[[.724,-1.177,.735,-1.482],[.844,-1.106,1.159,-1.371],[.894,-.988,1.222,-.965]];
+  function sparksAt(cx,cy,hh,rot,sp){if(sp<=0)return;g.save();g.translate(cx,cy);g.rotate(rot);g.scale(hh,hh);
+   g.globalCompositeOperation='lighter';const cg=g.createRadialGradient(.718,-1,0,.718,-1,.6);cg.addColorStop(0,`rgba(255,246,220,${.85*sp})`);cg.addColorStop(.4,`rgba(255,210,122,${.45*sp})`);cg.addColorStop(1,'rgba(255,179,71,0)');
+   g.fillStyle=cg;g.fillRect(.1,-1.62,1.25,1.25);g.globalCompositeOperation='source-over';
+   g.strokeStyle='#fff1c4';g.lineCap='round';g.lineWidth=.13;g.beginPath();for(const [x1,y1,x2,y2] of SPK){g.moveTo(x1,y1);g.lineTo(x1+(x2-x1)*sp,y1+(y2-y1)*sp)}g.stroke();g.restore()}
+  function markAt(cx,cy,hh,rot,det,tile){
+   if(tile>0){const w=hh*3.012,tx=cx+.118*hh,ty=cy-.212*hh,x0=tx-w/2,y0=ty-w/2,mg=g.createRadialGradient(tx,y0+w*.42,0,tx,y0+w*.42,w*.75);
+    mg.addColorStop(0,'#ffd98a');mg.addColorStop(.42,'#ff9a3d');mg.addColorStop(.82,'#d4500f');mg.addColorStop(1,'#8f2a07');g.globalAlpha=tile;rr(g,x0,y0,w,w,w*.219);g.fillStyle=mg;g.fill();g.globalAlpha=1}
+   g.save();g.translate(cx,cy);g.rotate(rot);g.scale(hh,hh);const X=.714,r=.153*(1-det);
+   const body=()=>{if(r>.005)rr(g,-X,-1,2*X,2,r);else poly(g,[-X,-1,X,-1,X,1,-X,1])};
+   body();const bg=g.createLinearGradient(0,-1,0,1);bg.addColorStop(0,'#3a332e');bg.addColorStop(1,'#1d1814');g.fillStyle=bg;g.fill();
+   if(det<1){g.globalAlpha=1-det;g.fillStyle='#170c07';g.fill();g.globalAlpha=1}
+   if(det>0){g.lineWidth=.024;g.strokeStyle=heat(.7,.9*det);g.stroke()}
+   // the card's frame: stamped iron while it's a card, the logo's faint molten line as it becomes the mark
+   rr(g,-X+.1,-.9,2*(X-.1),1.8,Math.max(.001,.076*(1-det)));g.lineWidth=.035-.02*det;g.strokeStyle=det>0?heat(.35,.9*det):'#0000';g.stroke();
+   g.strokeStyle=`rgba(255,138,42,${.32*(1-det)})`;g.stroke();
+   if(det>0){g.globalAlpha=det;g.lineWidth=.015;g.strokeStyle=heat(.35,.9);
+    poly(g,[-.76*X,-.8,.76*X,-.8,.76*X,-.66,-.76*X,-.66]);g.stroke();poly(g,[-.76*X,-.58,.76*X,-.58,.76*X,.12,-.76*X,.12]);g.fillStyle='rgba(10,6,4,.55)';g.fill();g.stroke();
+    g.beginPath();for(const [y,w] of [[.3,.62],[.45,.7],[.6,.5]]){g.moveTo(-.7*X,y);g.lineTo((-.7+w*2*.75)*X,y)}g.stroke();g.globalAlpha=1}
+   g.restore()}
   function steam(t){const age0=(t-.70)*DUR/1000;if(age0<0)return;const R=PM(53);
    for(let i=0;i<14;i++){const st=R()*.5,life=.9+R()*.6,age=age0-st;if(age<0||age>life)continue;const k=age/life,x=LIE.c[0]+(R()-.5)*130+Math.sin(age*3+i)*10,y=LIE.c[1]-10-age*90,r=10+k*36;
     const sg=g.createRadialGradient(x,y,0,x,y,r);sg.addColorStop(0,`rgba(232,224,214,${.32*(1-k)})`);sg.addColorStop(1,'rgba(232,224,214,0)');g.fillStyle=sg;g.fillRect(x-r,y-r,2*r,2*r)}}
-  function draw(t){
+  let blk=0,FT=null;
+  function draw(t,k=0){
    const f=fireAt(t),place=eOC(span(t,.18,.32)),lift=eIOC(span(t,.74,.88));
-   let flash=0,shake=0;for(const st of S)if(t>=st){flash=Math.max(flash,1-eOC(span(t,st,st+.06)));shake=Math.max(shake,1-span(t,st,st+.03))}
+   let flash=0,shake=0;for(const st of SS)if(t>=st){flash=Math.max(flash,1-eOC(span(t,st,st+.06)));shake=Math.max(shake,1-span(t,st,st+.03))}
    const struck=S.filter(st=>t>=st).length,T=t<.18?0:(.8+struck*.12)*(1-span(t,.70,.80))+(.35)*span(t,.70,.80)*(1-span(t,.86,.98)*.4);
    const now=t*DUR/1000,sx=shake*3*Math.sin(now*90),sy=shake*2*Math.cos(now*77);
-   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(oy+sy*s));
+   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+   if(k>0){const bg=g.createRadialGradient(cv.width/2,cv.height*.38,0,cv.width/2,cv.height*.38,Math.max(cv.width,cv.height)*.8);bg.addColorStop(0,'#3a1708');bg.addColorStop(.45,'#1a0c06');bg.addColorStop(1,'#0c0705');g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height)}
+   g.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(oy+sy*s));
    g.drawImage(stage,0,0,360,640);fire(t,f);
    // rim light on the anvil face from the hearth and the hot card
    g.globalCompositeOperation='lighter';g.strokeStyle=heat(.8,.35*f+.4*cl(T)*(1-lift));g.lineWidth=2;g.beginPath();g.moveTo(72,430);g.lineTo(286,420);g.lineTo(306,448);g.stroke();g.globalCompositeOperation='source-over';
-   if(t>=.18){const slide=(1-place)*-280;g.save();g.translate(slide,0);card(lift,T,Math.max(struck/3,lift),struck>=3?Math.max(.4,1-span(t,.7,.8)*.5):0,(1-span(t,.32,.38))+span(t,.72,.76)*(1-span(t,.9,.98)));g.restore()}
+   if(t>=.18&&!k){const slide=(1-place)*-280;g.save();g.translate(slide,0);card(lift,T,Math.max(struck/3,lift),0,(1-span(t,.32,.38))+span(t,.72,.76)*(1-span(t,.9,.98)));g.restore();
+    sparksAt(UP.c[0],UP.c[1],UP.v[1],0,eOC(span(t,.88,.97)))}
    hammer(t);sparks(t);steam(t);
    if(flash>0){g.globalCompositeOperation='lighter';const fl=g.createRadialGradient(IMP[0],IMP[1],0,IMP[0],IMP[1],160);fl.addColorStop(0,`rgba(255,246,220,${.9*flash})`);fl.addColorStop(.3,`rgba(255,196,90,${.45*flash})`);fl.addColorStop(1,'rgba(255,106,18,0)');g.fillStyle=fl;g.fillRect(IMP[0]-160,IMP[1]-160,320,320);g.globalCompositeOperation='source-over'}
    g.setTransform(1,0,0,1,0,0);
    if(flash>0){g.globalCompositeOperation='lighter';g.fillStyle=`rgba(255,170,90,${.18*flash})`;g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='source-over'}
    if(f<1){g.fillStyle=`rgba(0,0,0,${(1-f)*.82})`;g.fillRect(0,0,cv.width,cv.height)}
-   const tf=span(t,.84,.98),op=tf<=0?0:tf<.2?tf/.2*.6:tf<.3?.35:tf<.5?.85:1;if(tt._o!==op){tt._o=op;tt.style.opacity=op}}
-  let raf=0,t0=0,T=0,gone=false;
-  const onResize=()=>{size();draw(T)};
+   if(blk>0){g.fillStyle=`rgba(12,7,5,${blk})`;g.fillRect(0,0,cv.width,cv.height)}
+   if(k>0){// the hand-off: the smithy thins away and the card becomes the header's mark
+    const e=eIOC(k);g.globalCompositeOperation='destination-out';g.fillStyle=`rgba(0,0,0,${e})`;g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='source-over';
+    const L=(a,b)=>a+(b-a)*e,x0=ox+UP.c[0]*s,y0=oy+UP.c[1]*s,h0=UP.v[1]*s,h1=FT.w*170/512;g.setTransform(dpr,0,0,dpr,0,0);
+    const cx=L(x0,FT.cx),cy=L(y0,FT.cy),hh=L(h0,h1),rot=L(0,-8*Math.PI/180);markAt(cx,cy,hh,rot,1-span(e,0,.55),span(e,.25,.8));sparksAt(cx,cy,hh,rot,1);g.setTransform(1,0,0,1,0,0)}
+   const tf=span(t,.84,.98),op=tf<=0?0:tf<.2?tf/.2*.6:tf<.3?.35:tf<.5?.85:1;if(!k&&tt._o!==op){tt._o=op;tt.style.opacity=op}}
+  let raf=0,t0=0,T=0,gone=false,phase=0,tEnd=0,t1=0,K=0;
+  const DS=1150,HOLD=short?140:380,FLY=short?560:720;
+  // where the hand-off lands: the header's mark (the logo is 512 units: its card centre is at 236,292) and its name
+  const target=()=>{const m=document.querySelector('.top h1 .mark');if(!m||!m.complete||!m.naturalWidth)return null;const r=m.getBoundingClientRect();if(r.width<8||r.bottom<0||r.top>innerHeight)return null;
+   const tn=[...m.parentElement.childNodes].find(n=>n.nodeType==3&&n.textContent.trim());let tr=null;if(tn){const R=document.createRange();R.selectNodeContents(tn);tr=R.getBoundingClientRect()}
+   return{w:r.width,cx:r.left+r.width*236/512,cy:r.top+r.width*292/512,tr,r}};
+  const handOff=()=>{el.classList.add('fly');el.style.background='transparent';const sp=tt.firstChild,cur=sp.getBoundingClientRect(),to=FT.tr;
+   if(to&&to.width&&cur.width){const kx=to.width/cur.width,tx=to.left-cur.left,ty=to.top+to.height/2-cur.top-cur.height*kx/2;sp.style.transformOrigin='0 0';
+    sp.animate([{transform:'none'},{transform:`translate(${tx}px,${ty}px) scale(${kx})`}],{duration:FLY,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'})}
+   else tt.animate([{opacity:1},{opacity:0}],{duration:FLY*.6,fill:'forwards'})};
+  const finish=()=>{if(gone)return;gone=true;cancelAnimationFrame(raf);removeEventListener('resize',onResize);removeEventListener('keydown',done);el.style.transition='opacity .14s';el.classList.add('out');
+   setTimeout(()=>{gl3?.stop();el.remove();document.documentElement.classList.remove('dfi-on')},160)};
+  const onResize=()=>{size();if(phase<2)draw(T);else{FT=target()||FT;draw(1,K)}};
   const done=()=>{if(gone)return;gone=true;cancelAnimationFrame(raf);removeEventListener('resize',onResize);removeEventListener('keydown',done);el.classList.add('out');
-   setTimeout(()=>{el.remove();document.documentElement.classList.remove('dfi-on')},340)};
+   setTimeout(()=>{gl3?.stop();el.remove();document.documentElement.classList.remove('dfi-on')},340)};
   // The clock starts at the first frame, so a busy start-up delays the opening rather than cutting it short.
-  const tick=now=>{if(!t0)t0=now;T=Math.min(1,(now-t0)/DUR);draw(T);if(T<1)raf=requestAnimationFrame(tick);else setTimeout(done,450)};
+  const tick=now=>{if(gone)return;if(!t0)t0=now;
+   if(phase==0){const u=Math.min(1,(now-t0)/(short?DS:DUR));T=short?.55+.45*u:u;blk=short?1-span(u,0,.09):0;draw(T);if(u>=1){phase=1;tEnd=now}raf=requestAnimationFrame(tick);return}
+   if(phase==1){if(now-tEnd<HOLD){raf=requestAnimationFrame(tick);return}FT=target();if(!FT){done();return}phase=2;handOff()}
+   if(!t1)t1=now;K=Math.min(1,(now-t1)/FLY);draw(1,K);if(K<1)raf=requestAnimationFrame(tick);else finish()};
   size();addEventListener('resize',onResize);el.addEventListener('click',done);addEventListener('keydown',done);
-  if(calm){T=1;draw(1);tt._o=1;tt.style.opacity=1;setTimeout(done,1000)}else{draw(0);raf=requestAnimationFrame(tick);setTimeout(done,DUR+3000)}};
+  const start2D=()=>{cv.style.display='';if(calm){T=1;draw(1);tt._o=1;tt.style.opacity=1;setTimeout(done,1000)}else{blk=short?1:0;draw(short?.55:0);raf=requestAnimationFrame(tick);setTimeout(done,(short?DS:DUR)+HOLD+FLY+3000)}};
+  // The 3D forge (intro3d.js) when the device can draw it. The 2D forge above is the fallback: reduced motion, no WebGL, the
+  // 3D file failing, or it not arriving within 2.5 seconds.
+  let gl3=null,fell=0;cv.style.display='none';
+  const webgl=()=>{try{const c=document.createElement('canvas');return!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}};
+  const fall=()=>{if(fell||gone)return;fell=1;clearTimeout(fb);gl3?.stop();gl3=null;el.querySelector('.dfi3d')?.remove();start2D()};
+  // at the flash the card becomes the logo, which flies into the header's mark; the title goes onto the header's name
+  const cast3D=(r,host)=>{if(gone)return;const fl=document.createElement('div');fl.className='dfi-flash';fl.style.setProperty('--x',r.cx+'px');fl.style.setProperty('--y',r.cy+'px');el.append(fl);
+   fl.animate([{opacity:0},{opacity:.95,offset:.22},{opacity:0}],{duration:560,easing:'ease-out',fill:'forwards'});
+   FT=target();if(!FT){tt.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'});setTimeout(done,380);return}
+   const w=r.hh*3.012,x0=r.cx+.118*r.hh-w/2,y0=r.cy-.212*r.hh-w/2,lg=new Image();lg.src='icons/favicon.svg';lg.className='dfi-logo';lg.alt='';
+   Object.assign(lg.style,{left:x0+'px',top:y0+'px',width:w+'px',height:w+'px'});el.append(lg);lg.animate([{opacity:0},{opacity:1}],{duration:120,fill:'forwards'});
+   setTimeout(()=>{if(gone)return;handOff();host.animate([{opacity:1},{opacity:0}],{duration:620,easing:'ease-in',fill:'forwards'});const m=FT.r;
+    lg.animate([{transform:'none'},{transform:`translate(${m.left-x0}px,${m.top-y0}px) scale(${m.width/w})`}],{duration:FLY,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'}).finished.then(finish,finish)},120)};
+  const fb=setTimeout(fall,2500);
+  if(calm||!webgl())fall();
+  else import('./intro3d.js').then(m=>{if(fell||gone)return;clearTimeout(fb);const host=document.createElement('div');host.className='dfi3d';el.prepend(host);cv.style.display='none';
+   try{gl3=m.play({host,short,logo:'icons/favicon.svg',onTitle:()=>{tt.style.transition='opacity .6s';tt.style.opacity=1},onCast:r=>cast3D(r,host)});setTimeout(done,(short?2:7.5)*1000+FLY+2500)}catch(e){fall()}},fall)};
  dfIntro()})()</script>
 <header class="top"><svg class="scene" viewBox="0 0 760 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 <defs><linearGradient id="fg-iron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a413a"/><stop offset=".45" stop-color="#2a2420"/><stop offset="1" stop-color="#120f0d"/></linearGradient><linearGradient id="fg-face" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a4f47"/><stop offset=".6" stop-color="#7a6a5e"/><stop offset="1" stop-color="#4a413a"/></linearGradient><linearGradient id="fg-hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#ffc45a"/><stop offset=".75" stop-color="#ff7a1a"/><stop offset="1" stop-color="#b8380a"/></linearGradient><linearGradient id="fg-wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1a10"/><stop offset=".5" stop-color="#4a2e1a"/><stop offset="1" stop-color="#22150d"/></linearGradient><linearGradient id="fg-handle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2414"/><stop offset=".5" stop-color="#6a4426"/><stop offset="1" stop-color="#2e1c10"/></linearGradient><radialGradient id="fg-fire" cx=".5" cy=".85" r=".75"><stop offset="0" stop-color="#fff3d0"/><stop offset=".25" stop-color="#ffc45a"/><stop offset=".55" stop-color="#ff6a12"/><stop offset=".85" stop-color="#8f2406"/><stop offset="1" stop-color="#2a0c04"/></radialGradient><radialGradient id="fg-cast" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient><radialGradient id="fg-flash" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6dc"/><stop offset=".3" stop-color="#ffc45a" stop-opacity=".8"/><stop offset="1" stop-color="#ff6a12" stop-opacity="0"/></radialGradient></defs>
