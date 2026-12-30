@@ -1172,10 +1172,65 @@ function parseIntent(text){const t=String(text||'').toLowerCase().trim();if(!t)r
  for(const it of I.items){if(!it.w)continue;I.labels.push(it.lab);const [k,v]=[it.key.split(':')[0],it.key.slice(it.key.indexOf(':')+1)];
   if(k=='tag')I.tags.add(v);else if(k=='role')I.roles.add(v);else if(k=='type')I.types.add(v);else if(k=='rx'){const e=INTENT.find(x=>x[2]=='rx'&&x[3]==v);if(e)I.rx.push({re:e[1],lab:v})}}
  return I.items.length?I:null}
+// ---- Makers and payoffs. A theme needs the cards that make it happen and the cards that pay you for it: token makers AND
+// cards that reward a wide board, Orcs AND the cards that pay off Orcs. Each half has the number a main theme wants; a
+// sub-theme wants about half. Card text is read lower case without reminder text (amass's reminder isn't a token maker).
+const OTX=new WeakMap(),lo=m=>{let v=OTX.get(m);if(v===undefined){v=String(m.o||'').toLowerCase().replace(/\([^)]*\)/g,'');const n=String(m.n||'').toLowerCase().split(' // ')[0];for(const x of [n,n.split(',')[0]])if(x.length>3)v=v.split(x).join('this');OTX.set(m,v)}return v};
+const TOKC=/(?<!(?:controller|player|opponent|opponents|they|owner) )creates? [^.]*(?:creature|\d+\/\d+|x\/x)[^.]*tokens?/;
+const sents=m=>lo(m).split(/[\n.]+/).filter(Boolean),isT=(m,re)=>re.test(m.t||''),nonL=m=>!/\bland\b/i.test(m.t||'');
+const tx=re=>m=>re.test(lo(m));
+const CMAKE=/\bput[^.]*\+1\/\+1 counters?|enters? with[^.]*\+1\/\+1 counters?|\bproliferate\b|\bamass\b|\bbolster\b|\badapt\b|\bmodular\b|\bevolve\b|\boutlast\b|\breinforce\b|\bmentor\b|\bgraft\b/,
+ CPAY=/(?:double|twice)[^.]*counters|counters? would be (?:put|placed)|with (?:a|one or more) \+1\/\+1 counters? on (?:it|them)|creatures? (?:you control )?with \+1\/\+1 counters? on|for each \+1\/\+1 counter|whenever (?:one or more|a) \+1\/\+1 counters? (?:is|are) put|remove (?:a|an|one|two|three|x|any number of) \+1\/\+1 counters?|that many plus one/;
+const HALF={
+ tokens:[['token makers',10,m=>TOKC.test(lo(m))||/\bamass\b|\bpopulate\b|\bfabricate\b|\bincubate\b/.test(lo(m))],
+  ['payoffs for a wide board',6,tx(/creatures? (?:tokens )?you control (?:get|gain|have)|whenever (?:a|another|one or more) (?:nontoken )?creatures?(?: tokens?)?(?: you control)? (?:enters?|dies|attacks?)|for each creature you control|tokens? would be created|creature tokens? you control (?:get|have)/)]],
+ counters:[['counter makers',10,tx(CMAKE)],['counter payoffs',5,tx(CPAY)]],
+ sacrifice:[['ways to sacrifice',5,tx(/sacrifice (?:a|an|another|one or more|x) [^:.\n]{0,40}:/)],
+  ['payoffs when things die',8,tx(/whenever (?:a|another|one or more|this or another) (?:other )?(?:nontoken )?(?:creature|creatures|permanent|artifact)s? (?:you control )?(?:die|dies|is put into a graveyard)|whenever you sacrifice/)],
+  ['things worth sacrificing',10,m=>TOKC.test(lo(m))||/when (?:this creature|this|it) dies|\bundying\b|\bpersist\b|return this (?:card )?from your graveyard|\bamass\b/.test(lo(m))]],
+ graveyard:[['ways to fill your graveyard',8,tx(/\bmills?\b|\bsurveil\b|discard (?:a|two|your|that|x)|then discard|\bdredge\b|put the top [^.]*into your graveyard|\bentomb\b/)],
+  ['ways to use your graveyard',8,tx(/from your graveyard (?:to|onto) the battlefield|return target [^.]*card from your graveyard|from your graveyard to your hand|\bflashback\b|\bunearth\b|\bescape\b|\bembalm\b|\beternalize\b|\bdisturb\b|\bretrace\b|\bjump-start\b|(?:cast|play) [^.]*from your graveyard|\bscavenge\b/)]],
+ spells:[['instants and sorceries',15,m=>isT(m,/instant|sorcery/i)],
+  ['spell payoffs',6,tx(/whenever you cast (?:an instant|a sorcery|an instant or sorcery|a noncreature|your second)|\bmagecraft\b|\bprowess\b|instants? and sorcer(?:y|ies) you cast|instant (?:and|or) sorcery spells? you cast|copy target (?:instant|sorcery)|noncreature spells? you cast|for each instant and sorcery/)]],
+ lifegain:[['repeatable lifegain',10,tx(/\blifelink\b|whenever[^.]*you gain \d+ life|at the beginning[^.]*gain \d+ life|you gain (?:\d+|x|that much) life/)],
+  ['lifegain payoffs',6,tx(/whenever you gain life|life you gained|if you gained life|you've gained|you gained \d+ or more life/)]],
+ artifacts:[['artifacts',20,m=>isT(m,/artifact/i)&&nonL(m)],['artifact payoffs',6,m=>/artifacts? you control|whenever (?:you cast )?an? (?:artifact|another artifact)|for each artifact|affinity for artifacts|\bmetalcraft\b|\bimprovise\b|number of artifacts|artifact spells? you cast/.test(lo(m))]],
+ enchantments:[['enchantments',18,m=>isT(m,/enchantment/i)],['enchantment payoffs',6,tx(/whenever (?:you cast )?an? (?:enchantment|aura)|\bconstellation\b|enchantments? you control|for each enchantment|enchantment spells? you cast|aura spells? you cast/)]],
+ landfall:[['extra lands and land searches',10,tx(/play an additional land|search your library for [^.]*lands? cards?[^.]*battlefield|put (?:a|up to \w+) lands? cards?[^.]*onto the battlefield|lands? cards? from your graveyard|play lands? from/)],
+  ['landfall payoffs',8,tx(/\blandfall\b|whenever (?:a|one or more) lands? (?:you control )?enters?|for each land you control|number of lands you control/)]],
+ equipment:[['Equipment',12,m=>isT(m,/equipment/i)],['help for your gear',4,m=>!isT(m,/equipment/i)&&/whenever (?:a|an) equipment|equipment (?:spells?|you control)|equip abilities|equip costs?|attach (?:target|an|up to)|for each equipment|equipped creatures? you control/.test(lo(m))]],
+ blink:[['ways to blink',6,m=>TBLINK.test(lo(m))],['creatures worth blinking',14,m=>isT(m,/creature/i)&&/\bwhen (?:this creature|[^.\n,]{0,40}) enters\b/.test(lo(m))]],
+ treasure:[['Treasure makers',8,tx(/create[^.]*treasure/)],['Treasure payoffs',4,tx(/sacrifice (?:a|an) (?:treasure|artifact)|whenever you sacrifice a treasure|treasures? you control|for each treasure/)]],
+ discard:[['ways to discard',8,tx(/discard (?:a|two|that|x|any number of) cards?|then discard|\bcycling\b/)],['discard payoffs',5,tx(/whenever you discard|\bmadness\b|whenever (?:one or more|a) cards? (?:is|are) discarded|cards? discarded this turn/)]],
+ flying:[['creatures with flying',15,m=>isT(m,/creature/i)&&/(?:^|\n)(?:[a-z' -]+, )*flying\b/.test(lo(m))],['flyer payoffs',4,tx(/creatures? (?:you control )?with flying (?:you control )?(?:get|have|gain)|whenever a creature with flying|(?:have|gains?|gain) flying until/)]],
+ amass:[['amass cards',8,tx(/\bamass\b/)],['payoffs for Armies and counters',4,m=>sents(m).some(x=>!/\bamass\b/.test(x)&&/\barm(?:y|ies)\b/.test(x))||CPAY.test(lo(m))]]};
+const TBLINK=/exile (?:another |up to one |up to two |target |each )?[^.]*(?:you control|you own)[^.]*(?:, then|\. then|\. at the beginning of the next end step,) return (?:it|that card|those cards|them|that creature)|return (?:it|that card|those cards|them) to the battlefield under (?:its|their) owner'?s'? control|\bflicker\b/;
+// A creature type: the creatures (and cards making tokens of it), and the cards that pay it off ("Other Goblins you control get +1/+0").
+const plOf=x=>capF(Object.keys(TRIBE).find(p=>TRIBE[p]==x)||x+'s');
+const tribeHalf=x=>{const re=typeRx(x),pl=plOf(x);return[[pl,14,m=>isT(m,/creature/i)&&isType(m,x)||sents(m).some(z=>TOKC.test(z)&&re.test(z))],
+ [`cards that pay off ${pl}`,4,m=>sents(m).some(z=>!/\bcreates?\b|\bamass\b|protection from/.test(z)&&re.test(z))||/creature type of your choice|(?:the )?chosen (?:creature )?type|share a creature type/.test(lo(m))]]};
+const halvesFor=key=>{const [k,v]=[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)];const h=k=='type'?tribeHalf(v):HALF[v];return h?h.map(([lab,min,test])=>({lab,min,test})):null};
+// What the commander's own text triggers on: Saruman pays off every noncreature spell, so the deck wants plenty of them.
+const CASTASK=[[/whenever you cast (?:a|an|your first|your second)? ?noncreature spell/,'noncreature spells',28,m=>nonL(m)&&!isT(m,/creature/i)],
+ [/whenever you cast (?:a|an|your first|your second)? ?(?:instant or sorcery|instant|sorcery) spell|\bmagecraft\b|whenever you cast or copy an instant or sorcery/,'instants and sorceries',18,m=>isT(m,/instant|sorcery/i)],
+ [/whenever you cast (?:a|an) artifact spell/,'artifacts',18,m=>isT(m,/artifact/i)&&nonL(m)],[/whenever you cast (?:a|an) enchantment spell/,'enchantments',16,m=>isT(m,/enchantment/i)]];
+const nmShort=cm=>String(cm?.n||'').split(/,| of the /)[0];
+// Everything the deck should hold, grouped by theme: the plan box's themes (main, then sub-themes), an archetype from EDHREC's
+// list, and what the commander's text asks for. Each part has a label, a number to aim for and a test for a card.
+function planTargets(cm,I,AR){const G=[],seen=new Set();
+ for(const it of I?.items||[]){if(!it.w)continue;seen.add(it.key);const main=it.w>=1,h=halvesFor(it.key);
+  G.push({lab:it.lab,main,src:'plan',parts:h?h.map(p=>({lab:p.lab,aim:main?p.min:Math.max(2,Math.round(p.min/2)),test:p.test})):[{lab:it.lab+' cards',aim:main?8:5,test:it.test}]})}
+ if(AR){const keys=[...AR.tags].map(t=>'tag:'+t);if(AR.tribe)keys.push('type:'+AR.tribe);
+  for(const key of keys){if(seen.has(key))continue;const h=halvesFor(key);if(!h)continue;seen.add(key);const v=key.split(':')[1];
+   G.push({lab:key.startsWith('type:')?plOf(v):(TLAB[v]||v),main:true,src:'arch',parts:h.map(p=>({lab:p.lab,aim:p.min,test:p.test}))})}}
+ const co=lo(cm||{});for(const [re,lab,aim,test] of CASTASK)if(re.test(co)){G.push({lab:`${nmShort(cm)} pays off ${lab}`,main:true,src:'cmd',parts:[{lab,aim,test}]});break}
+ return G}
+// How a card serves the plan, for its reason: "Orcs", "pays off Orcs".
+const planWhy=(m,I)=>I?I.items.filter(it=>it.w&&it.test(m)).map(it=>{const h=halvesFor(it.key);if(!h)return it.lab;const mk=h[0].test(m),py=h.slice(1).some(p=>p.test(m));return py&&!mk?`pays off ${it.lab}`:it.lab}):[];
 const intentScore=(m,I)=>I?I.items.reduce((a,it)=>a+(it.w&&it.test(m)?it.w:0),0):0;
 const intentHits=(m,I)=>I?I.items.filter(it=>it.w&&it.test(m)).map(it=>it.lab):[];
-const planChips=I=>I.items.map(it=>{const st=it.w>=1?'main':it.w>0?'sub':'off';return`<button type="button" class="pchip ${st}" data-plab="${esc(it.lab)}" title="Tap to change: main theme, sub-theme or off">${esc(capF(it.lab))} <small>${st=='main'?'main':st=='sub'?'sub-theme':'off'}</small></button>`}).join('');
-function showIntent(){const I=parseIntent($('intent').value),el=$('intentRead');if(I){el.innerHTML=`Understood: ${planChips(I)}<span class="phint">Tap a theme to make it main, a sub-theme or off. Main themes get at least 8 cards, sub-themes 5, if your cards allow.</span>`}else el.textContent=$('intent').value.trim()?"Nothing recognised yet. Try words like tokens, flying, steal, counterspells, graveyard, amass or a creature type.":''}
+const planChips=I=>I.items.map(it=>{const st=it.w>=1?'main':it.w>0?'sub':'off',h=halvesFor(it.key),need=h?andList(h.map(p=>`${st=='sub'?Math.max(2,Math.round(p.min/2)):p.min} ${p.lab}`)):'';return`<button type="button" class="pchip ${st}" data-plab="${esc(it.lab)}" title="${esc((need&&st!='off'?'Wants '+need+'. ':'')+'Tap to change: main theme, sub-theme or off')}">${esc(capF(it.lab))} <small>${st=='main'?'main':st=='sub'?'sub-theme':'off'}</small></button>`}).join('');
+function showIntent(){const I=parseIntent($('intent').value),el=$('intentRead');if(I){el.innerHTML=`Understood: ${planChips(I)}<span class="phint">Tap a theme to make it main, a sub-theme or off. Each theme gets the cards that make it happen and the cards that pay it off, if your cards allow; a sub-theme gets about half as many.</span>`}else el.textContent=$('intent').value.trim()?"Nothing recognised yet. Try words like tokens, flying, steal, counterspells, graveyard, amass or a creature type.":''}
 // tapping a chip: main → sub-theme → off → main
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plab]');if(!b)return;const up=!!b.closest('#uIntentRead'),lab=b.dataset.plab,cur=b.classList.contains('main')?'main':b.classList.contains('sub')?'sub':'off',nx={main:'sub',sub:'off',off:'main'}[cur];
  const tx=[$('intent').value,$('uIntent').value].map(v=>String(v||'').toLowerCase().trim()),key=tx[up?1:0]+'|'+lab;
@@ -1402,14 +1457,17 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list:ranked
  for(const c of list){if(pick.size>=slots)break;if(pick.has(c.k)||c.land||!fits(c))continue;add(c)}
  // Short of cards: relax the curve and job caps before falling back to extra lands.
  for(const c of list){if(pick.size>=slots)break;if(pick.has(c.k)||c.land||c.m.gc&&(gc>=gcCap||isFast(c.m)&&fast>=fastCap))continue;add(c)}
- // The plan's themes: each main theme gets at least 8 cards and each sub-theme 5, when the collection has them. The weakest
- // cards that follow none of the plan make way, never taking a job (ramp, draw, removal, wipes) below its minimum, and a
- // much stronger card isn't traded for a weak one just to make up the number.
- if(X.it?.items?.length){const A=X.it.items.filter(a=>a.w>0).map(a=>({...a,aim:a.w>=1?8:5})),onPlan=c=>A.some(a=>a.test(c.m));
-  for(const a of A){let n=[...pick.values()].filter(c=>a.test(c.m)).length;
-   for(const c of list){if(n>=a.aim)break;if(pick.has(c.k)||c.land||!a.test(c.m)||!fits(c))continue;
-    const weak=[...pick.values()].filter(x=>x.k!=X.sk&&!onPlan(x)&&jobs(x).every(r=>JB[r].n>JB[r].lo)).sort((p,q)=>p.s-q.s)[0];
-    if(!weak){if(pick.size>=slots)break;add(c);n++;continue}if(weak.s>c.s+6)break;drop(weak);add(c);n++}}}
+ // The plan, theme by theme and half by half: makers and payoffs, main themes first. A card that's missing comes in for the
+ // weakest card that follows none of the plan, never taking a job (ramp, draw, removal, wipes) below its minimum or another
+ // part below its own number, and a much stronger card isn't traded for a weak one just to make up the count.
+ const ARx=(()=>{const tS=X.theme!==undefined?X.theme:edhTheme;if(!tS)return null;const th=themesFor(cm).find(t=>t.slug==tS)||{v:tS.replace(/-/g,' '),slug:tS};return archOf(th)})();
+ const PG=planTargets(cm,X.it,ARx),PT=[...PG.filter(g=>g.main&&g.src!='cmd'),...PG.filter(g=>g.src=='cmd'),...PG.filter(g=>!g.main)].flatMap(g=>g.parts);
+ if(PT.length){const planC=c=>PG.some(g=>g.src!='cmd'&&g.parts.some(p=>p.test(c.m)))||(X.it?.items||[]).some(a=>a.w&&a.test(c.m));
+  const N=new Map(PT.map(p=>[p,[...pick.values()].filter(c=>p.test(c.m)).length])),bump=(c,d)=>{for(const p of PT)if(p.test(c.m))N.set(p,N.get(p)+d)};
+  const canGo=x=>x.k!=X.sk&&!planC(x)&&jobs(x).every(r=>JB[r].n>JB[r].lo)&&PT.every(p=>!p.test(x.m)||N.get(p)>p.aim);
+  for(const p of PT)for(const c of list){if(N.get(p)>=p.aim)break;if(pick.has(c.k)||c.land||!p.test(c.m)||!fits(c))continue;
+   const weak=[...pick.values()].filter(canGo).sort((a,b)=>a.s-b.s)[0];
+   if(!weak){if(pick.size>=slots)break;add(c);bump(c,1);continue}if(weak.s>c.s+6)break;drop(weak);bump(weak,-1);add(c);bump(c,1)}}
  // Combos the bracket doesn't allow: the weaker piece in the 99 goes (never the commander or a secret commander), and the
  // best card left that doesn't complete one of its own takes the slot.
  const avoid=[],out=new Set(),makesBad=k=>(findCombos([ck],[...pick.keys(),k],k)||[]).some(c=>comboBad(c,br));
@@ -1459,7 +1517,7 @@ function makeDeck(ck,br,L,useBasics,X={}){const cm=S.meta[ck];const {list:ranked
  if(!useBasics){const f=freeMap();let short=0;for(const b in basics){const have=f[b.toLowerCase()]||0;if(basics[b]>have){short+=basics[b]-have;basics[b]=have}}if(short)warns.push(`Short ${short} basic lands in your free collection.`)}
  const fromD=[...pick.values(),...nb].filter(c=>c.from),cmdMode=!X.borrow&&deckUse()=='cmd';if(fromD.length&&X.borrow)warns.push(`${fromD.length} card${fromD.length==1?' comes':'s come'} from your other decks. Under From your other decks below, each one has a verdict: proxy it, buy another copy, or swap in a similar card you have free.`);else if(fromD.length)warns.push(`Uses ${fromD.length==1?(cmdMode?'a commander':'a card'):fromD.length+(cmdMode?' commanders':' cards')} from your other decks: ${fromD.slice(0,8).map(c=>`${c.m.n} (${c.from.join(', ')})`).join(', ')}${fromD.length>8?` and ${fromD.length-8} more`:''}.`);
  const lm=leadMap();let cmdWarn='';if(lm[ck])cmdWarn=`${cm.n} is in your ${lm[ck].join(', ')} deck. Moving it here means ${cmdMode?'that deck needs a new commander':'you\'ll need to replace it there'}.`;else if(!freeMap()[ck]){const w=S.decks.filter(d=>d.cards[ck]).map(d=>d.name);cmdWarn=S.col[ck]?`Your copy of ${cm.n} is already in a deck — you'll need another copy.`:`You don't own ${cm.n} yet — it's on the shopping list.`}
- return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,sup,combos:CB===undefined?undefined:findCombos([ck],[...pick.keys(),...nb.map(c=>c.k)]),theme:edhTheme,borrow:!!X.borrow,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
+ return{cm,ck,br,cards:[...pick.values()],nb,basics,warns,cmdWarn,notes:'',pool:list.length,sup,themes:PG,combos:CB===undefined?undefined:findCombos([ck],[...pick.keys(),...nb.map(c=>c.k)]),theme:edhTheme,borrow:!!X.borrow,secret:X.sk&&S.meta[X.sk]?X.sk:'',it:X.it||null,plan:X.text||'',arch:edhTheme?(themesFor(cm).find(t=>t.slug==edhTheme)?.v||edhTheme.replace(/-/g,' ')):''}}
 // EDHREC's lists are the best guide to what actually works with a commander, so the build fetches them first when it can
 // (for the chosen archetype too); without them it falls back to reading the cards' text.
 async function build(){const ck=$('cmd').value,cm=S.meta[ck];if(!cm){toast('Pick a commander');return}
@@ -1530,7 +1588,7 @@ function whyOf(c,x,allRoles){if(c.why)return c.why;if(x.sk&&c.k==x.sk)return x.p
  const synN=out.length,r2=[];if(x.sc){const e2=x.E2?.cards[k];if(e2&&Math.round(e2.inc*100)>=1)r2.push(`in ${Math.round(e2.inc*100)}% of ${x.nm2} decks`);const ex2=mt.filter(t=>x.ctags2.has(t));if(ex2.length)r2.push(ex2.slice(0,2).map(t=>TLAB[t]||t).join(' & ')+', like '+x.nm2);
   const ty2=x.ctypes2.find(t=>ofTribe(m,t));if(ty2)r2.push(`${capF(ty2)} for ${x.nm2}`);if(x.tfm2&&manaPerm(m))r2.push(`taps for mana, so ${x.nm2} adds more`)}
  if(r2.length){if(synN)out.unshift(`suits both ${x.nm} and ${x.nm2}`);const said=new Set(out.map(t=>t.toLowerCase().split(x.nm.toLowerCase()).join('@')));out.push(...r2.filter(t=>!said.has(t.toLowerCase().split(x.nm2.toLowerCase()).join('@'))))}
- const hits=intentHits(m,x.IT);if(hits.length)out.unshift('matches your plan: '+hits.slice(0,2).join(', '));
+ const hits=planWhy(m,x.IT);if(hits.length)out.unshift('matches your plan: '+hits.slice(0,2).join(', '));
  // its job, unless that's already the heading it's listed under (no "Ramp" under Ramp)
  const H={R:'Ramp',D:'Card draw',X:'Removal',W:'Board wipes'},sec=allRoles?'':cat(c),ro=[...(m.roles||'')].filter(r=>H[r]!=sec).map(r=>({R:'ramp',D:'card draw',X:'removal',W:'board wipe',T:'tutor',B:'tempo'})[r]).filter(Boolean);if(ro.length)out.push(ro.join(' & '));
  if(m.gc)out.push('Game Changer');
@@ -1593,8 +1651,10 @@ function playNote(b,X,chk,parts){const cm=b.cm,o=cm.o||'',nm=X.nm,sp=b.cards,E=X
  const lean=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,n])=>`${k} (${n} cards)`);
 const sx=X.sc?(()=>{const sh=[...X.ctags].filter(t=>X.ctags2.has(t)).map(t=>(TLAB[t]||t).toLowerCase()),nb=sp.filter(c=>/suits both/i.test(whyOf(c,X))).length;
   return`${X.nm2} ${X.pt?'is the partner commander':'rides along in the 99 as a secret commander'}${sh.length?`, sharing ${andList(sh)} with ${nm}`:''}; ${nb} card${nb==1?'':'s'} here work${nb==1?'s':''} for both.`})():'';
- const si=b.it?(()=>{const A=b.it.items.filter(a=>a.w>0),cnt=a=>sp.filter(c=>a.test(c.m)).length,part=(xs,w)=>xs.map(a=>{const n=cnt(a);return`${capF(a.lab)} ${n}${n<(w?8:5)?' (short)':''}`}).join(', ');
-  const M=A.filter(a=>a.w>=1),Sb=A.filter(a=>a.w<1);if(!A.length)return'';return`Your plan: ${M.length?part(M,1)+(M.length>1?' (main themes, aim 8 each)':' (main theme, aim 8)'):''}${M.length&&Sb.length?'; ':''}${Sb.length?part(Sb,0)+(Sb.length>1?' (sub-themes, aim 5 each)':' (sub-theme, aim 5)'):''}.`})():'';
+ const si=(()=>{const G=b.themes||planTargets(cm,b.it,null);if(!G.length)return'';
+  const part=p=>{const n=sp.filter(c=>p.test(c.m)).length;return n<p.aim?`${n} of ${p.aim} ${p.lab}`:`${n} ${p.lab}`},grp=g=>`${g.main?'':'Sub-theme, '}${capF(g.lab)}: ${g.parts.map(part).join(', ')}.`;
+  const T=G.filter(g=>g.src!='cmd'),C=G.filter(g=>g.src=='cmd');
+  return[T.length?`Your plan. ${[...T.filter(g=>g.main),...T.filter(g=>!g.main)].map(grp).join(' ')}`:'',...C.map(g=>`${g.lab}: ${sp.filter(c=>g.parts[0].test(c.m)).length} in the deck${sp.filter(c=>g.parts[0].test(c.m)).length<g.parts[0].aim?`, aim ${g.parts[0].aim}`:''}.`)].filter(Boolean).join(' ')})();
  const s2=`${b.pasted?'This deck':'This build'} leans on ${lean.length?andList(lean):'good-stuff cards'}, backed by ${role('R').length} ramp, ${role('D').length} card draw and ${role('X').length} removal${role('W').length?` with ${role('W').length} board wipe${role('W').length==1?'':'s'}`:''}.`;
  const early=role('R').filter(c=>(c.m.cmc||0)<=2).sort((a,b)=>(a.m.cmc||0)-(b.m.cmc||0)).slice(0,2).map(c=>c.m.n),turn=Math.max(2,Math.round((cm.cmc||4)-(role('R').length>=8?1:0)));
  const s3=`${early.length?`Open with ramp like ${andList(early)}, then cast`:'Cast'} ${nm} around turn ${turn}.`;
@@ -3692,22 +3752,23 @@ document.querySelector('.top h1')?.addEventListener('click',()=>window.dfIntro?.
 renderAll();renderWish();loadFx();loadCombos();setSrc(S.opt?.bsrc);fillUpPick();
 {let t=hashTab()||document.body.dataset.tab;if(location.hash.startsWith('#/deck/'))t='build';if(t=='upgrade'){setSrc('up');t='build'}if(!TABS.includes(t))t='upload';showTab(t);history.replaceState(null,'','#/'+t);scrollTo(0,0)}
 /* ---------- settings, what's new, feedback ---------- */
-const APPV='2026.12.28';
+const APPV='2026.12.30';
 // What's new: shown once after an update (not on a first visit), and from Settings.
 const NEWS=[
- ['Main themes and sub-themes','Tell the builder what the deck should do, such as \u201cOrcs and amass, with +1/+1 counters as a sub-theme\u201d. Each theme shows as a chip you can tap to make it a main theme, a sub-theme or off, and the build makes room for at least 8 cards of each main theme and 5 of each sub-theme.'],
- ['Share and print decks','Send a deck as a link that opens on anyone\u2019s phone, and print proxies nine to an A4 page from a deck, the wishlist or a build sheet.'],
- ['Collections from other apps','Import CSVs from Moxfield, Dragon Shield, Deckbox, Archidekt, TCGplayer and Delver Lens as well as ManaBox, and move everything to another device with a backup file.'],
- ['Game records','When a game ends in the life counter, save who won with which deck. Each deck in the Decks tab shows its record, and an upload shows what changed in a deck since the last one.'],
- ['Undo swaps','Applied a set of swaps and changed your mind? Undo puts the deck back.'],
- ['A 3D opening','The first time you open the app each day, a card is forged in 3D, charged with all five colours of mana and cast into the app. Later opens that day get a short version; Settings can make it always short, or turn it off.'],
- ['A new look','The struck card is the app icon, Build sits raised in the middle of the phone tab bar, and colours have one job each. Settings (the gear, top right) can show prices in pounds, euros or US dollars.']];
+ ['2026.12.30','Makers and payoffs','Every theme in your plan, and an archetype you pick, now gets both halves: Orcs and the cards that pay off Orcs, token makers and payoffs for a wide board, +1/+1 counter makers and counter payoffs. A commander like Saruman that triggers on noncreature spells gets enough of them. The deck page shows each half, with \u201c3 of 4\u201d when your cards fall short.'],
+ ['2026.12.28','Main themes and sub-themes','Tell the builder what the deck should do, such as \u201cOrcs and amass, with +1/+1 counters as a sub-theme\u201d. Each theme shows as a chip you can tap to make it a main theme, a sub-theme or off, and the build makes room for at least 8 cards of each main theme and 5 of each sub-theme.'],
+ ['2026.12.28','Share and print decks','Send a deck as a link that opens on anyone\u2019s phone, and print proxies nine to an A4 page from a deck, the wishlist or a build sheet.'],
+ ['2026.12.28','Collections from other apps','Import CSVs from Moxfield, Dragon Shield, Deckbox, Archidekt, TCGplayer and Delver Lens as well as ManaBox, and move everything to another device with a backup file.'],
+ ['2026.12.28','Game records','When a game ends in the life counter, save who won with which deck. Each deck in the Decks tab shows its record, and an upload shows what changed in a deck since the last one.'],
+ ['2026.12.28','Undo swaps','Applied a set of swaps and changed your mind? Undo puts the deck back.'],
+ ['2026.12.28','A 3D opening','The first time you open the app each day, a card is forged in 3D, charged with all five colours of mana and cast into the app. Later opens that day get a short version; Settings can make it always short, or turn it off.'],
+ ['2026.12.28','A new look','The struck card is the app icon, Build sits raised in the middle of the phone tab bar, and colours have one job each. Settings (the gear, top right) can show prices in pounds, euros or US dollars.']];
 const feedbackURL=()=>{const b=`What happened, or what would you like?\n\n\n---\nDeckforge ${APPV} · ${innerWidth}×${innerHeight} · ${navigator.userAgent}`;
  return 'https://github.com/PaulMarsey/Deck-Forge/issues/new?title='+encodeURIComponent('Feedback: ')+'&body='+encodeURIComponent(b)};
 function openBox(html,label){$('mbox').innerHTML=html;$('modal').setAttribute('aria-label',label);$('modal').classList.add('on');$('mbox').querySelector('button,select,input,a')?.focus()}
-function newsHTML(){return`<div class="setbox"><h2>What's new</h2><ul class="news">${NEWS.map(([h,t])=>`<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
+function newsHTML(since=''){return`<div class="setbox"><h2>What's new</h2><ul class="news">${NEWS.filter(e=>!since||e[0]>since).map(([,h,t])=>`<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ul>
  <div class="row"><button id="newsOk">Got it</button><a class="file ghost" href="${esc(feedbackURL())}" target="_blank" rel="noopener">Send feedback</a></div></div>`}
-function showNews(){openBox(newsHTML(),"What's new");$('newsOk').onclick=closeCard;try{localStorage.setItem('deckforge.seen',APPV)}catch(e){}}
+function showNews(since){openBox(newsHTML(typeof since=='string'?since:''),"What's new");$('newsOk').onclick=closeCard;try{localStorage.setItem('deckforge.seen',APPV)}catch(e){}}
 function setCur(c){const o=CUR();if(c==o||!CURS[c])return;const k=perEuro(c)/perEuro(o);S.opt.cur=c;CS=CURS[c][0];
  // prices kept on the device move into the new currency: wishlist prices and the upgrade budget
  for(const w of Object.values(S.wish||{})){if(w.p0)w.p0*=k;if(w.pl)w.pl*=k}if(S.opt.budget)S.opt.budget=Math.round(S.opt.budget*k*100)/100;
@@ -3728,7 +3789,8 @@ $('setBtn').addEventListener('click',openSettings);
 // after an update, once the opening has gone: what's new (a first visit just records the version)
 {let seen=null;try{seen=localStorage.getItem('deckforge.seen')}catch(e){}
  if(!Object.keys(S.col||{}).length){try{localStorage.setItem('deckforge.seen',APPV)}catch(e){}}
- else if(seen!==APPV){let n=0;const w=setInterval(()=>{if(++n>60){clearInterval(w);return}if(document.getElementById('dfi')||$('modal').classList.contains('on'))return;clearInterval(w);showNews()},500)}}
+ else if(seen!==APPV&&!NEWS.some(e=>!seen||e[0]>seen)){try{localStorage.setItem('deckforge.seen',APPV)}catch(e){}}
+ else if(seen!==APPV){let n=0;const w=setInterval(()=>{if(++n>60){clearInterval(w);return}if(document.getElementById('dfi')||$('modal').classList.contains('on'))return;clearInterval(w);showNews(seen||'')},500)}}
 $('fxNote').textContent=fxNote();
 
 // The welcome: three steps, each ticked off as it's done, until all three are or it's hidden
