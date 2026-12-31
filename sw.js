@@ -3,7 +3,7 @@
 const CACHE = 'deckforge-v3';
 const ART = 'deckforge-art';
 const ART_MAX = 250;
-const SHELL = ['./', './index.html', './life.html', './podsim.js', './intro3d.js', './manifest.webmanifest', './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
+const SHELL = ['./', './index.html', './life.html', './podsim.js', './practice.js', './intro3d.js', './manifest.webmanifest', './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

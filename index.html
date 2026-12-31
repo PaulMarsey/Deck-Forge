@@ -382,7 +382,7 @@ button.libart,button.libart:hover:not(:disabled){position:relative;display:block
 .cover .ctop{position:absolute;z-index:2;left:12px;top:10px}.cover .ctop button{margin:0;padding:0 14px;font-size:14px;background:color-mix(in srgb,var(--soot-deep) 82%,#0000);border-color:var(--seam-hi)}
 .cover .by{position:absolute;z-index:2;right:12px;top:10px;font-size:12px;color:color-mix(in srgb,var(--parchment) 85%,#0000);text-shadow:0 1px 2px #000;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.cover .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 28px),#0000)}.cover .chips::-webkit-scrollbar{display:none}.cover .chips li{font-size:13px;padding:2px 8px;flex:none}.cover .chips b{font-size:16px}.cover{padding-top:58px}.cover h2{font-size:clamp(30px,9vw,44px)}}
-@media(max-width:600px){.cover{min-height:260px}.cover .cin{padding:18px 16px 16px}.cover .cact{width:100%;display:grid;grid-template-columns:1fr 1fr}.cover .cact>*{width:100%}.cover .by{max-width:45%}}
+@media(max-width:600px){.cover{min-height:260px}.cover .cin{padding:18px 16px 16px}.cover .cact{width:100%;display:grid;grid-template-columns:repeat(6,1fr)}.cover .cact>:nth-child(-n+2){grid-column:span 3}.cover .cact>:nth-child(n+3){grid-column:span 2;padding-left:6px;padding-right:6px}.cover .cact .lg{display:none}.cover .cact>*{width:100%}.cover .by{max-width:45%}}
 .dtabs{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:7;display:flex;gap:4px;margin:0 -18px 14px;padding:6px 10px;background:linear-gradient(180deg,var(--iron-hi),var(--iron-lo));border-bottom:1px solid #070504;box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 var(--seam-hi),0 6px 14px #0005}
 @media(min-width:761px){.dtabs{top:61px}}
 .dtabs button{position:relative;flex:1;min-height:44px;margin:0;padding:0 8px;justify-content:center;text-align:center;border-radius:9px;border:1px solid transparent;background:none;box-shadow:none;color:var(--ash);font-weight:600;font-size:15px}
@@ -1793,7 +1793,7 @@ function coverHTML(b,total,avg,up){const a=artFor(b),sc=b.secret&&S.meta[b.secre
  return`<header class="cover deckhead${a?'':' noart'}"><div class="cimg">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
  <div class="cin"><div class="ctxt">${cpips(b.cm.ci||'')}<h2>${esc(b.cm.n)}</h2>${sc?`<p class="csub">with ${esc(sc.n)} as secret commander</p>`:''}
   <ul class="chips"><li${total!=100?' class="off"':''}><b>${total}</b> of 100 cards</li><li>Bracket <b>${b.br}</b> ${esc(BRN[b.br]||'')}</li><li><b>${avg}</b> average mana value</li>${b.arch?`<li>${esc(b.arch)}</li>`:''}</ul></div>
-  <div class="cact">${up?'<button id="uCopyC">Copy list with ticked swaps</button>':`<button id="copy">${esc(CPF[cpFmt()])}</button>`}<select id="cpFmt" aria-label="Decklist format">${cpOpts()}</select><button class="ghost" id="shareDeck" type="button">Share link</button><button class="ghost" id="printDeck" type="button">Print as proxies</button></div></div>
+  <div class="cact">${up?'<button id="uCopyC">Copy list with ticked swaps</button>':`<button id="copy">${esc(CPF[cpFmt()])}</button>`}<select id="cpFmt" aria-label="Decklist format">${cpOpts()}</select><button class="ghost" id="practiceDeck" type="button">Practice</button><button class="ghost" id="shareDeck" type="button" aria-label="Share link">Share<span class="lg"> link</span></button><button class="ghost" id="printDeck" type="button" aria-label="Print proxies">Print<span class="lg"> proxies</span></button></div></div>
  <div class="ctop"><button class="ghost" id="bEdit">${up?'Change deck':'Change build'}</button></div><span class="by">${a?.a?'Art: '+esc(a.a):''}</span></header>`}
 // Settings mode keeps a card for the deck already built, to reopen it.
 function deckMini(b,total){const a=artFor(b);return`<div class="dmini"><div class="dmart${a?'':' noart'}">${a?`<img src="${esc(a.u)}" alt="" decoding="async">`:''}</div>
@@ -3408,11 +3408,22 @@ function gamesHTML(){const G=games().slice(0,10);if(!G.length)return'';const d=t
  return`<details class="libhow"><summary>Your games (${games().length})</summary><ul class="glist">${G.map(g=>{const w=g.players.find(p=>p.won);return`<li><span class="stat">${d(g.at)}</span> <b>${esc(w?.name||'?')}</b> won${w?.deck?` with ${esc(w.deck)}`:''} · ${g.players.length} players${g.players.some(p=>p.deck&&!p.won)?` · also played: ${g.players.filter(p=>p.deck&&!p.won).map(p=>esc(p.deck)).join(', ')}`:''}</li>`}).join('')}</ul>
   <p class="hint">Pick a player’s deck in the life counter (Edit player, under Your Deckforge decks) and save the result when the game ends.</p></details>`}
 
+/* ---------- practice table ---------- */
+// practice.js is loaded the first time it's needed. It gets the 100 cards (basics topped up) with what it needs to show and
+// play them, and the events table's intensity from the deck's bracket.
+function practiceDeck(){const b=curB();if(!b){toast('Build or open a deck first');return}const L=padBasics(curLists());
+ const card=n=>{const m=S.meta[norm(n)]||{},bt=/^(plains|island|swamp|mountain|forest|wastes)$/i.test(n)?'Basic Land — '+n:'';
+  return{n:m.n||n,t:m.t||bt,cmc:m.cmc||0,o:m.o||'',pt:m.pt||'',roles:m.roles||'',img:(cardImgSrc(m)?thumbSrc(m):'')}};
+ const deck={name:b.cm.n,br:b.br||3,cmds:L.cmds.map(card),cards:L.main.flatMap(([q,n])=>Array.from({length:Math.max(0,q)},()=>card(n)))};
+ const mode=deck.br<=2?'light':deck.br>=4?'heavy':'normal',go=()=>window.DFPractice.open(deck,{mode,...(window.PTSEED!=null?{seed:window.PTSEED}:{})});
+ if(window.DFPractice)go();else{const sc=document.createElement('script');sc.src='practice.js';sc.onload=go;sc.onerror=()=>toast("The practice table couldn't load. Check your connection and try again.");document.head.appendChild(sc)}}
+
 /* ---------- undo for applied swaps ---------- */
 let OPTUNDO=null;
-document.addEventListener('click',e=>{const t=e.target;
+document.addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
  if(t.id=='optUndo'&&OPTUNDO&&built===OPTUNDO.to){built=OPTUNDO.from;OPTUNDO=null;KEEPTAB=1;render();toast('Swaps undone')}
  else if(t.id=='shareDeck')shareDeck();
+ else if(t.id=='practiceDeck')practiceDeck();
  else if(t.id=='printDeck'){const L=padBasics(curLists());printProxies([...L.cmds.map(n=>[1,n]),...L.main],'Proxies for '+(curB()?.cm.n||'the deck'))}
  else if(t.id=='wishPrint')printProxies(Object.values(S.wish||{}).map(w=>[w.q||1,w.n]),'Proxies for your wishlist')});
 
@@ -3752,9 +3763,10 @@ document.querySelector('.top h1')?.addEventListener('click',()=>window.dfIntro?.
 renderAll();renderWish();loadFx();loadCombos();setSrc(S.opt?.bsrc);fillUpPick();
 {let t=hashTab()||document.body.dataset.tab;if(location.hash.startsWith('#/deck/'))t='build';if(t=='upgrade'){setSrc('up');t='build'}if(!TABS.includes(t))t='upload';showTab(t);history.replaceState(null,'','#/'+t);scrollTo(0,0)}
 /* ---------- settings, what's new, feedback ---------- */
-const APPV='2026.12.30';
+const APPV='2026.12.31';
 // What's new: shown once after an update (not on a first visit), and from Settings.
 const NEWS=[
+ ['2026.12.31','A practice table','Practice on a deck\u2019s page opens a goldfish table: shuffle up, mulligan, play lands and cast spells (lands tap themselves), cast your commander with tax, make tokens and amass, and attack three opponents at 40 life. Interaction events are optional: from turn 3, a d20 at the start of each turn brings removal, counterspells, wipes or attacks, as often as the deck\u2019s bracket suggests. You can apply each one, pick another target or say you\u2019d have answered it. A practice log averages your last 10 games with the deck: how often the commander came down on curve, and how often you had the mana and an answer ready when something hit you.'],
  ['2026.12.30','Makers and payoffs','Every theme in your plan, and an archetype you pick, now gets both halves: Orcs and the cards that pay off Orcs, token makers and payoffs for a wide board, +1/+1 counter makers and counter payoffs. A commander like Saruman that triggers on noncreature spells gets enough of them. The deck page shows each half, with \u201c3 of 4\u201d when your cards fall short.'],
  ['2026.12.28','Main themes and sub-themes','Tell the builder what the deck should do, such as \u201cOrcs and amass, with +1/+1 counters as a sub-theme\u201d. Each theme shows as a chip you can tap to make it a main theme, a sub-theme or off, and the build makes room for at least 8 cards of each main theme and 5 of each sub-theme.'],
  ['2026.12.28','Share and print decks','Send a deck as a link that opens on anyone\u2019s phone, and print proxies nine to an A4 page from a deck, the wishlist or a build sheet.'],
